@@ -48,7 +48,6 @@ export function Header() {
               {isAuthenticated ? (
                 <>
                   <Link to="/" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">خانه</Link>
-                  {/* داشبورد */}
                   <button onClick={() => navigate("/")} className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">
                     داشبورد من
                   </button>
@@ -62,7 +61,6 @@ export function Header() {
                 <>
                   <Link to="/" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">خانه</Link>
                   <Link to="/about" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">درباره ما</Link>
-                  {/* فرصت‌های شغلی */}
                   <button onClick={() => navigate("/")} className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">
                     فرصت‌های شغلی
                   </button>
@@ -154,7 +152,7 @@ export function Header() {
 function SidebarItem({ icon, label, active = false }: { icon: React.ReactNode, label: string, active?: boolean }) {
   return (
     <button 
-      onClick={() => window.location.reload()} // یا هر کاری که فعلا هیچی نکنه
+      onClick={() => window.location.reload()}
       className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl transition-colors cursor-pointer ${active ? 'bg-action-primary text-white' : 'text-[#315f86] hover:bg-gray-100'}`}
     >
       <span className="w-5 h-5 [&>svg]:w-5 [&>svg]:h-5">{icon}</span>
