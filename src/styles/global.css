@@ -2,3 +2,60 @@ body {
   font-family: "Vazirmatn", sans-serif;
   direction: rtl;
 }
+
+@layer utilities {
+  .text-caption {
+    font-size: var(--text-caption);
+    font-weight: var(--font-weight-caption);
+  }
+}
+
+/* Remove the browser's default background color */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--color-surface-card) inset !important;
+  -webkit-text-fill-color: var(--color-text-primary) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+/* Persian text must not be letter-spaced or its joined letters break. */
+body {
+  letter-spacing: normal;
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.animate-float-soft {
+  animation: float-soft 6s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 3s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-soft,
+  .animate-pulse-ring {
+    animation: none;
+  }
+}

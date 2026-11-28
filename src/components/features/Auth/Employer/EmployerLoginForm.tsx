@@ -1,15 +1,21 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { ErrorBox } from "@/components/ui/ErrorBox";
+import { Toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import type { LoginFormValues } from "@/types/Auth/authTypes";
 
 export function EmployerLoginForm() {
   const { login, isLoading, globalError } = useAuth();
+  
   const [localError, setLocalError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ mobile?: string; password?: string }>({});
+  
+  const [showToast, setShowToast] = useState(false);
+  const [toastType, setToastType] = useState<"error" | "success">("error");
+  const [toastMessage, setToastMessage] = useState("");
+  const [toastDesc, setToastDesc] = useState("");
 
   const [formData, setFormData] = useState<LoginFormValues>({
     authMethod: "mobile",
@@ -21,6 +27,17 @@ export function EmployerLoginForm() {
     rememberMe: false,
   });
 
+  useEffect(() => {
+    if (globalError) {
+      setToastType("error");
+      setToastMessage("ورود ناموفق");
+      setToastDesc(globalError); 
+      setShowToast(true);
+      const timer = setTimeout(() => setShowToast(false), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [globalError]);
+
   const handleChange = (field: keyof LoginFormValues, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (localError) setLocalError(null);
@@ -29,7 +46,7 @@ export function EmployerLoginForm() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLocalError(null);
     setFieldErrors({});
@@ -54,16 +71,27 @@ export function EmployerLoginForm() {
       return;
     }
 
-    login(formData);
-  };
+    await login(formData, "employer");
 
-  const errorTitle = globalError ? globalError.split('\n')[0] : null;
-  const errorDesc = globalError && globalError.includes('\n') ? globalError.split('\n')[1] : null;
+    // بررسی موفقیت‌آمیز بودن لاگین
+    const token = localStorage.getItem("employerAccessToken");
+    if (token) {
+      setToastType("success");
+      setToastMessage("ورود موفقیت‌آمیز");
+      setToastDesc("خوش آمدید! ورود شما با موفقیت انجام شد.");
+      setShowToast(true);
+      
+      // setTimeout(() => {
+      //   navigate("/");
+      // }, 2000); 
+      // ↑ این بخش غیرفعال شد تا به لندینگ نره
+    }
+  };
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-6 w-full text-right font-vazirmatn pb-12"
+      className="flex flex-col gap-6 w-full text-right font-vazirmatn pb-12 relative"
       dir="rtl"
     >
       <div className="text-right mb-3">
@@ -104,13 +132,6 @@ export function EmployerLoginForm() {
         </a>
       </PasswordInput>
 
-      <ErrorBox 
-        title={errorTitle || undefined} 
-        description={errorDesc || undefined} 
-        message={localError || undefined} 
-      />
-
-      {/* استفاده از کامپوننت Button جدید */}
       <Button
         type="submit"
         loading={isLoading}
@@ -119,6 +140,21 @@ export function EmployerLoginForm() {
       >
         {isLoading ? "در حال ورود..." : "ورود"}
       </Button>
+
+      {/* نمایش Toast (با استایل اصلی خودت) */}
+      {showToast && (
+        <Toast
+          type={toastType}
+          title={toastMessage}
+          description={toastDesc}
+          onClose={() => setShowToast(false)}
+          variantClass={toastType === "success" ? "bg-green-50 border-green-500 text-green-700" : undefined}
+        />
+      )}
+
+      {localError && (
+        <div className="text-red-500 text-sm mt-2">{localError}</div>
+      )}
     </form>
   );
 }

@@ -23,15 +23,11 @@ export function Input({
       
       <div className="relative">
         <input
-          // اینجا کلاس‌های ظاهری قبلی خودت رو با شرط خطا ترکیب کردم
-          className={`w-full rounded-md border px-3 py-2 text-body text-text-primary placeholder:text-text-disabled focus:outline-none transition-colors bg-surface-card shadow-sm ${
-            error 
-              ? "border-status-error focus:ring-2 focus:ring-status-error/50" 
-              : "border-[#457b9d] focus:ring-2 focus:ring-action-primary/50 focus:border-action-primary"
+          className={`w-full rounded-md border px-3 py-2 text-body text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-1 focus:ring-focus-ring transition-colors bg-surface-card ${
+            error ? "border-status-error focus:ring-status-error" : "border-border-decorative"
           } ${className}`}
           {...props}
         />
-        {/* آیکون هشدار برای وقتی که خطا داریم */}
         {error && (
           <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-status-error">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -43,9 +39,8 @@ export function Input({
         )}
       </div>
       
-      {/* نمایش خطا یا متن راهنما */}
       {error ? (
-        <p className="text-caption text-status-error">{error}</p>
+        <p className="text-caption text-status-error whitespace-pre-line">{error}</p>
       ) : helperText ? (
         <p className="text-caption text-text-secondary">{helperText}</p>
       ) : null}

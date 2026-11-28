@@ -194,7 +194,6 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
           </div>
         </div>
 
-        {/* بخش تاریخ تولد با تقویم */}
         <div className="flex flex-col gap-1.5 w-full mt-2 relative">
           <label className="text-label text-text-primary font-medium">تاریخ تولد شمسی <span className="text-status-error">*</span></label>
           
@@ -216,10 +215,8 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
           
           {errors.birthDate && <p className="text-red-500 text-caption mt-1">{errors.birthDate}</p>}
 
-          {/* تقویم شناور با استایل اصلاح‌شده */}
           {isCalendarOpen && (
             <div className="absolute top-full right-0 mt-2 w-[320px] max-h-[350px] overflow-y-auto bg-white border border-border-decorative rounded-xl shadow-lg z-50 p-2">
-               {/* استایل‌های ضروری برای نمایش درست تقویم */}
                <style>{`
                  .cal { width: 100%; font-family: inherit; }
                  .cal__header { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem; border-bottom: 1px solid #e5e7eb; margin-bottom: 0.5rem; }
@@ -265,12 +262,20 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
             <label className="text-label text-text-primary font-medium">استان <span className="text-status-error">*</span></label>
             <select
               className="w-full rounded-md border border-[#457b9d] px-3 py-2 text-body text-text-primary focus:outline-none bg-surface-card cursor-pointer disabled:opacity-50"
+              style={{
+                appearance: "none",
+                backgroundImage: "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23457b9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "left 12px center",
+                backgroundSize: "16px",
+                paddingLeft: "2.5rem"
+              }}
               value={formData.province}
               onChange={(e) => { handleChange("province", e.target.value); handleChange("city", ""); }}
               disabled={isLoadingOptions}
             >
               <option value="" disabled>انتخاب کنید</option>
-              {options?.provinces.map((province) => (
+              {Array.isArray(options?.provinces) && options.provinces.map((province) => (
                 <option key={province} value={province}>{province}</option>
               ))}
             </select>
@@ -281,12 +286,20 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
             <label className="text-label text-text-primary font-medium">شهر <span className="text-status-error">*</span></label>
             <select
               className="w-full rounded-md border border-[#457b9d] px-3 py-2 text-body text-text-primary focus:outline-none bg-surface-card cursor-pointer disabled:opacity-50"
+              style={{
+                appearance: "none",
+                backgroundImage: "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23457b9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "left 12px center",
+                backgroundSize: "16px",
+                paddingLeft: "2.5rem"
+              }}
               value={formData.city}
               onChange={(e) => handleChange("city", e.target.value)}
               disabled={!formData.province || isLoadingOptions}
             >
               <option value="" disabled>انتخاب کنید</option>
-              {formData.province && options?.cities_by_province[formData.province]?.map((city) => (
+              {formData.province && options?.cities_by_province && Array.isArray(options.cities_by_province[formData.province]) && options.cities_by_province[formData.province].map((city) => (
                 <option key={city} value={city}>{city}</option>
               ))}
             </select>

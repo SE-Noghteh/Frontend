@@ -19,11 +19,8 @@ export function PasswordInput({
 }: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false);
 
-  // ترکیب استایل قبلی با شرط خطا
-  const baseStyles = `w-full rounded-md border px-3 py-2 pl-10 text-body text-text-primary placeholder:text-text-disabled focus:outline-none transition-colors bg-surface-card shadow-sm ${
-    error 
-      ? "border-status-error focus:ring-2 focus:ring-status-error/50" 
-      : "border-[#457b9d] focus:ring-2 focus:ring-action-primary/50 focus:border-action-primary"
+  const baseStyles = `w-full rounded-md border px-3 py-2 pl-10 text-body text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-1 focus:ring-focus-ring transition-colors bg-surface-card ${
+    error ? "border-status-error focus:ring-status-error" : "border-border-decorative"
   }`;
 
   return (
@@ -39,7 +36,6 @@ export function PasswordInput({
         />
         
         <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-          {/* آیکون هشدار اگه خطا داشتیم */}
           {error && (
             <div className="text-status-error">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -49,8 +45,6 @@ export function PasswordInput({
               </svg>
             </div>
           )}
-          
-          {/* دکمه چشم برای نمایش رمز */}
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
@@ -66,7 +60,6 @@ export function PasswordInput({
         </div>
       </div>
       
-      {/* نمایش خطا یا متن راهنما */}
       {error ? (
         <p className="text-caption text-status-error">{error}</p>
       ) : helperText ? (

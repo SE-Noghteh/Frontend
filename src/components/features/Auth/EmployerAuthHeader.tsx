@@ -12,14 +12,6 @@ export function AuthHeader({ onLoginClick }: AuthHeaderProps) {
           className="h-7 w-auto object-contain" 
         />
       </div>
-      
-      <button 
-        type="button"
-        onClick={onLoginClick}
-        className="text-body font-bold text-action-primary hover:text-action-primary transition-colors cursor-pointer"
-      >
-        ورود
-      </button>
     </header>
   );
 }

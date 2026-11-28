@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Modal } from "@/components/ui/Modal";
+import { Toast } from "@/components/ui/Toast";
 import { forgotPassword, verifyResetOtp, resetPassword, getBackendFieldErrors } from "@/services/Auth/employerAuthService";
 
 type Step = "phone" | "reset";
@@ -17,9 +18,11 @@ export function EmployerForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [mobileError, setMobileError] = useState<string | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  
+  const [showToast, setShowToast] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+  const [toastDesc, setToastDesc] = useState("");
 
-  // مودال OTP
   const [isOtpModalOpen, setIsOtpModalOpen] = useState(false);
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -28,17 +31,14 @@ export function EmployerForgotPasswordForm() {
   const [isResending, setIsResending] = useState(false);
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // تایمر OTP
   const [timeLeft, setTimeLeft] = useState(120);
   const [isOtpSuccess, setIsOtpSuccess] = useState(false); 
 
-  // Reset Token و رمز جدید
   const [resetToken, setResetToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordErrors, setPasswordErrors] = useState<Record<string, string>>({});
 
-  // منطق شمارش معکوس
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
     if (isOtpModalOpen && timeLeft > 0) {
@@ -57,7 +57,6 @@ export function EmployerForgotPasswordForm() {
     return `${m}:${s}`;
   };
 
-  // ========== مرحله ۱: ارسال کد ==========
   const handleSendCode = async () => {
     setError(null);
     setMobileError(undefined);
@@ -86,7 +85,6 @@ export function EmployerForgotPasswordForm() {
     }
   };
 
-  // ========== مرحله ۲: تایید OTP ==========
   const handleOtpChange = (index: number, value: string) => {
     if (value.length > 1) value = value.slice(-1);
     const newOtp = [...otp];
@@ -152,7 +150,6 @@ export function EmployerForgotPasswordForm() {
 
   const isOtpComplete = otp.every((digit) => digit !== "");
 
-  // ========== مرحله ۳: رمز جدید ==========
   const passwordChecks = {
     length: newPassword.length >= 12,
     upperLower: (/[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword)),
@@ -176,8 +173,14 @@ export function EmployerForgotPasswordForm() {
     setIsLoading(true);
     try {
       await resetPassword(resetToken, newPassword, accountType);
-      setSuccessMessage("رمز عبور با موفقیت تغییر کرد. حالا می‌توانید وارد شوید.");
-      setTimeout(() => navigate("/employerlogin"), 2000);
+      
+      setToastMessage("تغییر رمز موفقیت‌آمیز");
+      setToastDesc("رمز عبور شما با موفقیت تغییر کرد. در حال انتقال به صفحه ورود...");
+      setShowToast(true);
+      
+      setTimeout(() => {
+        navigate("/employerlogin");
+      }, 2000);
     } catch (err: any) {
       const translated = getBackendFieldErrors(err);
       if (translated.field) {
@@ -190,7 +193,6 @@ export function EmployerForgotPasswordForm() {
     }
   };
 
-  // ========== رندر ==========
   return (
     <>
       {step === "phone" && (
@@ -266,7 +268,6 @@ export function EmployerForgotPasswordForm() {
           </div>
 
           {error && <p className="text-status-error text-label mt-1 font-medium">{error}</p>}
-          {successMessage && <p className="text-green-600 text-label mt-1 font-medium">{successMessage}</p>}
 
           <Button 
             type="submit" 
@@ -279,7 +280,6 @@ export function EmployerForgotPasswordForm() {
         </form>
       )}
 
-      {/* مودال OTP */}
       <Modal isOpen={isOtpModalOpen} onClose={() => { setIsOtpModalOpen(false); setOtp(["", "", "", "", "", ""]); setOtpError(null); setResendMessage(null); }}>
         <div className="flex flex-col w-full text-right font-vazirmatn" dir="rtl">
           
@@ -331,7 +331,6 @@ export function EmployerForgotPasswordForm() {
             </div>
           </div>
 
-          {/* بخش وضعیت زمان و دکمه‌ها (حذف تکرار با if/else) */}
           <div className="flex items-center justify-between text-sm mb-4">
             <span className="text-text-secondary text-[13px]">
               {timeLeft > 0 
@@ -361,7 +360,6 @@ export function EmployerForgotPasswordForm() {
             )}
           </div>
 
-          {/* پیام‌ها با فاصله زیاد از دکمه */}
           <div style={{ marginBottom: "32px", marginTop: "8px" }}>
             {otpError && <p className="text-status-error text-label font-medium">{otpError}</p>}
             {resendMessage && <p className="text-green-600 text-sm font-medium">{resendMessage}</p>}
@@ -387,6 +385,16 @@ export function EmployerForgotPasswordForm() {
           </Button>
         </div>
       </Modal>
+
+      {/* نمایش Toast اختصاصی (موفقیت) */}
+      {showToast && (
+        <Toast
+          title={toastMessage}
+          description={toastDesc}
+          onClose={() => setShowToast(false)}
+          variantClass="bg-green-50 border-green-500 text-green-700"
+        />
+      )}
     </>
   );
 }
