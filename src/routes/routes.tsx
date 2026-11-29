@@ -2,6 +2,9 @@ import { JobSeekerLoginPage } from "@/pages/JobSeekerLoginPage";
 import { JobSeekerForgotPasswordPage } from "@/pages/JobSeekerForgotPasswordPage";
 import { JobSeekerResetPasswordPage } from "@/pages/JobSeekerResetPasswordPage";
 import { Navigate, createBrowserRouter } from "react-router-dom";
+import { EmployerLoginPage } from "@/pages/EmployerLoginPage";
+import { EmployerForgotPasswordPage } from "@/pages/EmployerForgotPasswordPage";
+import { RoleSelectionPage } from "@/pages/RoleSelectionPage";
 
 import PublicLayout from "@/layouts/PublicLayout";
 import SeekerDashboardLayout from "@/layouts/SeekerDashboardLayout";
@@ -17,7 +20,6 @@ import SeekerCollabsPage from "@/pages/SeekerCollabsPage";
 import SeekerRequestDetailPage from "@/pages/SeekerRequestDetailPage";
 import SeekerRequestsPage from "@/pages/SeekerRequestsPage";
 import SupportPage from "@/pages/SupportPage";
-import { RoleSelectionPage } from "@/pages/RoleSelectionPage";
 
 export const router = createBrowserRouter([
   {
@@ -48,6 +50,14 @@ export const router = createBrowserRouter([
   {
     path: "/jobseekerlogin/reset-password",
     element: <JobSeekerResetPasswordPage />,
+  },
+  {
+    path: "/employerlogin",
+    element: <EmployerLoginPage />,
+  },
+  {
+    path: "/employer/forgot-password",
+    element: <EmployerForgotPasswordPage />,
   },
   {
     path: "/seeker",

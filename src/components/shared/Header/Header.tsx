@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 
 export function Header() {
-  //const { isAuthenticated, user } = useAuth();
-  const isAuthenticated = true; // true for login
-  const user = { fullName: "نگار محمدی", role: "jobseeker" as "jobseeker" | "employer" | "parent" };
+  const { isAuthenticated, user, logout } = useAuth();
+  const navigate = useNavigate();
   
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -13,8 +12,14 @@ export function Header() {
   const isJobSeeker = user?.role === "jobseeker";
   const roleLabel = 
     user?.role === "jobseeker" ? "متقاضی فرصت" : 
-    user?.role === "employer" ? "کارفرما" : 
-    user?.role === "parent" ? "والد" : "کاربر";
+    user?.role === "parent" ? "والد" : 
+    "کارفرما";
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+    window.location.reload();
+  };
 
   return (
     <>
@@ -22,10 +27,9 @@ export function Header() {
         <div className="flex items-center justify-between px-6 lg:px-12 h-20 w-full">
           
           <div className="flex items-center gap-4 lg:gap-8">
-            
             <button 
               onClick={() => setIsSidebarOpen(true)}
-              className="w-10 h-10 flex flex-col items-center justify-center gap-1.5 rounded-lg hover:bg-gray-50 transition-colors z-50"
+              className="w-10 h-10 flex flex-col items-center justify-center gap-1.5 rounded-lg hover:bg-gray-50 transition-colors z-50 cursor-pointer"
             >
               <span className="w-5 h-0.5 bg-action-primary"></span>
               <span className="w-5 h-0.5 bg-action-primary"></span>
@@ -43,17 +47,23 @@ export function Header() {
             <nav className="hidden lg:flex items-center gap-8">
               {isAuthenticated ? (
                 <>
-                  <Link to="/" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors">خانه</Link>
-                  <Link to="/dashboard" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors">داشبورد من</Link>
+                  <Link to="/" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">خانه</Link>
+                  <button onClick={() => navigate("/")} className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">
+                    داشبورد من
+                  </button>
                   {isJobSeeker && (
-                    <Link to="/jobs" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors">فرصت‌های شغلی</Link>
+                    <button onClick={() => navigate("/")} className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">
+                      فرصت‌های شغلی
+                    </button>
                   )}
                 </>
               ) : (
                 <>
-                  <Link to="/" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors">خانه</Link>
-                  <Link to="/about" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors">درباره ما</Link>
-                  <Link to="/jobs" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors">فرصت‌های شغلی</Link>
+                  <Link to="/" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">خانه</Link>
+                  <Link to="/about" className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">درباره ما</Link>
+                  <button onClick={() => navigate("/")} className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer">
+                    فرصت‌های شغلی
+                  </button>
                 </>
               )}
             </nav>
@@ -62,12 +72,12 @@ export function Header() {
           <div className="flex items-center gap-2 lg:gap-3">
             {!isAuthenticated ? (
               <>
-                <Link to="/login" className="px-4 lg:px-6 py-2 rounded-lg border border-action-primary text-action-primary text-label font-bold hover:bg-surface-hover transition-colors">ورود</Link>
-                <Link to="/signup" className="px-4 lg:px-6 py-2 rounded-lg bg-action-primary text-white text-label font-bold hover:bg-action-hover transition-colors">ثبت نام</Link>
+                <Link to="/login" className="px-4 lg:px-6 py-2 rounded-lg border border-action-primary text-action-primary text-label font-bold hover:bg-surface-hover transition-colors cursor-pointer">ورود</Link>
+                <Link to="/signup" className="px-4 lg:px-6 py-2 rounded-lg bg-action-primary text-white text-label font-bold hover:bg-action-hover transition-colors cursor-pointer">ثبت نام</Link>
               </>
             ) : (
               <>
-                <button className="relative h-10 w-10 lg:h-[52px] lg:w-[52px] flex items-center justify-center rounded-xl border border-border-decorative hover:bg-gray-50 transition-colors">
+                <button className="relative h-10 w-10 lg:h-[52px] lg:w-[52px] flex items-center justify-center rounded-xl border border-border-decorative hover:bg-gray-50 transition-colors cursor-pointer">
                   <svg className="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
                   </svg>
@@ -75,8 +85,10 @@ export function Header() {
                 </button>
 
                 <div className="relative hidden lg:block">
-                  <button onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="flex items-center gap-3 p-1.5 pl-3 rounded-xl border border-border-decorative hover:bg-gray-50 transition-colors h-[52px]">
-                    <div className="w-9 h-9 bg-gray-100 rounded-lg flex items-center justify-center text-action-primary font-bold">{user?.fullName?.[0] || "ک"}</div>
+                  <button onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="flex items-center gap-3 p-1.5 pl-3 rounded-xl border border-border-decorative hover:bg-gray-50 transition-colors h-[52px] cursor-pointer">
+                    <div className="w-9 h-9 bg-gray-100 rounded-lg flex items-center justify-center text-action-primary font-bold">
+                      {user?.fullName?.[0] || "ک"}
+                    </div>
                     <div className="flex flex-col items-start">
                       <span className="text-label font-bold text-text-primary leading-tight">{user?.fullName || "کاربر"}</span>
                       <span className="text-[11px] text-text-secondary leading-tight">{roleLabel}</span>
@@ -86,15 +98,19 @@ export function Header() {
 
                   {isDropdownOpen && (
                     <div className="absolute left-0 mt-2 w-48 bg-white border border-border-decorative rounded-xl shadow-lg py-2 z-50">
-                      <Link to="/profile" className="block px-4 py-2 text-label text-text-primary hover:bg-gray-50">پروفایل من</Link>
-                      <Link to="/settings" className="block px-4 py-2 text-label text-text-primary hover:bg-gray-50">تنظیمات</Link>
+                      <button onClick={() => navigate("/")} className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer">
+                        پروفایل من
+                      </button>
+                      <button onClick={() => navigate("/")} className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer">
+                        تنظیمات
+                      </button>
                       <hr className="my-1 border-border-decorative" />
-                      <button className="w-full text-right px-4 py-2 text-label text-red-500 hover:bg-red-50">خروج</button>
+                      <button onClick={handleLogout} className="w-full text-right px-4 py-2 text-label text-red-500 hover:bg-red-50 cursor-pointer">خروج از حساب</button>
                     </div>
                   )}
                 </div>
 
-                <div className="lg:hidden w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center text-action-primary font-bold">
+                <div className="lg:hidden w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center text-action-primary font-bold cursor-pointer">
                   {user?.fullName?.[0] || "ک"}
                 </div>
               </>
@@ -105,13 +121,13 @@ export function Header() {
 
       {isSidebarOpen && (
         <div className="fixed inset-0 z-50 flex" dir="rtl">
-          <div className="fixed inset-0 bg-black/40 transition-opacity" onClick={() => setIsSidebarOpen(false)}></div>
+          <div className="fixed inset-0 bg-black/40 transition-opacity cursor-pointer" onClick={() => setIsSidebarOpen(false)}></div>
           <div className="relative w-[280px] max-w-[85%] h-full bg-white flex flex-col shadow-2xl animate-in slide-in-from-right duration-300 overflow-y-auto">
             <div className="flex items-center justify-between p-4 border-b border-border-decorative">
-              <Link to="/" className="flex items-center">
+              <Link to="/" className="flex items-center cursor-pointer">
                 <img src="/images/ZedlancerLogo.svg" alt="زدلنسر" className="h-7 w-auto object-contain" />
               </Link>
-              <button onClick={() => setIsSidebarOpen(false)} className="p-1 text-text-secondary hover:text-text-primary">
+              <button onClick={() => setIsSidebarOpen(false)} className="p-1 text-text-secondary hover:text-text-primary cursor-pointer">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
               </button>
             </div>
@@ -135,7 +151,10 @@ export function Header() {
 
 function SidebarItem({ icon, label, active = false }: { icon: React.ReactNode, label: string, active?: boolean }) {
   return (
-    <button className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl transition-colors ${active ? 'bg-action-primary text-white' : 'text-[#315f86] hover:bg-gray-100'}`}>
+    <button 
+      onClick={() => window.location.reload()}
+      className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl transition-colors cursor-pointer ${active ? 'bg-action-primary text-white' : 'text-[#315f86] hover:bg-gray-100'}`}
+    >
       <span className="w-5 h-5 [&>svg]:w-5 [&>svg]:h-5">{icon}</span>
       <span className="text-sm font-medium">{label}</span>
     </button>
