@@ -2,7 +2,7 @@ export function AuthImagePanel({ userType }: { userType: "jobseeker" | "employer
   const images = {
     jobseeker: {
       mobile: "/images/login-images/jobseeker-mobile-background.svg",
-      desktop: "/images/login-images/jobseeker-background.svg",
+      desktop: "/images/login-images/Jobseeker-desktop.png",
     },
     employer: {
       mobile: "/images/login-images/employer-mobile-bg.svg",
@@ -26,7 +26,7 @@ export function AuthImagePanel({ userType }: { userType: "jobseeker" | "employer
         <img 
           src={currentImages.desktop} 
           alt="Desktop background" 
-          className="w-full h-full object-contain object-top" 
+          className="w-full h-full object-top" 
         />
       </div>
     </div>
