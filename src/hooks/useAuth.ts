@@ -1,8 +1,11 @@
+// src/hooks/useAuth.ts
 import { useState } from "react";
 import { isAxiosError } from "axios";
-import { login as loginService } from "@/services/Auth/JobSeeker/jobSeekerAuthService";
+import { login as loginEmployerService } from "@/services/Auth/authService";
+import { login as loginJobSeekerService } from "@/services/Auth/JobSeeker/jobSeekerAuthService";
 import { useAuthStore } from "@/store/auth/useAuthStore";
 import type { LoginFormValues } from "@/types/Auth/authTypes";
+import { getBackendFieldErrors } from "@/services/Auth/employerAuthService";
 
 export function useAuth() {
   const user = useAuthStore((state) => state.user);
@@ -13,21 +16,54 @@ export function useAuth() {
 
   const [globalError, setGlobalError] = useState<string | null>(null);
 
-  const login = async (values: LoginFormValues) => {
+  const login = async (values: LoginFormValues, role: "employer" | "jobseeker" = "employer") => {
     setLoading(true);
     setGlobalError(null);
 
     try {
-      const response = await loginService(values);
+      let response;
+      if (role === "jobseeker") {
+        response = await loginJobSeekerService(values);
+      } else {
+        if (!values.mobile.trim() || !values.password?.trim()) {
+          throw new Error("شماره موبایل و رمز عبور را وارد کنید");
+        }
+        response = await loginEmployerService(values);
+      }
       setUser(response.user);
-    } catch (error) {
-      setGlobalError(resolveLoginErrorMessage(error));
+    } catch (error: any) {
+      if (role === "jobseeker") {
+        setGlobalError(resolveLoginErrorMessage(error));
+      } else {
+        const translated = getBackendFieldErrors(error);
+        setGlobalError(translated.message || error.message);
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  return { user, isAuthenticated, login, isLoading, globalError };
+  const logout = () => {
+    // پاک کردن توکن‌های احتمالی از لوکال استوریج
+    localStorage.removeItem("employerAccessToken");
+    localStorage.removeItem("token");
+    localStorage.removeItem("access_token");
+    
+    // پاک کردن استیت کاربر (که خودش isAuthenticated رو هم false می‌کنه)
+    setUser(null);
+    
+    // پاک کردن خطاها
+    setGlobalError(null);
+  };
+
+  return { 
+    user, 
+    isAuthenticated, 
+    login, 
+    logout,
+    isLoading, 
+    globalError 
+  };
 }
 
 function resolveLoginErrorMessage(error: unknown): string {
@@ -49,8 +85,8 @@ function resolveLoginErrorMessage(error: unknown): string {
       return "اطلاعات ورود نادرست است، شماره موبایل یا رمز عبور را دوباره بررسی کن.";
     case 404:
       return "حساب کاربری با این مشخصات پیدا نشد.";
-      case 429:
-        return "تعداد تلاش‌های شما برای ورود بیش از حد مجاز بوده است. لطفاً ۱۵ دقیقه دیگر دوباره تلاش کنید.";
+    case 429:
+      return "تعداد تلاش‌های شما برای ورود بیش از حد مجاز بوده است. لطفاً ۱۵ دقیقه دیگر دوباره تلاش کنید.";
     default:
       return serverMessage || "خطایی رخ داده است، لطفا دوباره تلاش کنید.";
   }
