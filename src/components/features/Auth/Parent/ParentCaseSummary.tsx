@@ -1,13 +1,11 @@
 import {
   FileCheck2,
   Phone,
-  ShieldCheck,
   UserRound,
   UsersRound,
   Video,
 } from "lucide-react";
 
-import { SectionCard } from "@/components/ui/SectionCard";
 import type { ParentAccount } from "@/types/Auth/parentAuth";
 
 const RELATION_LABEL: Record<string, string> = {
@@ -45,70 +43,52 @@ export function ParentCaseSummary({
   ];
 
   return (
-    <div className="space-y-4">
-      <SectionCard
-        title="اطلاعات حساب والد"
-        icon={<ShieldCheck size={16} aria-hidden="true" />}
-      >
-        <dl className="space-y-3">
-          {rows.map((row) => {
-            const Icon = row.icon;
+    <div className="mt-5 border-t border-border-decorative pt-4">
+      <dl className="space-y-3">
+        {rows.map((row) => {
+          const Icon = row.icon;
 
-            return (
-              <div
-                key={row.label}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-border-decorative pb-3 last:border-b-0 last:pb-0"
+          return (
+            <div
+              key={row.label}
+              className="flex items-center justify-between gap-4"
+            >
+              <dt className="flex items-center gap-2 text-caption text-text-secondary">
+                <Icon size={15} aria-hidden="true" />
+                {row.label}
+              </dt>
+              <dd
+                dir={row.ltr ? "ltr" : undefined}
+                className="text-label font-bold text-text-primary"
               >
-                <dt className="flex items-center gap-2 text-caption text-text-secondary">
-                  <Icon size={15} aria-hidden="true" />
-                  {row.label}
-                </dt>
-                <dd
-                  dir={row.ltr ? "ltr" : undefined}
-                  className="text-label font-bold text-text-primary"
-                >
-                  {row.value || "—"}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      </SectionCard>
-
-      <SectionCard
-        title="مدارک پرونده"
-        icon={<FileCheck2 size={16} aria-hidden="true" />}
-      >
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex items-center gap-3 rounded-xl bg-success-soft px-3 py-3">
-            <span className="grid size-9 place-items-center rounded-full bg-white text-success">
-              <FileCheck2 size={17} aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-label font-bold text-text-primary">
-                مدرک هویتی
-              </p>
-              <p className="text-caption text-success">
-                هنگام ثبت‌نام دریافت شده
-              </p>
+                {row.value || "—"}
+              </dd>
             </div>
-          </div>
+          );
+        })}
+      </dl>
 
-          <div className="flex items-center gap-3 rounded-xl bg-success-soft px-3 py-3">
-            <span className="grid size-9 place-items-center rounded-full bg-white text-success">
-              <Video size={17} aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-label font-bold text-text-primary">
-                ویدئوی رضایت
-              </p>
-              <p className="text-caption text-success">
-                هنگام ثبت‌نام دریافت شده
-              </p>
-            </div>
-          </div>
+      <div className="mt-5 space-y-3 border-t border-border-decorative pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-caption text-text-secondary">
+            <FileCheck2 size={15} aria-hidden="true" />
+            تصویر شناسنامه
+          </span>
+          <span className="text-caption font-bold text-success">
+            دریافت شده
+          </span>
         </div>
-      </SectionCard>
+
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-caption text-text-secondary">
+            <Video size={15} aria-hidden="true" />
+            ویدیوی تأیید والد
+          </span>
+          <span className="text-caption font-bold text-success">
+            دریافت شده
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

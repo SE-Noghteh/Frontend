@@ -6,6 +6,7 @@ import {
 
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { normalizeDigits } from "@/utils/normalizeDigits";
 import { toPersianDigits } from "@/utils/toPersianDigits";
 
 interface ParentOtpDialogProps {
@@ -15,6 +16,7 @@ interface ParentOtpDialogProps {
   submitLabel?: string;
   expiresIn?: number;
   resendAfter?: number;
+  timerKey?: number;
   error?: string | null;
   isLoading?: boolean;
   isResending?: boolean;
@@ -45,6 +47,7 @@ export function ParentOtpDialog({
   submitLabel = "تأیید کد",
   expiresIn = 300,
   resendAfter = 60,
+  timerKey = 0,
   error,
   isLoading = false,
   isResending = false,
@@ -87,13 +90,13 @@ export function ParentOtpDialog({
       window.clearInterval(timer);
       window.clearTimeout(focusTimer);
     };
-  }, [expiresIn, isOpen, resendAfter]);
+  }, [expiresIn, isOpen, resendAfter, timerKey]);
 
   const updateDigit = (
     index: number,
     value: string,
   ) => {
-    const normalized = value
+    const normalized = normalizeDigits(value)
       .replace(/[^\d]/g, "")
       .slice(-1);
 
@@ -135,7 +138,7 @@ export function ParentOtpDialog({
       <div dir="rtl">
         <p className="text-label leading-7 text-text-secondary">
           کد شش‌رقمی به شماره{" "}
-          <b dir="ltr" className="text-text-primary">
+          <b dir="ltr" className="inline-block text-text-primary">
             {maskPhone(phone)}
           </b>{" "}
           پیامک شد.
@@ -167,6 +170,7 @@ export function ParentOtpDialog({
                 ref={(element) => {
                   refs.current[index] = element;
                 }}
+                dir="ltr"
                 inputMode="numeric"
                 autoComplete={
                   index === 0
@@ -228,16 +232,17 @@ export function ParentOtpDialog({
           </div>
         </div>
 
-        <Button
-          type="button"
-          fullWidth
-          loading={isLoading}
-          disabled={otp.length !== 6 || expired}
-          onClick={() => onVerify(otp)}
-          className="mt-5"
-        >
-          {submitLabel}
-        </Button>
+        <div className="mt-5 flex justify-end">
+          <Button
+            type="button"
+            loading={isLoading}
+            disabled={otp.length !== 6 || expired}
+            onClick={() => onVerify(otp)}
+            className="w-full sm:w-auto sm:min-w-[170px]"
+          >
+            {submitLabel}
+          </Button>
+        </div>
       </div>
     </Dialog>
   );

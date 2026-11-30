@@ -9,15 +9,14 @@ import { cn } from "@/utils/cn";
 
 interface ParentReviewStatusProps {
   status?: ParentAdminReviewStatus;
-  compact?: boolean;
 }
 
 const STATUS = {
   pending: {
-    label: "در انتظار بررسی",
+    label: "در حال بررسی",
     icon: Clock3,
     className:
-      "border-warning/20 bg-warning-soft text-warning",
+      "border-info/20 bg-info-soft text-info",
   },
   approved: {
     label: "تأیید شده",
@@ -26,16 +25,15 @@ const STATUS = {
       "border-success/20 bg-success-soft text-success",
   },
   rejected: {
-    label: "نیازمند اصلاح",
+    label: "نیاز به اصلاح",
     icon: XCircle,
     className:
-      "border-error/20 bg-error-soft text-error",
+      "border-warning/25 bg-warning-soft text-warning",
   },
 } as const;
 
 export function ParentReviewStatus({
   status = "pending",
-  compact = false,
 }: ParentReviewStatusProps) {
   const item = STATUS[status];
   const Icon = item.icon;
@@ -43,17 +41,11 @@ export function ParentReviewStatus({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border font-bold",
-        compact
-          ? "px-2.5 py-1 text-caption"
-          : "px-3 py-1.5 text-label",
+        "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-caption font-bold",
         item.className,
       )}
     >
-      <Icon
-        size={compact ? 14 : 16}
-        aria-hidden="true"
-      />
+      <Icon size={14} aria-hidden="true" />
       {item.label}
     </span>
   );

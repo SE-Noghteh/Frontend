@@ -17,11 +17,7 @@ import { ParentReviewStatus } from "@/components/features/Auth/Parent/ParentRevi
 import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { useParentProfile } from "@/hooks/useParentProfile";
-import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
-import {
-  getParentAuthErrorMessage,
-  logoutParent,
-} from "@/services/Auth/Parent/parentAuthService";
+import { logoutParent } from "@/services/Auth/Parent/parentAuthService";
 import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
 
 export default function ParentCasePage() {
@@ -85,10 +81,23 @@ export default function ParentCasePage() {
 
     if (status === "approved") {
       return (
-        <AuthNotice tone="success">
-          پرونده هویتی والد تأیید شده است. حساب آماده
-          استفاده از امکانات والد است.
-        </AuthNotice>
+        <div className="space-y-3">
+          <AuthNotice tone="success">
+            پرونده هویتی والد تأیید شده است. اکنون می‌توانی
+            وارد داشبورد والد شوی.
+          </AuthNotice>
+          <Link
+            to="/parent/dashboard"
+            className="btn w-full"
+            data-variant="primary"
+            data-size="md"
+            data-color="blue"
+            data-full-width="true"
+          >
+            ورود به داشبورد والد
+            <ArrowLeft size={17} />
+          </Link>
+        </div>
       );
     }
 
@@ -158,33 +167,40 @@ export default function ParentCasePage() {
           ) : null}
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div
+          className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[2.4fr_1fr]"
+          dir="ltr"
+        >
           <Button
             type="button"
-            variant="secondary"
-            size="sm"
+            size="md"
+            fullWidth
+            className="!h-11 !min-h-11 !rounded-lg"
             loading={isFetching}
             startIcon={
               <RefreshCw
-                size={15}
+                size={16}
                 aria-hidden="true"
               />
             }
             onClick={() => void refetch()}
+            dir="rtl"
           >
             به‌روزرسانی وضعیت
           </Button>
 
           <Button
             type="button"
-            variant="text"
-            size="sm"
-            color="error"
+            variant="secondary"
+            size="md"
+            fullWidth
+            className="!h-11 !min-h-11 !rounded-lg"
             loading={isLoggingOut}
             startIcon={
-              <LogOut size={15} aria-hidden="true" />
+              <LogOut size={16} aria-hidden="true" />
             }
             onClick={handleLogout}
+            dir="rtl"
           >
             خروج از حساب
           </Button>
@@ -197,17 +213,11 @@ export default function ParentCasePage() {
             </p>
           </SectionCard>
         ) : isError ? (
-          <AuthNotice
-            tone="error"
-            className="mt-5"
-          >
-            {!getParentAccessToken()
-              ? "نشست ورود والد پیدا نشد. یک‌بار از حساب خارج شو و دوباره به‌عنوان والد وارد شو."
-              : getParentAuthErrorMessage(
-                  error,
-                  "دریافت وضعیت پرونده انجام نشد. اتصال به API را بررسی کن.",
-                )}
-          </AuthNotice>
+          <SectionCard className="mt-5">
+            <p className="text-label leading-7 text-text-secondary">
+              دریافت وضعیت پرونده انجام نشد. جزئیات خطای سرور به‌صورت اعلان نمایش داده شده است؛ برای تلاش دوباره، دکمه «به‌روزرسانی وضعیت» را بزن.
+            </p>
+          </SectionCard>
         ) : parent ? (
           <div className="mt-5 space-y-4">
             {renderStatusContent()}

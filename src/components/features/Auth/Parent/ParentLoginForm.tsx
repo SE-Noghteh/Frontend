@@ -4,10 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { AuthField } from "@/components/features/Auth/Parent/AuthField";
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
 import { Button } from "@/components/ui/Button";
-import {
-  getParentAuthErrorMessage,
-  loginParent,
-} from "@/services/Auth/Parent/parentAuthService";
+import { loginParent } from "@/services/Auth/Parent/parentAuthService";
 import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { normalizePhone } from "@/utils/normalizeDigits";
@@ -23,11 +20,8 @@ export function ParentLoginForm() {
   const [errors, setErrors] = useState<{
     phone?: string;
     password?: string;
-    global?: string;
   }>({});
   const [isLoading, setIsLoading] =
-    useState(false);
-  const [loggedIn, setLoggedIn] =
     useState(false);
 
   const setSession = useParentAuthStore(
@@ -70,24 +64,27 @@ export function ParentLoginForm() {
       );
 
       setSession(response, rememberMe);
-      setLoggedIn(true);
+
+      const reviewStatus =
+        response.data.admin_approval_status ?? "pending";
+      const isApproved = reviewStatus === "approved";
 
       showToast({
         tone: "success",
         title: "ورود موفق بود",
-        description: `خوش آمدی ${response.data.first_name}`,
+        description: isApproved
+          ? `خوش آمدی ${response.data.first_name}`
+          : reviewStatus === "rejected"
+            ? "پرونده والد نیازمند اصلاح است؛ پیام مدیر را بررسی کن."
+            : "پرونده والد در انتظار بررسی مدیر سامانه است.",
       });
 
-      navigate("/parent/case", {
-        replace: true,
-      });
-    } catch (error) {
-      setErrors({
-        global: getParentAuthErrorMessage(
-          error,
-          "شماره موبایل یا رمز عبور درست نیست.",
-        ),
-      });
+      navigate(
+        isApproved ? "/parent/dashboard" : "/parent/case",
+        { replace: true },
+      );
+    } catch {
+      // Backend errors are displayed by the parent API toast interceptor.
     } finally {
       setIsLoading(false);
     }
@@ -122,7 +119,6 @@ export function ParentLoginForm() {
           setErrors((current) => ({
             ...current,
             phone: undefined,
-            global: undefined,
           }));
         }}
       />
@@ -140,7 +136,6 @@ export function ParentLoginForm() {
           setErrors((current) => ({
             ...current,
             password: undefined,
-            global: undefined,
           }));
         }}
       />
@@ -165,20 +160,6 @@ export function ParentLoginForm() {
           رمز را فراموش کرده‌ای؟
         </Link>
       </div>
-
-      {errors.global ? (
-        <AuthNotice tone="error">
-          {errors.global}
-        </AuthNotice>
-      ) : null}
-
-      {loggedIn ? (
-        <AuthNotice tone="success">
-          ورود با موفقیت انجام شد. تا زمان آماده‌شدن
-          داشبورد والد، نشست ورود روی همین دستگاه ذخیره
-          شده است.
-        </AuthNotice>
-      ) : null}
 
       <Button
         type="submit"

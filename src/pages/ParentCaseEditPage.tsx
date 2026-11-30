@@ -10,7 +10,6 @@ import { ParentAuthLayout } from "@/components/features/Auth/Parent/ParentAuthLa
 import { ParentCaseCorrectionForm } from "@/components/features/Auth/Parent/ParentCaseCorrectionForm";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { useParentProfile } from "@/hooks/useParentProfile";
-import { getParentAuthErrorMessage } from "@/services/Auth/Parent/parentAuthService";
 import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
 
 export default function ParentCaseEditPage() {
@@ -62,11 +61,8 @@ export default function ParentCaseEditPage() {
         hideTabs
       >
         <div className="mx-auto w-full max-w-[680px]">
-          <AuthNotice tone="error">
-            {getParentAuthErrorMessage(
-              error,
-              "دریافت پرونده انجام نشد.",
-            )}
+          <AuthNotice tone="warning">
+            دریافت پرونده انجام نشد. جزئیات خطای سرور به‌صورت اعلان نمایش داده شده است. از صفحه پیگیری دوباره تلاش کن.
           </AuthNotice>
         </div>
       </ParentAuthLayout>

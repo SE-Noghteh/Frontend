@@ -9,6 +9,7 @@ import LandingPage from "@/pages/LandingPage";
 import OpportunitySearchPage from "@/pages/OpportunitySearchPage";
 import ParentCaseEditPage from "@/pages/ParentCaseEditPage";
 import ParentCasePage from "@/pages/ParentCasePage";
+import ParentDashboardPage from "@/pages/ParentDashboardPage";
 import ParentForgotPasswordPage from "@/pages/ParentForgotPasswordPage";
 import ParentLoginPage from "@/pages/ParentLoginPage";
 import ParentSignupPage from "@/pages/ParentSignupPage";
@@ -39,7 +40,7 @@ export const router = createBrowserRouter([
   {
     path: "/parent",
     element: (
-      <Navigate to="/parent/login" replace />
+      <Navigate to="/parent/dashboard" replace />
     ),
   },
   {
@@ -53,6 +54,10 @@ export const router = createBrowserRouter([
   {
     path: "/parent/forgot-password",
     element: <ParentForgotPasswordPage />,
+  },
+  {
+    path: "/parent/dashboard",
+    element: <ParentDashboardPage />,
   },
   {
     path: "/parent/case",

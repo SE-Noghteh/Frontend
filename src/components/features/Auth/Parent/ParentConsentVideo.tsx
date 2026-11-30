@@ -19,6 +19,7 @@ interface ParentConsentVideoProps {
   file: File | null;
   onChange: (file: File | null) => void;
   error?: string;
+  required?: boolean;
 }
 
 const MAX_SECONDS = 20;
@@ -27,6 +28,7 @@ export function ParentConsentVideo({
   file,
   onChange,
   error,
+  required = true,
 }: ParentConsentVideoProps) {
   const inputId = useId();
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -184,7 +186,13 @@ export function ParentConsentVideo({
         <div>
           <p className="text-label font-medium text-text-primary">
             ویدئوی رضایت والد{" "}
-            <span className="text-error">*</span>
+            {required ? (
+              <span className="text-error">*</span>
+            ) : (
+              <span className="text-caption font-normal text-text-secondary">
+                (در صورت نیاز)
+              </span>
+            )}
           </p>
           <p className="mt-1 text-caption text-text-secondary">
             ویدئو باید بین ۱ تا ۲۰ ثانیه و حداکثر ۵۰
@@ -245,7 +253,13 @@ export function ParentConsentVideo({
       <div>
         <p className="text-label font-medium text-text-primary">
           ویدئوی رضایت والد{" "}
-          <span className="text-error">*</span>
+          {required ? (
+            <span className="text-error">*</span>
+          ) : (
+            <span className="text-caption font-normal text-text-secondary">
+              (در صورت نیاز)
+            </span>
+          )}
         </p>
         <p className="mt-1 text-caption leading-6 text-text-secondary">
           ۱ تا ۲۰ ثانیه؛ MP4/MOV/WebM تا ۵۰ مگابایت.

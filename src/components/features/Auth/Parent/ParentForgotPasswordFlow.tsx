@@ -34,6 +34,8 @@ export function ParentForgotPasswordFlow() {
   const [otpOpen, setOtpOpen] = useState(false);
   const [otpInfo, setOtpInfo] =
     useState<OtpResponse | null>(null);
+  const [otpTimerKey, setOtpTimerKey] =
+    useState(0);
   const [otpError, setOtpError] =
     useState<string | null>(null);
   const [isRequesting, setIsRequesting] =
@@ -76,6 +78,7 @@ export function ParentForgotPasswordFlow() {
         await requestParentPasswordReset(phone);
 
       setOtpInfo(response);
+      setOtpTimerKey((value) => value + 1);
       setOtpOpen(true);
     } catch (error) {
       setGlobalError(
@@ -120,6 +123,7 @@ export function ParentForgotPasswordFlow() {
       const response =
         await requestParentPasswordReset(phone);
       setOtpInfo(response);
+      setOtpTimerKey((value) => value + 1);
     } catch (error) {
       setOtpError(
         getParentAuthErrorMessage(error),
@@ -259,14 +263,15 @@ export function ParentForgotPasswordFlow() {
           </AuthNotice>
         ) : null}
 
-        <Button
-          type="submit"
-          fullWidth
-          loading={isResetting}
-          className="mt-5"
-        >
-          ثبت رمز جدید
-        </Button>
+        <div className="mt-5 flex justify-end">
+          <Button
+            type="submit"
+            loading={isResetting}
+            className="w-full sm:w-auto sm:min-w-[180px]"
+          >
+            ثبت رمز جدید
+          </Button>
+        </div>
       </form>
     );
   }
@@ -309,14 +314,15 @@ export function ParentForgotPasswordFlow() {
           </AuthNotice>
         ) : null}
 
-        <Button
-          type="submit"
-          fullWidth
-          loading={isRequesting}
-          className="mt-5"
-        >
-          ارسال کد بازیابی
-        </Button>
+        <div className="mt-5 flex justify-end">
+          <Button
+            type="submit"
+            loading={isRequesting}
+            className="w-full sm:w-auto sm:min-w-[180px]"
+          >
+            ارسال کد بازیابی
+          </Button>
+        </div>
 
         <p className="mt-4 text-center text-caption">
           <Link
@@ -335,6 +341,7 @@ export function ParentForgotPasswordFlow() {
         submitLabel="تأیید و ادامه"
         expiresIn={otpInfo?.expires_in ?? 300}
         resendAfter={otpInfo?.resend_after ?? 60}
+        timerKey={otpTimerKey}
         error={otpError}
         isLoading={isVerifying}
         isResending={isResending}

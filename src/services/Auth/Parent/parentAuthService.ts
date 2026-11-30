@@ -11,41 +11,16 @@ import type {
   PasswordResetTokenResponse,
 } from "@/types/Auth/parentAuth";
 
-interface ApiErrorResponse {
-  message?: string;
-}
-
+/**
+ * Backend failures are displayed by the parentHttpClient response interceptor.
+ * Returning an empty string for Axios errors prevents the same message from
+ * being duplicated inside forms and dialogs. Local validation stays inline.
+ */
 export function getParentAuthErrorMessage(
   error: unknown,
   fallback = "خطایی رخ داد. دوباره تلاش کن.",
 ): string {
-  if (axios.isAxiosError<ApiErrorResponse>(error)) {
-    const message = error.response?.data?.message?.trim();
-
-    if (message) return message;
-
-    if (error.response?.status === 401) {
-      return "اطلاعات واردشده معتبر نیست.";
-    }
-
-    if (error.response?.status === 409) {
-      return "این اطلاعات با وضعیت فعلی حساب سازگار نیست.";
-    }
-
-    if (error.response?.status === 413) {
-      return "حجم فایل انتخاب‌شده بیشتر از حد مجاز است.";
-    }
-
-    if (error.response?.status === 429) {
-      return "تعداد درخواست‌ها زیاد بوده است. کمی صبر کن و دوباره تلاش کن.";
-    }
-
-    if (error.response?.status === 503) {
-      return "سرویس پیامک موقتاً در دسترس نیست.";
-    }
-  }
-
-  return fallback;
+  return axios.isAxiosError(error) ? "" : fallback;
 }
 
 export async function loginParent(
@@ -59,7 +34,6 @@ export async function loginParent(
 
   return response.data;
 }
-
 
 export async function getParentProfile() {
   const response = await parentHttpClient.get<ParentLoginResponse["data"]>(

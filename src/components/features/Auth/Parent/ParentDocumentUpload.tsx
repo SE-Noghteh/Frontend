@@ -11,12 +11,14 @@ interface ParentDocumentUploadProps {
   file: File | null;
   onChange: (file: File | null) => void;
   error?: string;
+  required?: boolean;
 }
 
 export function ParentDocumentUpload({
   file,
   onChange,
   error,
+  required = true,
 }: ParentDocumentUploadProps) {
   const inputId = useId();
   const [previewUrl, setPreviewUrl] =
@@ -39,7 +41,13 @@ export function ParentDocumentUpload({
       <div>
         <p className="text-label font-medium text-text-primary">
           تصویر مدرک هویتی{" "}
-          <span className="text-error">*</span>
+          {required ? (
+            <span className="text-error">*</span>
+          ) : (
+            <span className="text-caption font-normal text-text-secondary">
+              (در صورت نیاز)
+            </span>
+          )}
         </p>
         <p className="mt-1 text-caption leading-6 text-text-secondary">
           تصویر صفحه اول شناسنامه یا مدرک هویتی والد؛

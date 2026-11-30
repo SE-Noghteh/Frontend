@@ -2,6 +2,7 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  LockKeyhole,
 } from "lucide-react";
 import {
   useState,
@@ -20,6 +21,7 @@ interface AuthFieldProps
   helperText?: string;
   requiredMark?: boolean;
   password?: boolean;
+  locked?: boolean;
 }
 
 export function AuthField({
@@ -28,9 +30,9 @@ export function AuthField({
   helperText,
   requiredMark = false,
   password = false,
+  locked = false,
   className,
   type,
-  dir,
   ...props
 }: AuthFieldProps) {
   const [showPassword, setShowPassword] =
@@ -42,26 +44,20 @@ export function AuthField({
       : "password"
     : type;
 
-  const isLtr = dir === "ltr";
   const hasError = Boolean(error);
+  const hasTrailingIcon =
+    password || locked || hasError;
 
-  const inputSidePadding = password
-    ? hasError
-      ? isLtr
-        ? "pr-20"
-        : "pl-20"
-      : isLtr
-        ? "pr-11"
-        : "pl-11"
-    : hasError
-      ? isLtr
-        ? "pr-10"
-        : "pl-10"
-      : "";
+  const sidePadding =
+    password && hasError
+      ? "pl-20"
+      : hasTrailingIcon
+        ? "pl-11"
+        : "";
 
   return (
     <label className="flex w-full flex-col gap-1.5">
-      <span className="text-label font-medium text-text-primary">
+      <span className="text-label font-bold text-text-primary">
         {label}
         {requiredMark ? (
           <span className="me-1 text-error">*</span>
@@ -71,33 +67,34 @@ export function AuthField({
       <span className="relative block">
         <input
           {...props}
-          dir={dir}
+          dir="rtl"
           type={resolvedType}
           className={cn(
-            "h-11 w-full rounded-lg border bg-white px-3 text-label text-text-primary outline-none transition",
-            "placeholder:text-text-disabled focus:border-action-primary focus:ring-2 focus:ring-action-primary/10",
-            isLtr ? "text-left" : "text-right",
-            hasError
-              ? "border-error"
-              : "border-ocean-blue",
-            inputSidePadding,
+            "h-11 w-full rounded-lg border border-ocean-blue bg-white px-3 text-right text-label text-text-primary outline-none transition",
+            "placeholder:text-right placeholder:text-text-disabled focus:border-action-primary focus:ring-2 focus:ring-action-primary/10",
+            "disabled:cursor-not-allowed disabled:bg-background-page disabled:text-text-primary disabled:opacity-100",
+            hasError &&
+              "border-error focus:border-error focus:ring-error/10",
+            sidePadding,
             className,
           )}
         />
 
-        {hasError ? (
+        {locked ? (
+          <LockKeyhole
+            size={16}
+            aria-hidden="true"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
+          />
+        ) : null}
+
+        {hasError && !locked ? (
           <AlertCircle
             size={17}
             aria-hidden="true"
             className={cn(
               "absolute top-1/2 -translate-y-1/2 text-error",
-              isLtr
-                ? password
-                  ? "right-10"
-                  : "right-3"
-                : password
-                  ? "left-10"
-                  : "left-3",
+              password ? "left-10" : "left-3",
             )}
           />
         ) : null}
@@ -114,10 +111,7 @@ export function AuthField({
             onClick={() =>
               setShowPassword((current) => !current)
             }
-            className={cn(
-              "absolute top-1/2 -translate-y-1/2 text-text-secondary transition hover:text-text-primary",
-              isLtr ? "right-3" : "left-3",
-            )}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary transition hover:text-text-primary"
           >
             {showPassword ? (
               <EyeOff size={18} aria-hidden="true" />

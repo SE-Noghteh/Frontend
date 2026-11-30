@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useSearchParams,
+} from "react-router-dom";
 
 import { AuthField } from "@/components/features/Auth/Parent/AuthField";
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
@@ -7,6 +10,7 @@ import { ParentConsentVideo } from "@/components/features/Auth/Parent/ParentCons
 import { ParentDocumentUpload } from "@/components/features/Auth/Parent/ParentDocumentUpload";
 import { ParentOtpDialog } from "@/components/features/Auth/Parent/ParentOtpDialog";
 import {
+  getParentPasswordChecks,
   isValidParentPassword,
   ParentPasswordCriteria,
 } from "@/components/features/Auth/Parent/ParentPasswordCriteria";
@@ -20,13 +24,14 @@ import {
   validateParentInvitation,
   verifyParentSignupOtp,
 } from "@/services/Auth/Parent/parentAuthService";
-import { normalizeInvitationCode } from "@/utils/normalizeDigits";
 import type {
   OtpResponse,
   ParentInvitationInfo,
   ParentRelationship,
   ParentSignupResponse,
 } from "@/types/Auth/parentAuth";
+import { normalizeInvitationCode } from "@/utils/normalizeDigits";
+import { toPersianDigits } from "@/utils/toPersianDigits";
 
 const RELATION_LABEL: Record<
   ParentRelationship,
@@ -56,13 +61,35 @@ interface FormErrors {
   global?: string;
 }
 
+function getRemainingInviteDays(
+  expiresAt?: string,
+): number | null {
+  if (!expiresAt) return null;
+
+  const expires = new Date(expiresAt);
+  if (Number.isNaN(expires.getTime())) {
+    return null;
+  }
+
+  const diff = expires.getTime() - Date.now();
+
+  return Math.max(
+    0,
+    Math.ceil(diff / 86_400_000),
+  );
+}
+
 function validateIdentityFile(
   file: File | null,
 ): string | undefined {
-  if (!file) return "تصویر مدرک هویتی را انتخاب کن.";
+  if (!file) {
+    return "تصویر مدرک هویتی را انتخاب کن.";
+  }
 
   if (
-    !["image/png", "image/jpeg"].includes(file.type)
+    !["image/png", "image/jpeg"].includes(
+      file.type,
+    )
   ) {
     return "فرمت مدرک باید PNG یا JPEG باشد.";
   }
@@ -74,18 +101,37 @@ function validateIdentityFile(
   return undefined;
 }
 
+function isSupportedVideoFile(
+  file: File,
+): boolean {
+  const normalizedMime = file.type
+    .toLowerCase()
+    .split(";")[0]
+    .trim();
+
+  const supportedMimeTypes = [
+    "video/mp4",
+    "video/quicktime",
+    "video/webm",
+  ];
+
+  const hasSupportedMime =
+    supportedMimeTypes.includes(normalizedMime);
+
+  const hasSupportedExtension =
+    /\.(mp4|mov|webm)$/i.test(file.name);
+
+  return hasSupportedMime || hasSupportedExtension;
+}
+
 function validateVideoFile(
   file: File | null,
 ): string | undefined {
-  if (!file) return "ویدئوی رضایت را بارگذاری یا ضبط کن.";
+  if (!file) {
+    return "ویدیو را انتخاب کن و روی «استفاده از این ویدیو» بزن.";
+  }
 
-  if (
-    ![
-      "video/mp4",
-      "video/quicktime",
-      "video/webm",
-    ].includes(file.type)
-  ) {
+  if (!isSupportedVideoFile(file)) {
     return "فرمت ویدئو باید MP4، MOV یا WebM باشد.";
   }
 
@@ -102,20 +148,27 @@ export function ParentSignupFlow() {
   const initialCode =
     searchParams.get("code")?.trim() ?? "";
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [code, setCode] = useState(normalizeInvitationCode(initialCode));
+  const [step, setStep] =
+    useState<1 | 2 | 3 | 4>(1);
+  const [code, setCode] = useState(
+    normalizeInvitationCode(initialCode),
+  );
   const [invitation, setInvitation] =
-    useState<ParentInvitationInfo | null>(null);
+    useState<ParentInvitationInfo | null>(
+      null,
+    );
 
   const [relationship, setRelationship] =
     useState<ParentRelationship | "">("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] =
-    useState("");
   const [identityDocument, setIdentityDocument] =
     useState<File | null>(null);
   const [consentVideo, setConsentVideo] =
     useState<File | null>(null);
+
+  const [password, setPassword] =
+    useState("");
+  const [confirmPassword, setConfirmPassword] =
+    useState("");
   const [consentAccepted, setConsentAccepted] =
     useState(false);
 
@@ -128,9 +181,12 @@ export function ParentSignupFlow() {
   const [isSubmitting, setIsSubmitting] =
     useState(false);
 
-  const [otpOpen, setOtpOpen] = useState(false);
+  const [otpOpen, setOtpOpen] =
+    useState(false);
   const [otpInfo, setOtpInfo] =
     useState<OtpResponse | null>(null);
+  const [otpTimerKey, setOtpTimerKey] =
+    useState(0);
   const [otpError, setOtpError] =
     useState<string | null>(null);
   const [isVerifyingOtp, setIsVerifyingOtp] =
@@ -139,7 +195,9 @@ export function ParentSignupFlow() {
     useState(false);
 
   const [result, setResult] =
-    useState<ParentSignupResponse | null>(null);
+    useState<ParentSignupResponse | null>(
+      null,
+    );
 
   const relationLabel = useMemo(
     () =>
@@ -148,6 +206,18 @@ export function ParentSignupFlow() {
         : "",
     [relationship],
   );
+
+  const remainingInviteDays = useMemo(
+    () =>
+      getRemainingInviteDays(
+        invitation?.expires_at,
+      ),
+    [invitation?.expires_at],
+  );
+
+  const parentName = invitation
+    ? `${invitation.first_name} ${invitation.last_name}`
+    : "";
 
   const handleValidateInvitation = async (
     event: React.FormEvent,
@@ -163,9 +233,10 @@ export function ParentSignupFlow() {
     setInviteError(null);
 
     try {
-      const data = await validateParentInvitation(
-        normalizeInvitationCode(code),
-      );
+      const data =
+        await validateParentInvitation(
+          normalizeInvitationCode(code),
+        );
 
       setInvitation(data);
       setStep(2);
@@ -181,7 +252,7 @@ export function ParentSignupFlow() {
     }
   };
 
-  const validateForm = (): boolean => {
+  const validateParentInfo = (): boolean => {
     const next: FormErrors = {};
 
     if (!relationship) {
@@ -189,29 +260,73 @@ export function ParentSignupFlow() {
         "نسبت خود با کارجو را انتخاب کن.";
     }
 
-    if (!isValidParentPassword(password)) {
-      next.password =
-        "رمز عبور باید بین ۸ تا ۷۲ بایت باشد.";
-    }
-
-    if (confirmPassword !== password) {
-      next.confirmPassword =
-        "تکرار رمز عبور یکسان نیست.";
-    }
-
     next.identity =
       validateIdentityFile(identityDocument);
-    next.video = validateVideoFile(consentVideo);
+
+    next.video =
+      validateVideoFile(consentVideo);
+
+    setErrors((current) => ({
+      ...current,
+      relationship: next.relationship,
+      identity: next.identity,
+      video: next.video,
+      global: undefined,
+    }));
+
+    return !(
+      next.relationship ||
+      next.identity ||
+      next.video
+    );
+  };
+
+  const handleParentInfoNext = () => {
+    if (!validateParentInfo()) return;
+    setStep(3);
+  };
+
+  const validateAccount = (): boolean => {
+    const next: FormErrors = {};
+    const passwordChecks =
+      getParentPasswordChecks(password);
+
+    if (!isValidParentPassword(password)) {
+      if (!passwordChecks.maxBytes) {
+        next.password =
+          "رمز عبور نباید بیشتر از ۷۲ بایت باشد.";
+      } else {
+        next.password =
+          "رمز عبور باید همه شرایط مشخص‌شده را داشته باشد.";
+      }
+    }
+
+    if (
+      !confirmPassword ||
+      confirmPassword !== password
+    ) {
+      next.confirmPassword =
+        "تکرار رمز عبور با رمز اصلی یکسان نیست.";
+    }
 
     if (!consentAccepted) {
       next.consent =
-        "برای ادامه باید رضایت و قوانین را تأیید کنی.";
+        "برای ادامه باید قوانین و حریم خصوصی را بپذیری.";
     }
 
-    setErrors(next);
+    setErrors((current) => ({
+      ...current,
+      password: next.password,
+      confirmPassword:
+        next.confirmPassword,
+      consent: next.consent,
+      global: undefined,
+    }));
 
-    return Object.values(next).every(
-      (value) => !value,
+    return !(
+      next.password ||
+      next.confirmPassword ||
+      next.consent
     );
   };
 
@@ -220,45 +335,56 @@ export function ParentSignupFlow() {
   ) => {
     event.preventDefault();
 
-    const formIsValid = validateForm();
-
     if (
       !invitation ||
       !relationship ||
       !identityDocument ||
       !consentVideo ||
-      !formIsValid
+      !validateAccount()
     ) {
       return;
     }
 
     setIsSubmitting(true);
-    setErrors({});
+    setErrors((current) => ({
+      ...current,
+      global: undefined,
+    }));
 
     try {
-      const response = await submitParentSignup({
-        code: normalizeInvitationCode(code),
-        relationship,
-        password,
-        consentAccepted,
-        identityDocument,
-        consentVideo,
-      });
+      const response =
+        await submitParentSignup({
+          code: normalizeInvitationCode(
+            code,
+          ),
+          relationship,
+          password,
+          consentAccepted,
+          identityDocument,
+          consentVideo,
+        });
 
       setOtpInfo(response);
+      setOtpTimerKey(
+        (value) => value + 1,
+      );
       setOtpError(null);
       setOtpOpen(true);
-      setStep(3);
     } catch (error) {
-      setErrors({
-        global: getParentAuthErrorMessage(error),
-      });
+      setErrors((current) => ({
+        ...current,
+        global: getParentAuthErrorMessage(
+          error,
+        ),
+      }));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleVerifyOtp = async (otp: string) => {
+  const handleVerifyOtp = async (
+    otp: string,
+  ) => {
     if (!invitation) return;
 
     setIsVerifyingOtp(true);
@@ -273,7 +399,7 @@ export function ParentSignupFlow() {
 
       setResult(response);
       setOtpOpen(false);
-      setStep(3);
+      setStep(4);
     } catch (error) {
       setOtpError(
         getParentAuthErrorMessage(
@@ -292,8 +418,14 @@ export function ParentSignupFlow() {
 
     try {
       const response =
-        await resendParentSignupOtp(normalizeInvitationCode(code));
+        await resendParentSignupOtp(
+          normalizeInvitationCode(code),
+        );
+
       setOtpInfo(response);
+      setOtpTimerKey(
+        (value) => value + 1,
+      );
     } catch (error) {
       setOtpError(
         getParentAuthErrorMessage(error),
@@ -303,18 +435,21 @@ export function ParentSignupFlow() {
     }
   };
 
-  if (result) {
+  if (step === 4 && result) {
     return (
       <div className="mx-auto w-full max-w-[650px]">
-        <ParentStepper step={3} />
+        <ParentStepper step={4} />
 
-        <div className="rounded-2xl border border-success/20 bg-success-soft p-6 text-center">
+        <div className="rounded-xl border border-success/25 bg-success-soft p-5 text-center">
           <h1 className="text-section-title font-black text-text-primary">
             حساب والد ساخته شد
           </h1>
+
           <p className="mt-2 text-label leading-7 text-text-secondary">
-            {result.first_name} {result.last_name}، شماره
-            همراهت تأیید شد و حساب با موفقیت ایجاد شد.
+            {result.first_name}{" "}
+            {result.last_name}، شماره همراهت
+            تأیید شد و حساب با موفقیت ایجاد
+            شد.
           </p>
 
           {result.admin_approval_status ===
@@ -323,21 +458,24 @@ export function ParentSignupFlow() {
               tone="warning"
               className="mt-4 text-start"
             >
-              مدارک برای بررسی مدیر سامانه ثبت شده‌اند.
-              پس از تأیید، امکانات مربوط به والد فعال
-              می‌شوند.
+              مدارک برای بررسی مدیر سامانه
+              ثبت شده‌اند. نتیجه را بعد از
+              ورود از صفحه پیگیری پرونده
+              می‌بینی.
             </AuthNotice>
           ) : null}
 
-          <Link
-            to="/parent/login"
-            className="btn mt-5"
-            data-variant="primary"
-            data-size="md"
-            data-color="blue"
-          >
-            ورود و پیگیری پرونده
-          </Link>
+          <div className="mt-5 flex justify-center">
+            <Link
+              to="/parent/login"
+              className="btn min-w-[220px]"
+              data-variant="primary"
+              data-size="md"
+              data-color="blue"
+            >
+              ورود به حساب والد
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -354,10 +492,11 @@ export function ParentSignupFlow() {
         <h1 className="text-page-title font-black text-text-primary">
           ساخت حساب والد
         </h1>
+
         <p className="mt-1 text-label leading-7 text-text-secondary">
-          برای امنیت کارجو، ساخت حساب والد فقط با کد
-          دعوتی که از طرف کارجو دریافت کرده‌ای امکان‌پذیر
-          است.
+          برای امنیت کارجو، ساخت حساب والد
+          فقط با کد دعوتی که از طرف کارجو
+          دریافت کرده‌ای امکان‌پذیر است.
         </p>
 
         <div className="mt-5">
@@ -366,156 +505,138 @@ export function ParentSignupFlow() {
             requiredMark
             dir="rtl"
             autoComplete="one-time-code"
-            placeholder="کد دعوت"
+            placeholder="6G5KH68A"
             value={code}
-            error={inviteError ?? undefined}
+            error={
+              inviteError ?? undefined
+            }
             helperText="کد را دقیقاً مطابق پیام دعوت وارد کن."
             onChange={(event) => {
-              setCode(normalizeInvitationCode(event.target.value));
+              setCode(
+                normalizeInvitationCode(
+                  event.target.value,
+                ),
+              );
               setInviteError(null);
             }}
           />
         </div>
 
-        <Button
-          type="submit"
-          fullWidth
-          loading={isCheckingInvite}
-          className="mt-5"
+        <div
+          dir="rtl"
+          className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]"
         >
-          بررسی کد دعوت
-        </Button>
-
-        <p className="mt-4 text-center text-caption text-text-secondary">
-          قبلاً حساب ساخته‌ای؟{" "}
           <Link
             to="/parent/login"
-            className="font-bold text-action-primary hover:underline"
+            className="btn w-full"
+            data-variant="secondary"
+            data-size="md"
+            data-color="blue"
           >
-            ورود والد
+            بازگشت
           </Link>
-        </p>
+
+          <Button
+            type="submit"
+            loading={isCheckingInvite}
+            fullWidth
+          >
+            مرحله بعدی
+          </Button>
+        </div>
       </form>
     );
   }
 
-  return (
-    <>
-      <form
-        onSubmit={handleSubmitSignup}
-        className="mx-auto w-full max-w-[680px]"
-      >
-        <ParentStepper step={step} />
+  if (step === 2) {
+    return (
+      <div className="mx-auto w-full max-w-[680px]">
+        <ParentStepper step={2} />
+
+        {invitation ? (
+          <p className="mb-4 text-caption font-bold text-success">
+            {invitation.job_seeker_first_name
+              ? `دعوت از ${invitation.job_seeker_first_name}`
+              : "دعوت معتبر"}
+            {remainingInviteDays !== null
+              ? ` · اعتبار دعوت: ${toPersianDigits(
+                  remainingInviteDays,
+                )} روز`
+              : ""}
+          </p>
+        ) : null}
 
         <div>
           <h1 className="text-page-title font-black text-text-primary">
-            تکمیل اطلاعات والد
+            اطلاعات والد
           </h1>
+
           <p className="mt-1 text-label leading-7 text-text-secondary">
-            اطلاعات هویتی از دعوت کارجو دریافت شده و
-            قابل تغییر نیست.
+            اطلاعات دعوت قابل تغییر نیست و
+            مدارک فقط برای احراز هویت استفاده
+            می‌شوند.
           </p>
         </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 space-y-4">
           <AuthField
             label="نام و نام خانوادگی"
-            value={
-              invitation
-                ? `${invitation.first_name} ${invitation.last_name}`
-                : ""
-            }
+            value={parentName}
             disabled
             readOnly
+            helperText="همان نامی که در دعوت ثبت شده است."
           />
+
+          <div>
+            <label className="mb-1.5 block text-label font-bold text-text-primary">
+              نسبت با کارجو{" "}
+              <span className="text-error">
+                *
+              </span>
+            </label>
+
+            <Dropdown
+              value={relationLabel}
+              options={Object.values(
+                RELATION_LABEL,
+              )}
+              placeholder="انتخاب نسبت"
+              error={Boolean(
+                errors.relationship,
+              )}
+              onChange={(label) => {
+                setRelationship(
+                  LABEL_TO_RELATION[label],
+                );
+
+                setErrors((current) => ({
+                  ...current,
+                  relationship: undefined,
+                }));
+              }}
+            />
+
+            {errors.relationship ? (
+              <p className="mt-1 text-caption text-error">
+                {errors.relationship}
+              </p>
+            ) : (
+              <p className="mt-1 text-caption text-text-secondary">
+                مادر، پدر یا سرپرست قانونی.
+              </p>
+            )}
+          </div>
 
           <AuthField
             label="شماره موبایل"
-            value={invitation?.phone ?? ""}
-            dir="ltr"
+            value={
+              invitation?.phone ?? ""
+            }
+            dir="rtl"
             disabled
             readOnly
-          />
-        </div>
-
-        {invitation?.job_seeker_first_name ? (
-          <AuthNotice className="mt-4">
-            این دعوت از طرف کارجو{" "}
-            <b>{invitation.job_seeker_first_name}</b>{" "}
-            ثبت شده است.
-          </AuthNotice>
-        ) : null}
-
-        <div className="mt-5">
-          <label className="mb-1.5 block text-label font-medium text-text-primary">
-            نسبت با کارجو{" "}
-            <span className="text-error">*</span>
-          </label>
-
-          <Dropdown
-            value={relationLabel}
-            options={Object.values(RELATION_LABEL)}
-            placeholder="انتخاب نسبت"
-            error={Boolean(errors.relationship)}
-            onChange={(label) => {
-              setRelationship(
-                LABEL_TO_RELATION[label],
-              );
-              setErrors((current) => ({
-                ...current,
-                relationship: undefined,
-              }));
-            }}
-          />
-
-          {errors.relationship ? (
-            <p className="mt-1 text-caption text-error">
-              {errors.relationship}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <AuthField
-            label="رمز عبور"
-            requiredMark
-            password
-            dir="ltr"
-            value={password}
-            error={errors.password}
-            onChange={(event) => {
-              setPassword(event.target.value);
-              setErrors((current) => ({
-                ...current,
-                password: undefined,
-              }));
-            }}
-          />
-
-          <AuthField
-            label="تکرار رمز عبور"
-            requiredMark
-            password
-            dir="ltr"
-            value={confirmPassword}
-            error={errors.confirmPassword}
-            onChange={(event) => {
-              setConfirmPassword(
-                event.target.value,
-              );
-              setErrors((current) => ({
-                ...current,
-                confirmPassword: undefined,
-              }));
-            }}
-          />
-        </div>
-
-        <div className="mt-3">
-          <ParentPasswordCriteria
-            password={password}
-            confirmPassword={confirmPassword}
-            showMatch
+            locked
+            helperText="این شماره از دعوت کارجو آمده و قابل تغییر نیست."
           />
         </div>
 
@@ -525,6 +646,7 @@ export function ParentSignupFlow() {
             error={errors.identity}
             onChange={(file) => {
               setIdentityDocument(file);
+
               setErrors((current) => ({
                 ...current,
                 identity: undefined,
@@ -536,9 +658,14 @@ export function ParentSignupFlow() {
         <div className="mt-6">
           <ParentConsentVideo
             file={consentVideo}
+            parentName={parentName}
+            jobSeekerName={
+              invitation?.job_seeker_first_name
+            }
             error={errors.video}
             onChange={(file) => {
               setConsentVideo(file);
+
               setErrors((current) => ({
                 ...current,
                 video: undefined,
@@ -547,52 +674,171 @@ export function ParentSignupFlow() {
           />
         </div>
 
-        <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl border border-border-decorative bg-background-page p-3">
-          <input
-            type="checkbox"
-            checked={consentAccepted}
-            onChange={(event) => {
-              setConsentAccepted(
-                event.target.checked,
-              );
-              setErrors((current) => ({
-                ...current,
-                consent: undefined,
-              }));
-            }}
-            className="mt-1 size-4 shrink-0 accent-action-primary"
+        <div
+          dir="rtl"
+          className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]"
+        >
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            onClick={() => setStep(1)}
+          >
+            بازگشت
+          </Button>
+
+          <Button
+            type="button"
+            fullWidth
+            onClick={
+              handleParentInfoNext
+            }
+          >
+            مرحله بعدی
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <form
+        onSubmit={handleSubmitSignup}
+        className="mx-auto w-full max-w-[680px]"
+      >
+        <ParentStepper step={3} />
+
+        <div>
+          <h1 className="text-page-title font-black text-text-primary">
+            حساب کاربری
+          </h1>
+
+          <p className="mt-1 text-label leading-7 text-text-secondary">
+            رمز عبور حساب والد را تنظیم کن و
+            قوانین استفاده از زدلنسر را بپذیر.
+          </p>
+        </div>
+
+        <div className="mt-6 space-y-5">
+          <AuthField
+            label="شماره موبایل"
+            value={
+              invitation?.phone ?? ""
+            }
+            dir="rtl"
+            disabled
+            readOnly
+            locked
           />
 
-          <span>
-            <span className="text-label font-bold text-text-primary">
-              قوانین را می‌پذیرم و رضایت خود را برای
-              اتصال حساب والد به حساب کارجو تأیید می‌کنم.
-            </span>
-            <span className="mt-1 block text-caption leading-6 text-text-secondary">
-              این تأیید به معنی پذیرش مسئولیت والد در
-              فرایندهای مرتبط با کارجوی زیر ۱۸ سال است.
-            </span>
-          </span>
-        </label>
+          <div className="space-y-3">
+            <AuthField
+              label="رمز عبور"
+              requiredMark
+              password
+              dir="rtl"
+              value={password}
+              error={errors.password}
+              onChange={(event) => {
+                setPassword(
+                  event.target.value,
+                );
 
-        {errors.consent ? (
-          <p className="mt-1 text-caption text-error">
-            {errors.consent}
-          </p>
-        ) : null}
+                setErrors((current) => ({
+                  ...current,
+                  password: undefined,
+                }));
+              }}
+            />
+
+            <ParentPasswordCriteria
+              password={password}
+            />
+          </div>
+
+          <AuthField
+            label="تکرار رمز عبور"
+            requiredMark
+            password
+            dir="rtl"
+            value={confirmPassword}
+            error={errors.confirmPassword}
+            onChange={(event) => {
+              setConfirmPassword(
+                event.target.value,
+              );
+
+              setErrors((current) => ({
+                ...current,
+                confirmPassword: undefined,
+              }));
+            }}
+          />
+
+          <div>
+            <div className="flex items-start gap-3">
+              <input
+                id="parent-terms"
+                type="checkbox"
+                checked={consentAccepted}
+                onChange={(event) => {
+                  setConsentAccepted(
+                    event.target.checked,
+                  );
+
+                  setErrors((current) => ({
+                    ...current,
+                    consent: undefined,
+                  }));
+                }}
+                className="mt-1 size-4 shrink-0 accent-action-primary"
+              />
+
+              <label
+                htmlFor="parent-terms"
+                className="text-label leading-7 text-text-primary"
+              >
+                <Link
+                  to="/parent/terms"
+                  className="font-bold text-action-primary underline decoration-1 underline-offset-4"
+                  onClick={(event) =>
+                    event.stopPropagation()
+                  }
+                >
+                  قوانین زدلنسر و حریم خصوصی
+                </Link>{" "}
+                را خوانده‌ام و می‌پذیرم.
+              </label>
+            </div>
+
+            {errors.consent ? (
+              <p className="mt-1 text-caption text-error">
+                {errors.consent}
+              </p>
+            ) : null}
+          </div>
+        </div>
 
         {errors.global ? (
-          <AuthNotice tone="error" className="mt-4">
+          <AuthNotice
+            tone="error"
+            className="mt-4"
+          >
             {errors.global}
           </AuthNotice>
         ) : null}
 
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row">
+        <div
+          dir="rtl"
+          className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]"
+        >
           <Button
             type="button"
             variant="secondary"
-            onClick={() => setStep(1)}
-            className="sm:min-w-32"
+            fullWidth
+            disabled={isSubmitting}
+            onClick={() => setStep(2)}
           >
             بازگشت
           </Button>
@@ -602,25 +848,34 @@ export function ParentSignupFlow() {
             fullWidth
             loading={isSubmitting}
           >
-            ثبت اطلاعات و ارسال کد
+            ارسال کد تأیید
           </Button>
         </div>
       </form>
 
       <ParentOtpDialog
         isOpen={otpOpen}
-        phone={invitation?.phone ?? ""}
+        phone={
+          invitation?.phone ?? ""
+        }
         title="تأیید شماره همراه"
         submitLabel="تأیید و ساخت حساب"
-        expiresIn={otpInfo?.expires_in ?? 300}
-        resendAfter={otpInfo?.resend_after ?? 60}
+        expiresIn={
+          otpInfo?.expires_in ?? 300
+        }
+        resendAfter={
+          otpInfo?.resend_after ?? 60
+        }
+        timerKey={otpTimerKey}
         error={otpError}
         isLoading={isVerifyingOtp}
         isResending={isResendingOtp}
         onVerify={handleVerifyOtp}
         onResend={handleResendOtp}
         onClose={() => {
-          if (!isVerifyingOtp) setOtpOpen(false);
+          if (!isVerifyingOtp) {
+            setOtpOpen(false);
+          }
         }}
       />
     </>

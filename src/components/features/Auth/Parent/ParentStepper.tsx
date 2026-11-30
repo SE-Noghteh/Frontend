@@ -2,12 +2,13 @@ import { cn } from "@/utils/cn";
 
 const STEPS = [
   "کد دعوت",
-  "اطلاعات و مدارک",
-  "تأیید موبایل",
+  "اطلاعات والد",
+  "حساب کاربری",
+  "پایان",
 ] as const;
 
 interface ParentStepperProps {
-  step: 1 | 2 | 3;
+  step: 1 | 2 | 3 | 4;
 }
 
 export function ParentStepper({
@@ -20,7 +21,7 @@ export function ParentStepper({
         {STEPS[step - 1]}
       </p>
 
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-4 gap-1.5">
         {STEPS.map((label, index) => {
           const itemStep = index + 1;
           const done = itemStep < step;
@@ -36,6 +37,7 @@ export function ParentStepper({
                     : "bg-green-7",
                 )}
               />
+
               <p
                 className={cn(
                   "mt-2 hidden text-center text-caption sm:block",
