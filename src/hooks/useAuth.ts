@@ -16,7 +16,10 @@ export function useAuth() {
 
   const [globalError, setGlobalError] = useState<string | null>(null);
 
-  const login = async (values: LoginFormValues, role: "employer" | "jobseeker" = "employer") => {
+  const login = async (
+    values: LoginFormValues,
+    role: "employer" | "jobseeker" = "employer",
+  ): Promise<boolean> => {
     setLoading(true);
     setGlobalError(null);
 
@@ -31,6 +34,7 @@ export function useAuth() {
         response = await loginEmployerService(values);
       }
       setUser(response.user);
+      return true;
     } catch (error: any) {
       if (role === "jobseeker") {
         setGlobalError(resolveLoginErrorMessage(error));
@@ -38,6 +42,7 @@ export function useAuth() {
         const translated = getBackendFieldErrors(error);
         setGlobalError(translated.message || error.message);
       }
+      return false;
     } finally {
       setLoading(false);
     }
@@ -48,21 +53,21 @@ export function useAuth() {
     localStorage.removeItem("employerAccessToken");
     localStorage.removeItem("token");
     localStorage.removeItem("access_token");
-    
+
     // پاک کردن استیت کاربر (که خودش isAuthenticated رو هم false می‌کنه)
     setUser(null);
-    
+
     // پاک کردن خطاها
     setGlobalError(null);
   };
 
-  return { 
-    user, 
-    isAuthenticated, 
-    login, 
+  return {
+    user,
+    isAuthenticated,
+    login,
     logout,
-    isLoading, 
-    globalError 
+    isLoading,
+    globalError,
   };
 }
 

@@ -1,0 +1,103 @@
+import type { CreateAdForm } from "@/types/Employer/createAd";
+import { INITIAL_CREATE_AD_FORM } from "@/types/Employer/createAd";
+import { normalizeWeeklyHours, selectedSkillLevels } from "@/utils/employerAdFields";
+import type { PostingReview } from "./postingApi";
+
+const modeLabels = {
+  online: "آنلاین",
+  onsite: "حضوری",
+  hybrid: "ترکیبی",
+} as const;
+
+function ageLabel(minimum: number, maximum: number): string {
+  if (minimum === 15 && maximum === 18) return "۱۵ تا ۱۸ سال";
+  if (minimum === 18 && maximum === 100) return "۱۸ سال به بالا";
+  if (minimum === 14 && maximum === 100) return "همه افراد واجد شرایط";
+  return "";
+}
+
+export function postingToForm(posting: PostingReview, attachments: File[] = []): CreateAdForm {
+  const details = posting.details;
+  const skills = Array.isArray(details.skills) ? [...details.skills] : [];
+  const base: CreateAdForm = {
+    ...INITIAL_CREATE_AD_FORM,
+    kind: details.opportunity_type,
+    title: posting.title,
+    description: posting.description ?? "",
+    category: details.category ?? "",
+    skills,
+    skillLevels: selectedSkillLevels(skills, {}),
+    attachments: details.opportunity_type === "work" ? [...attachments] : [],
+    deadline: details.apply_deadline ?? "",
+    collaborationMode: modeLabels[details.work_mode] ?? "",
+    ageRange: ageLabel(details.minimum_age, details.maximum_age),
+  };
+
+  if (details.opportunity_type === "work") {
+    return {
+      ...base,
+      deliveryDate: details.delivery_deadline ?? "",
+      budget: String(details.budget_toman ?? ""),
+      deliverables: (details.deliverables ?? []).join("\n"),
+      deliveryFormat: (details.delivery_formats ?? []).join("، "),
+    };
+  }
+
+  const terms = details.internship;
+  return {
+    ...base,
+    deliveryDate: terms.start_date ?? "",
+    budget: String(terms.monthly_stipend_toman ?? 0),
+    hasAllowance: Boolean(terms.has_monthly_stipend),
+    internshipDuration: String(terms.duration_months ?? ""),
+    weeklyHours: normalizeWeeklyHours(String(terms.hours_per_week ?? "")),
+    deliverables: terms.learning_outcomes ?? "",
+    deliveryFormat: terms.prerequisites ?? "",
+  };
+}
+
+const comparable = (value: unknown): string => {
+  if (Array.isArray(value)) return JSON.stringify([...value].sort());
+  if (value && typeof value === "object") {
+    return JSON.stringify(Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
+  }
+  return String(value ?? "").trim();
+};
+
+const fieldLabels: Partial<Record<keyof CreateAdForm, string>> = {
+  title: "عنوان آگهی",
+  category: "دسته‌بندی",
+  skills: "مهارت‌ها",
+  skillLevels: "سطح مهارت‌ها",
+  attachments: "پیوست‌ها",
+  description: "شرح آگهی",
+  deliverables: "خروجی‌ها یا اهداف یادگیری",
+  deliveryFormat: "فرمت تحویل یا پیش‌نیازها",
+  deadline: "مهلت درخواست",
+  deliveryDate: "تاریخ تحویل یا شروع دوره",
+  budget: "بودجه یا کمک‌هزینه",
+  collaborationMode: "نحوه همکاری",
+  ageRange: "بازه سنی",
+  internshipDuration: "مدت دوره",
+  weeklyHours: "ساعت کار هفتگی",
+  hasAllowance: "شرایط کمک‌هزینه",
+};
+
+export function changedPostingFields(before: CreateAdForm, after: CreateAdForm): string[] {
+  return (Object.keys(fieldLabels) as (keyof CreateAdForm)[])
+    .filter((key) => {
+      if (key === "attachments") {
+        return !sameAttachmentFiles(before.attachments, after.attachments);
+      }
+      return comparable(before[key]) !== comparable(after[key]);
+    })
+    .map((key) => fieldLabels[key]!);
+}
+
+export function sameAttachmentFiles(before: File[], after: File[]): boolean {
+  if (before.length !== after.length) return false;
+  return before.every((file, index) => {
+    const next = after[index];
+    return Boolean(next) && file.name === next.name && file.size === next.size && file.type === next.type;
+  });
+}
