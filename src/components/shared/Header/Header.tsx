@@ -1,65 +1,164 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useEmployerProfile } from "@/hooks/useEmployerProfile";
-
-import {
-  getEmployerAccessToken,
-} from "@/services/Employer/postingApi";
+import { getEmployerAccessToken } from "@/services/Employer/postingApi";
+import { useLocation } from "react-router-dom";
+import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
+import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
+import { logoutParent } from "@/services/Auth/Parent/parentAuthService";
 
 interface HeaderProps {
   onMenuToggle?: () => void;
   menuExpanded?: boolean;
+
+  parentSession?: {
+    fullName: string;
+    onLogout: () => void | Promise<void>;
+    isLoggingOut?: boolean;
+  };
 }
 
 export function Header({
   onMenuToggle,
   menuExpanded,
+  parentSession: dashboardParentSession,
 }: HeaderProps = {}) {
-
   const {
     isAuthenticated: authState,
     user,
     logout,
   } = useAuth();
 
+  const navigate = useNavigate();
+const { pathname } = useLocation();
+
+const [isDropdownOpen, setIsDropdownOpen] =
+  useState(false);
+
+const [isParentLoggingOut, setIsParentLoggingOut] =
+  useState(false);
+
+const storedParent = useParentAuthStore(
+  state => state.parent
+);
+
+const parentAuthenticated = useParentAuthStore(
+  state => state.isAuthenticated
+);
+
+const clearParentSession = useParentAuthStore(
+  state => state.clearSession
+);
+
+const isOtherDashboard =
+  pathname.startsWith("/employer") ||
+  pathname.startsWith("/seeker");
+
+const hasParentSession =
+  !isOtherDashboard &&
+  parentAuthenticated &&
+  Boolean(storedParent) &&
+  Boolean(getParentAccessToken());
+
+const handleStoredParentLogout = async () => {
+  if (isParentLoggingOut) return;
+
+  setIsParentLoggingOut(true);
+
+  try {
+    await logoutParent();
+  } catch {
+    // Clear the local session even if the request fails.
+  } finally {
+    clearParentSession();
+
+    setIsParentLoggingOut(false);
+
+    navigate("/parent/login", {
+      replace: true,
+    });
+  }
+};
+
+const parentSession =
+  dashboardParentSession ??
+  (hasParentSession
+    ? {
+        fullName: [
+          storedParent?.first_name,
+          storedParent?.last_name,
+        ]
+          .filter(Boolean)
+          .join(" "),
+
+        onLogout: handleStoredParentLogout,
+
+        isLoggingOut: isParentLoggingOut,
+      }
+    : undefined);
+
+const isParent = Boolean(parentSession);
+
   const isEmployer =
-    user?.role === "employer" ||
-    (!user && Boolean(getEmployerAccessToken()));
+    !isParent &&
+    (
+      user?.role === "employer" ||
+      (!user && Boolean(getEmployerAccessToken()))
+    );
+
+  const isJobSeeker =
+    !isParent && user?.role === "jobseeker";
 
   const isAuthenticated =
-    authState || isEmployer;
+    authState || isEmployer || isParent;
 
   const employerProfile =
     useEmployerProfile(isEmployer);
 
-  const displayName = isEmployer
-    ? employerProfile.name ||
-      user?.fullName ||
-      (employerProfile.loading ? "…" : "کارفرما")
-    : user?.fullName || "کاربر";
+  const displayName = isParent
+    ? parentSession?.fullName || "والد"
+    : isEmployer
+      ? employerProfile.name ||
+        user?.fullName ||
+        (employerProfile.loading ? "…" : "کارفرما")
+      : user?.fullName || "کاربر";
 
-  const navigate = useNavigate();
-
-  const [isDropdownOpen, setIsDropdownOpen] =
-    useState(false);
-
-  const isJobSeeker =
-    user?.role === "jobseeker";
-
-  const roleLabel =
-    user?.role === "jobseeker"
+  const roleLabel = isParent
+    ? "والد"
+    : isJobSeeker
       ? "متقاضی فرصت"
       : user?.role === "parent"
         ? "والد"
         : "کارفرما";
 
-  const handleLogout = () => {
+  const dashboardPath = isParent
+    ? "/parent/dashboard"
+    : isEmployer
+      ? "/employer/ads"
+      : isJobSeeker
+        ? "/seeker/ads"
+        : "/";
+
+  const handleLogout = async () => {
+    setIsDropdownOpen(false);
+
+    if (parentSession) {
+      await parentSession.onLogout();
+      return;
+    }
+
     logout();
     navigate("/");
     window.location.reload();
   };
+
+  function navigateFromMenu(path: string) {
+    setIsDropdownOpen(false);
+    navigate(path);
+  }
 
   return (
     <header className="w-full bg-white border-b border-border-decorative relative z-40">
@@ -76,16 +175,12 @@ export function Header({
             disabled={!onMenuToggle}
             aria-label="باز و بسته کردن منو"
             aria-expanded={
-              onMenuToggle
-                ? menuExpanded
-                : undefined
+              onMenuToggle ? menuExpanded : undefined
             }
             className="w-10 h-10 flex flex-col items-center justify-center gap-1.5 rounded-lg hover:bg-gray-50 transition-colors z-50 cursor-pointer disabled:cursor-default disabled:hover:bg-transparent"
           >
             <span className="w-5 h-0.5 bg-action-primary" />
-
             <span className="w-5 h-0.5 bg-action-primary" />
-
             <span className="w-5 h-0.5 bg-action-primary" />
           </button>
 
@@ -115,15 +210,7 @@ export function Header({
 
                 <button
                   type="button"
-                  onClick={() =>
-                    navigate(
-                      isEmployer
-                        ? "/employer/ads"
-                        : isJobSeeker
-                          ? "/seeker/ads"
-                          : "/",
-                    )
-                  }
+                  onClick={() => navigate(dashboardPath)}
                   className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer"
                 >
                   داشبورد من
@@ -192,7 +279,7 @@ export function Header({
               {/* Notifications */}
               <button
                 type="button"
-                disabled={isEmployer}
+                disabled={isEmployer || isParent}
                 aria-label="اعلان‌ها"
                 className="relative h-10 w-10 lg:h-[52px] lg:w-[52px] flex items-center justify-center rounded-xl border border-border-decorative hover:bg-gray-50 transition-colors cursor-pointer"
               >
@@ -210,7 +297,9 @@ export function Header({
                   />
                 </svg>
 
-                <span className="absolute top-2 right-2 lg:top-2.5 lg:right-2.5 w-2 h-2 bg-red-500 rounded-full border border-white" />
+                {!isParent && (
+                  <span className="absolute top-2 right-2 lg:top-2.5 lg:right-2.5 w-2 h-2 bg-red-500 rounded-full border border-white" />
+                )}
 
               </button>
 
@@ -220,9 +309,7 @@ export function Header({
                 <button
                   type="button"
                   onClick={() =>
-                    setIsDropdownOpen(
-                      previous => !previous
-                    )
+                    setIsDropdownOpen(previous => !previous)
                   }
                   aria-label="منوی حساب کاربری"
                   aria-expanded={isDropdownOpen}
@@ -234,9 +321,8 @@ export function Header({
                     {displayName[0] || "ک"}
                   </div>
 
-                  {/* User name and role */}
+                  {/* User information */}
                   <div className="hidden lg:flex flex-col items-start">
-
                     <span className="text-label font-bold text-text-primary leading-tight">
                       {displayName}
                     </span>
@@ -244,15 +330,12 @@ export function Header({
                     <span className="text-[11px] text-text-secondary leading-tight">
                       {roleLabel}
                     </span>
-
                   </div>
 
                   {/* Dropdown icon */}
                   <svg
                     className={`hidden lg:block w-4 h-4 text-text-secondary transition-transform ${
-                      isDropdownOpen
-                        ? "rotate-180"
-                        : ""
+                      isDropdownOpen ? "rotate-180" : ""
                     }`}
                     fill="none"
                     stroke="currentColor"
@@ -272,14 +355,38 @@ export function Header({
                 {isDropdownOpen && (
                   <div className="absolute left-0 mt-2 w-48 bg-white border border-border-decorative rounded-xl shadow-lg py-2 z-50">
 
-                    {isEmployer ? (
+                    {isParent ? (
                       <>
+
                         <button
                           type="button"
-                          onClick={() => {
-                            setIsDropdownOpen(false);
-                            navigate("/employer/ads");
-                          }}
+                          onClick={() =>
+                            navigateFromMenu("/parent/dashboard")
+                          }
+                          className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
+                        >
+                          داشبورد من
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateFromMenu("/parent/case")
+                          }
+                          className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
+                        >
+                          پیگیری پرونده
+                        </button>
+
+                      </>
+                    ) : isEmployer ? (
+                      <>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateFromMenu("/employer/ads")
+                          }
                           className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
                         >
                           آگهی‌های من
@@ -287,17 +394,18 @@ export function Header({
 
                         <button
                           type="button"
-                          onClick={() => {
-                            setIsDropdownOpen(false);
-                            navigate("/employer/wallet");
-                          }}
+                          onClick={() =>
+                            navigateFromMenu("/employer/wallet")
+                          }
                           className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
                         >
                           کیف پول
                         </button>
+
                       </>
                     ) : (
                       <>
+
                         <button
                           type="button"
                           onClick={() => navigate("/")}
@@ -313,6 +421,7 @@ export function Header({
                         >
                           تنظیمات
                         </button>
+
                       </>
                     )}
 
@@ -320,10 +429,13 @@ export function Header({
 
                     <button
                       type="button"
-                      onClick={handleLogout}
-                      className="w-full text-right px-4 py-2 text-label text-red-500 hover:bg-red-50 cursor-pointer"
+                      disabled={parentSession?.isLoggingOut}
+                      onClick={() => void handleLogout()}
+                      className="w-full text-right px-4 py-2 text-label text-red-500 hover:bg-red-50 cursor-pointer disabled:opacity-50"
                     >
-                      خروج از حساب
+                      {parentSession?.isLoggingOut
+                        ? "در حال خروج..."
+                        : "خروج از حساب"}
                     </button>
 
                   </div>

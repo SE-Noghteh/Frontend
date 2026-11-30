@@ -15,8 +15,7 @@ export function ParentLoginForm() {
   const navigate = useNavigate();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] =
-    useState(false);
+  
   const [errors, setErrors] = useState<{
     phone?: string;
     password?: string;
@@ -63,7 +62,7 @@ export function ParentLoginForm() {
         password,
       );
 
-      setSession(response, rememberMe);
+      setSession(response, false);
 
       const reviewStatus =
         response.data.admin_approval_status ?? "pending";
@@ -140,26 +139,14 @@ export function ParentLoginForm() {
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-caption text-text-primary">
-          <input
-            type="checkbox"
-            checked={rememberMe}
-            onChange={(event) =>
-              setRememberMe(event.target.checked)
-            }
-            className="size-4 accent-action-primary"
-          />
-          مرا در این دستگاه به خاطر بسپار
-        </label>
-
-        <Link
-          to="/parent/forgot-password"
-          className="text-caption font-bold text-action-primary hover:underline"
-        >
-          رمز را فراموش کرده‌ای؟
-        </Link>
-      </div>
+      <div className="flex items-center justify-start">
+  <Link
+    to="/parent/forgot-password"
+    className="text-caption font-bold text-action-primary hover:underline"
+  >
+    رمز را فراموش کرده‌ای؟
+  </Link>
+</div>
 
       <Button
         type="submit"
