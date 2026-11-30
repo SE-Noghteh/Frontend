@@ -108,12 +108,12 @@ export function BasicInfoStep({ onNext, defaultValues }: BasicInfoStepProps) {
       <div className="text-right mb-2">
         <h2 className="text-card-title font-bold " style={{ color: "var(--color-text-primary)" }}>اطلاعات پایه</h2>
         <p className="text-label text-text-secondary mt-1">اول کمی از خودت بگو تا فرصت‌های مناسب تو را پیدا کنیم.</p>
-        <p className="text-caption text-text-secondary mt-1">فیلدهای ستاره‌دار الزامی‌اند.</p>
+        {/* <p className="text-caption text-text-secondary mt-1">فیلدهای ستاره‌دار الزامی‌اند.</p> */}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Input label="نام" isRequired placeholder="نامت را بنویس" {...register("firstName")} error={errors.firstName?.message} />
-        <Input label="نام خانوادگی" isRequired placeholder="نام خانوادگی ات را بنویس" {...register("lastName")} error={errors.lastName?.message} />
+        <Input label="نام" isRequired {...register("firstName")} error={errors.firstName?.message} />
+        <Input label="نام خانوادگی" isRequired  {...register("lastName")} error={errors.lastName?.message} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
