@@ -1,0 +1,153 @@
+diff --git a/src/components/features/Auth/Parent/ParentSignupFlow.tsx b/src/components/features/Auth/Parent/ParentSignupFlow.tsx
+index 0000000..0000000 100644
+--- a/src/components/features/Auth/Parent/ParentSignupFlow.tsx
++++ b/src/components/features/Auth/Parent/ParentSignupFlow.tsx
+@@ -15,6 +15,7 @@ import {
+ } from "react-router-dom";
+
+ import { AuthField } from "@/components/features/Auth/Parent/AuthField";
++import { saveParentSignupDraft, takeParentSignupDraft } from "@/components/features/Auth/Parent/parentSignupDraft";
+ import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
+ import { ParentConsentVideo } from "@/components/features/Auth/Parent/ParentConsentVideo";
+ import { ParentDocumentUpload } from "@/components/features/Auth/Parent/ParentDocumentUpload";
+@@ -157,25 +158,29 @@ function validateVideoFile(
+
+ export function ParentSignupFlow() {
+   const [searchParams] = useSearchParams();
++  const [restoredDraft] = useState(() => takeParentSignupDraft());
+
+   const initialCode =
+     searchParams.get("code")?.trim() ?? "";
+
+   const [step, setStep] =
+-    useState<1 | 2 | 3 | 4>(1);
++    useState<1 | 2 | 3 | 4>(restoredDraft?.step ?? 1);
+   const [code, setCode] = useState(
+-    normalizeInvitationCode(initialCode),
++    restoredDraft?.code ?? normalizeInvitationCode(initialCode),
+   );
+   const [invitation, setInvitation] =
+     useState<ParentInvitationInfo | null>(
+-      null,
++      restoredDraft?.invitation ?? null,
+     );
+
+   const [relationship, setRelationship] =
+-    useState<ParentRelationship | "">("");
++    useState<ParentRelationship | "">(restoredDraft?.relationship ?? "");
+   const [identityDocument, setIdentityDocument] =
+-    useState<File | null>(null);
++    useState<File | null>(restoredDraft?.identityDocument ?? null);
+   const [consentVideo, setConsentVideo] =
+-    useState<File | null>(null);
++    useState<File | null>(restoredDraft?.consentVideo ?? null);
+
+   const [password, setPassword] =
+-    useState("");
++    useState(restoredDraft?.password ?? "");
+   const [confirmPassword, setConfirmPassword] =
+-    useState("");
++    useState(restoredDraft?.confirmPassword ?? "");
+   const [consentAccepted, setConsentAccepted] =
+-    useState(false);
++    useState(restoredDraft?.consentAccepted ?? false);
+
+   const [errors, setErrors] =
+-    useState<FormErrors>({});
++    useState<FormErrors>(restoredDraft?.errors ?? {});
+   const [inviteError, setInviteError] =
+-    useState<string | null>(null);
++    useState<string | null>(restoredDraft?.inviteError ?? null);
+@@ -800,8 +805,20 @@ export function ParentSignupFlow() {
+                 <Link
+                   to="/parent/terms"
+                   className="font-bold text-action-primary underline decoration-1 underline-offset-4"
+-                  onClick={(event) =>
+-                    event.stopPropagation()
+-                  }
++                  onClick={(event) => {
++                    saveParentSignupDraft({
++                      step,
++                      code,
++                      invitation,
++                      relationship,
++                      identityDocument,
++                      consentVideo,
++                      password,
++                      confirmPassword,
++                      consentAccepted,
++                      errors,
++                      inviteError,
++                    });
++                    event.stopPropagation();
++                  }}
+                 >
+                   قوانین زدلنسر و حریم خصوصی
+                 </Link>{" "}
+diff --git a/src/routes/routes.tsx b/src/routes/routes.tsx
+index 0000000..0000000 100644
+--- a/src/routes/routes.tsx
++++ b/src/routes/routes.tsx
+@@ -13,6 +13,7 @@ import ParentDashboardPage from "@/pages/ParentDashboardPage";
+ import ParentForgotPasswordPage from "@/pages/ParentForgotPasswordPage";
+ import ParentLoginPage from "@/pages/ParentLoginPage";
+ import ParentSignupPage from "@/pages/ParentSignupPage";
++import ParentTermsPage from "@/pages/ParentTermsPage";
+ import SeekerAdDetailPage from "@/pages/SeekerAdDetailPage";
+@@ -45,6 +46,10 @@ export const router = createBrowserRouter([
+     path: "/parent/signup",
+     element: <ParentSignupPage />,
+   },
++  {
++    path: "/parent/terms",
++    element: <ParentTermsPage />,
++  },
+   {
+     path: "/parent/forgot-password",
+     element: <ParentForgotPasswordPage />,
+diff --git a/src/components/features/Auth/Parent/parentSignupDraft.ts b/src/components/features/Auth/Parent/parentSignupDraft.ts
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/src/components/features/Auth/Parent/parentSignupDraft.ts
+@@ -0,0 +1,44 @@
++import type {
++  ParentInvitationInfo,
++  ParentRelationship,
++} from "@/types/Auth/parentAuth";
++
++interface ParentSignupDraft {
++  step: 1 | 2 | 3 | 4;
++  code: string;
++  invitation: ParentInvitationInfo | null;
++  relationship: ParentRelationship | "";
++  identityDocument: File | null;
++  consentVideo: File | null;
++  password: string;
++  confirmPassword: string;
++  consentAccepted: boolean;
++  errors: {
++    relationship?: string;
++    password?: string;
++    confirmPassword?: string;
++    identity?: string;
++    video?: string;
++    consent?: string;
++    global?: string;
++  };
++  inviteError: string | null;
++}
++
++let pendingDraft: ParentSignupDraft | null = null;
++
++export function saveParentSignupDraft(
++  draft: ParentSignupDraft,
++) {
++  pendingDraft = draft;
++}
++
++export function takeParentSignupDraft() {
++  const draft = pendingDraft;
++  pendingDraft = null;
++  return draft;
++}

@@ -24,8 +24,8 @@ export function ToastViewport() {
 
   return (
     <div
-      role="status"
-      aria-live="polite"
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
       className="fixed inset-x-4 bottom-24 z-[60] flex justify-center lg:inset-x-auto lg:right-8 lg:bottom-8"
     >
       <div className="flex w-full max-w-sm items-center gap-3 rounded-2xl bg-disabled-surface px-4 py-3 text-start shadow-lg">

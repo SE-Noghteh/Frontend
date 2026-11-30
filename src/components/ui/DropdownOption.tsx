@@ -7,7 +7,11 @@ interface DropdownOptionProps {
 }
 
 /** One row of a single-select dropdown menu. */
-export function DropdownOption({ label, selected, onSelect }: DropdownOptionProps) {
+export function DropdownOption({
+  label,
+  selected,
+  onSelect,
+}: DropdownOptionProps) {
   return (
     <button
       type="button"
@@ -18,7 +22,13 @@ export function DropdownOption({ label, selected, onSelect }: DropdownOptionProp
     >
       <span className="min-w-0 break-words">{label}</span>
 
-      {selected && <Check size={16} className="dd-check shrink-0" aria-hidden="true" />}
+      {selected ? (
+        <Check
+          size={16}
+          className="dd-check shrink-0"
+          aria-hidden="true"
+        />
+      ) : null}
     </button>
   );
 }
