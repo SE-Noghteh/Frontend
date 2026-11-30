@@ -1,3 +1,4 @@
+
 import { Navigate, createBrowserRouter } from "react-router-dom";
 
 import { JobSeekerLoginPage } from "@/pages/JobSeekerLoginPage";
@@ -20,10 +21,20 @@ import LandingPage from "@/pages/LandingPage";
 import OpportunitySearchPage from "@/pages/OpportunitySearchPage";
 import SupportPage from "@/pages/SupportPage";
 
+// Parent Authentication and Dashboard
+import ParentCaseEditPage from "@/pages/ParentCaseEditPage";
+import ParentCasePage from "@/pages/ParentCasePage";
+import ParentDashboardPage from "@/pages/ParentDashboardPage";
+import ParentForgotPasswordPage from "@/pages/ParentForgotPasswordPage";
+import ParentLoginPage from "@/pages/ParentLoginPage";
+import ParentSignupPage from "@/pages/ParentSignupPage";
+import ParentTermsPage from "@/pages/ParentTermsPage";
+
 import SeekerAdDetailPage from "@/pages/SeekerAdDetailPage";
 import SeekerAdsPage from "@/pages/SeekerAdsPage";
 import SeekerCollabDetailPage from "@/pages/SeekerCollabDetailPage";
 import SeekerCollabsPage from "@/pages/SeekerCollabsPage";
+import SeekerOpportunityDetailPage from "@/pages/SeekerOpportunityDetailPage";
 import SeekerRequestDetailPage from "@/pages/SeekerRequestDetailPage";
 import SeekerRequestsPage from "@/pages/SeekerRequestsPage";
 
@@ -36,15 +47,57 @@ import EmployerWalletPage from "@/pages/EmployerWalletPage";
 import EmployerCollaborationPreviewPage from "@/pages/EmployerCollaborationPreviewPage";
 
 export const router = createBrowserRouter([
+  // Public Pages
   {
     element: <PublicLayout />,
     children: [
       { path: "/", element: <LandingPage /> },
-      { path: "/search", element: <OpportunitySearchPage /> },
+      {
+        path: "/search",
+        element: <OpportunitySearchPage />,
+      },
       { path: "/faq", element: <FaqPage /> },
       { path: "/support", element: <SupportPage /> },
       { path: "/about", element: <AboutPage /> },
     ],
+  },
+
+  // Parent Routes
+  {
+    path: "/parent",
+    element: <Navigate to="/parent/dashboard" replace />,
+  },
+  {
+    path: "/parent/login",
+    element: <ParentLoginPage />,
+  },
+  {
+    path: "/parent/signup",
+    element: <ParentSignupPage />,
+  },
+  {
+    path: "/parent/terms",
+    element: <ParentTermsPage />,
+  },
+  {
+    path: "/parent/forgot-password",
+    element: <ParentForgotPasswordPage />,
+  },
+  {
+    path: "/parent/dashboard",
+    element: <ParentDashboardPage />,
+  },
+  {
+    path: "/parent/case",
+    element: <ParentCasePage />,
+  },
+  {
+    path: "/parent/case/edit",
+    element: <ParentCaseEditPage />,
+  },
+  {
+    path: "/parentlogin",
+    element: <Navigate to="/parent/login" replace />,
   },
 
   // Role Selection
@@ -97,6 +150,10 @@ export const router = createBrowserRouter([
       },
       { path: "ads", element: <SeekerAdsPage /> },
       { path: "ads/:adId", element: <SeekerAdDetailPage /> },
+      {
+        path: "opportunities/:opportunityId",
+        element: <SeekerOpportunityDetailPage />,
+      },
       { path: "requests", element: <SeekerRequestsPage /> },
       { path: "collabs", element: <SeekerCollabsPage /> },
       {
@@ -141,6 +198,7 @@ export const router = createBrowserRouter([
     ],
   },
 
+  // Development and Testing
   {
     path: "/components-test",
     element: <ComponentsTestPage />,

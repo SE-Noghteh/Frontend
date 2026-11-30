@@ -7,7 +7,10 @@ export function toCssVariables<T extends object>(
 ): CSSProperties {
   const entries = Object.entries(values ?? {})
     .filter(([, value]) => Boolean(value))
-    .map(([key, value]) => [names[key as keyof T], value]);
+    .map(([key, value]) => [
+      names[key as keyof T],
+      value,
+    ]);
 
   return Object.fromEntries(entries) as CSSProperties;
 }

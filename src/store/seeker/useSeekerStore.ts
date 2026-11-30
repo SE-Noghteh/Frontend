@@ -1,46 +1,207 @@
-/** In-memory state of the job-seeker dashboard. Replace with API calls when the backend is ready. */
+/**
+ * Request/collaboration state remains mock until the backend exposes those
+ * endpoints. Opportunity listing/detail itself is now server-backed.
+ */
+
 import { create } from "zustand";
-import { getActiveMockAdDates } from "@/data/mockAdDates";
+
 import { mockAds, mockRequests } from "@/data/mockSeeker";
-import type { SeekerAd, SeekerRequest } from "@/types/Seeker/seeker";
-import { isSeekerAdOpen } from "@/utils/seekerAdAvailability";
-import { formatAdDeadline } from "@/utils/employerAdStatus";
-import { getTodayISO } from "@/utils/dateValidation";
+import type { Opportunity } from "@/types/Opportunity/opportunity";
+import type {
+  SeekerAd,
+  SeekerRequest,
+} from "@/types/Seeker/seeker";
+import { opportunityToSeekerAd } from "@/utils/opportunityToSeekerAd";
 
 interface SeekerState {
   ads: SeekerAd[];
   requests: SeekerRequest[];
+
   toggleSaved: (adId: string) => void;
-  submitApplication: (adId: string, message: string, needsParent: boolean) => string;
-  editRequest: (requestId: string, message: string) => void;
+
+  /**
+   * Legacy mock-ad submit action retained for existing request/collab demos.
+   */
+  submitApplication: (
+    adId: string,
+    message: string,
+  ) => string;
+
+  /**
+   * Creates a mock request from a real backend opportunity.
+   */
+  submitOpportunityApplication: (
+    opportunity: Opportunity,
+    message: string,
+  ) => string;
+
+  editRequest: (
+    requestId: string,
+    message: string,
+  ) => void;
+
   cancelRequest: (requestId: string) => void;
 }
-export const useSeekerStore = create<SeekerState>((set, get) => ({
-  ads: mockAds.map(ad => {
-    const dates = getActiveMockAdDates(ad.id);
-    return dates && ad.application !== "expired" ? { ...ad, deadline: dates.deadline } : ad;
+
+const TODAY = "1405/08/10";
+
+export const useSeekerStore = create<SeekerState>(
+  (set, get) => ({
+    ads: mockAds,
+    requests: mockRequests,
+
+    toggleSaved: (adId) =>
+      set((state) => ({
+        ads: state.ads.map((ad) =>
+          ad.id === adId
+            ? { ...ad, saved: !ad.saved }
+            : ad,
+        ),
+      })),
+
+    submitApplication: (adId, message) => {
+      const ad = get().ads.find(
+        (item) => item.id === adId,
+      );
+
+      if (!ad || ad.application !== "open") {
+        return "";
+      }
+
+      const existing = get().requests.find(
+        (request) =>
+          request.adId === adId && !request.demoOnly,
+      );
+
+      if (existing) return existing.id;
+
+      const id = `new-${get().requests.length + 1}`;
+
+      const request: SeekerRequest = {
+        id,
+        adId,
+        title: ad.title,
+        employerName: ad.employerName,
+        sentAt: TODAY,
+        message,
+        employerStatus: "reviewing",
+        timeline: {
+          sent: `${TODAY} · ۱۰:۲۰`,
+        },
+        kind: ad.kind,
+        budget: ad.budget,
+        stipend: ad.stipend,
+        deadline: ad.deadline,
+      };
+
+      set((state) => ({
+        requests: [request, ...state.requests],
+        ads: state.ads.map((item) =>
+          item.id === adId
+            ? {
+                ...item,
+                application: "sentToEmployer",
+              }
+            : item,
+        ),
+      }));
+
+      return id;
+    },
+
+    submitOpportunityApplication: (
+      opportunity,
+      message,
+    ) => {
+      if (
+        opportunity.acceptingApplications === false ||
+        opportunity.deadlineInDays < 0
+      ) {
+        return "";
+      }
+
+      const existing = get().requests.find(
+        (request) =>
+          !request.demoOnly &&
+          request.sourceOpportunityId === opportunity.id,
+      );
+
+      if (existing) return existing.id;
+
+      const ad = opportunityToSeekerAd(
+        opportunity,
+        { forRequestStore: true },
+      );
+
+      const id = `backend-request-${Date.now()}`;
+
+      const request: SeekerRequest = {
+        id,
+        adId: ad.id,
+        sourceOpportunityId: opportunity.id,
+        title: opportunity.title,
+        employerName: opportunity.employerName,
+        sentAt: TODAY,
+        message,
+        employerStatus: "reviewing",
+        timeline: {
+          sent: `${TODAY} · ۱۰:۲۰`,
+        },
+        kind: ad.kind,
+        budget: ad.budget,
+        stipend: ad.stipend,
+        deadline: ad.deadline,
+      };
+
+      set((state) => ({
+        requests: [request, ...state.requests],
+        ads: [
+          ...state.ads.filter(
+            (item) => item.id !== ad.id,
+          ),
+          {
+            ...ad,
+            application: "sentToEmployer",
+          },
+        ],
+      }));
+
+      return id;
+    },
+
+    editRequest: (requestId, message) =>
+      set((state) => ({
+        requests: state.requests.map((request) =>
+          request.id === requestId
+            ? {
+                ...request,
+                message,
+                sentAt: TODAY,
+                employerStatus: "reviewing",
+                timeline: {
+                  sent: `${TODAY} · ۱۰:۲۰`,
+                },
+              }
+            : request,
+        ),
+      })),
+
+    cancelRequest: (requestId) =>
+      set((state) => {
+        const target = state.requests.find(
+          (request) => request.id === requestId,
+        );
+
+        return {
+          requests: state.requests.filter(
+            (request) => request.id !== requestId,
+          ),
+          ads: state.ads.map((ad) =>
+            target && ad.id === target.adId
+              ? { ...ad, application: "open" }
+              : ad,
+          ),
+        };
+      }),
   }),
-  requests: mockRequests,
-  toggleSaved: (adId) => set(state => ({ads: state.ads.map(ad => ad.id === adId ? {...ad, saved: !ad.saved} : ad)})),
-  submitApplication: (adId, message, needsParent) => {
-    const ad = get().ads.find(item => item.id === adId);
-    // Check again at submission, not only when opening the dialog.
-    if (!ad || !isSeekerAdOpen(ad) || !message.trim()) return "";
-    const id = `new-${crypto.randomUUID()}`;
-    const today = formatAdDeadline(getTodayISO());
-    const request: SeekerRequest = {
-      id, adId, title: ad.title, employerName: ad.employerName,
-      sentAt: today, message,
-      parentStatus: needsParent ? "pending" : "notRequired",
-      employerStatus: needsParent ? "waitingParent" : "reviewing",
-      timeline: {sent: today}, kind: ad.kind, budget: ad.budget, stipend: ad.stipend, deadline: ad.deadline,
-    };
-    set(state => ({requests:[request,...state.requests], ads:state.ads.map(item => item.id === adId ? {...item, application:needsParent ? "pendingParent" : "sentToEmployer"} : item)}));
-    return id;
-  },
-  editRequest: (requestId, message) => set(state => ({requests:state.requests.map(request => request.id === requestId ? {...request,message,parentStatus:request.parentStatus === "notRequired" ? "notRequired" : "pending",employerStatus:request.parentStatus === "notRequired" ? "reviewing" : "waitingParent",parentNote:undefined} : request)})),
-  cancelRequest: (requestId) => set(state => {
-    const target = state.requests.find(request => request.id === requestId);
-    return {requests:state.requests.filter(request => request.id !== requestId),ads:state.ads.map(ad => target && ad.id === target.adId ? {...ad,application:isSeekerAdOpen(ad) ? "open" : "expired"} : ad)};
-  }),
-}));
+);

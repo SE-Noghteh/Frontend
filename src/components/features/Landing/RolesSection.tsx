@@ -7,9 +7,13 @@ import { ButtonLink, type ButtonColor } from "@/components/ui/Button";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { SectionContainer } from "@/components/ui/SectionContainer";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+
 import { EASE_OUT } from "@/constants/motion";
 import { ROLE_ORDER, ROLE_STYLES } from "@/constants/roles";
 import { ROLE_GUIDES } from "@/data/roleGuides";
+
+import { useLandingNavigation } from "@/hooks/useLandingNavigation";
+
 import type { UserRole } from "@/types/Landing/landing";
 
 import { RoleDashboardPreview } from "./RoleDashboardPreview";
@@ -22,27 +26,37 @@ const ROLE_BUTTON_COLOR: Record<UserRole, ButtonColor> = {
   parent: "green",
 };
 
-/** Tabs that explain what each of the three roles does on the platform. */
-import { useLandingNavigation } from "@/hooks/useLandingNavigation";
-
 export function RolesSection() {
   const { getRolePath } = useLandingNavigation();
-  const [activeRole, setActiveRole] = useState<UserRole>("seeker");
+
+  const [activeRole, setActiveRole] =
+    useState<UserRole>("seeker");
+
   const guide = ROLE_GUIDES[activeRole];
   const style = ROLE_STYLES[activeRole];
 
   return (
-    <section id="roles" className="bg-surface-card py-16 sm:py-28">
+    <section
+      id="roles"
+      className="bg-surface-card py-16 sm:py-28"
+    >
       <SectionContainer>
-        <SectionHeading maxWidthClassName="max-w-[660px]">سه نقش، یک مسیر امن</SectionHeading>
+
+        <SectionHeading maxWidthClassName="max-w-[660px]">
+          سه نقش، یک مسیر امن
+        </SectionHeading>
 
         <Tabs.Root
           value={activeRole}
-          onValueChange={(value) => setActiveRole(value as UserRole)}
+          onValueChange={(value) =>
+            setActiveRole(value as UserRole)
+          }
           dir="rtl"
           className="mt-10"
         >
+
           <Tabs.List className="flex w-fit gap-1 rounded-2xl border border-border-decorative bg-background-page p-1">
+
             {ROLE_ORDER.map((role) => (
               <Tabs.Trigger
                 key={role}
@@ -52,60 +66,98 @@ export function RolesSection() {
                 {activeRole === role && (
                   <motion.span
                     layoutId="role-tab-pill"
-                    transition={{ duration: 0.35, ease: EASE_OUT }}
+                    transition={{
+                      duration: 0.35,
+                      ease: EASE_OUT,
+                    }}
                     className={`absolute inset-0 rounded-xl ${ROLE_STYLES[role].soft}`}
                   />
                 )}
+
                 <span className="relative flex items-center gap-2.5">
-                  <RoleIcon role={role} className="size-8" />
+                  <RoleIcon
+                    role={role}
+                    className="size-8"
+                  />
+
                   {ROLE_STYLES[role].name}
                 </span>
+
               </Tabs.Trigger>
             ))}
+
           </Tabs.List>
 
           <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-[1fr_1.1fr]">
+
             <AnimatePresence mode="wait">
+
               <motion.div
                 key={`${activeRole}-guide`}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.35, ease: EASE_OUT }}
+                transition={{
+                  duration: 0.35,
+                  ease: EASE_OUT,
+                }}
                 className="flex flex-col"
               >
-                <RoleIntroCard role={activeRole} guide={guide} />
-                <RoleStepList role={activeRole} steps={guide.steps} />
+
+                <RoleIntroCard
+                  role={activeRole}
+                  guide={guide}
+                />
+
+                <RoleStepList
+                  role={activeRole}
+                  steps={guide.steps}
+                />
+
                 <ButtonLink
                   to={getRolePath(activeRole)}
                   color={ROLE_BUTTON_COLOR[activeRole]}
                   className="mt-8 w-fit"
                   endIcon={<ArrowLeft />}
                 >
-                  {activeRole === "parent"
-                    ? "راهنمای والدین"
-                    : guide.ctaLabel}
+                  {guide.ctaLabel}
                 </ButtonLink>
+
               </motion.div>
+
             </AnimatePresence>
 
             <div
               className={`hidden rounded-[28px] p-4 transition-colors duration-500 sm:block sm:p-8 ${style.soft}`}
             >
+
               <AnimatePresence mode="wait">
+
                 <motion.div
                   key={activeRole}
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.4, ease: EASE_OUT }}
+                  transition={{
+                    duration: 0.4,
+                    ease: EASE_OUT,
+                  }}
                 >
-                  <RoleDashboardPreview role={activeRole} />
+
+                  <RoleDashboardPreview
+                    role={activeRole}
+                  />
+
                 </motion.div>
+
               </AnimatePresence>
+
             </div>
+
           </div>
+
         </Tabs.Root>
+
       </SectionContainer>
     </section>
   );

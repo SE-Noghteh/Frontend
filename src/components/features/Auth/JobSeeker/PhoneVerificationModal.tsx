@@ -6,6 +6,12 @@ import { resolveErrorMessage } from "@/utils/resolveErrorMessage";
 
 type ErrorType = "invalid-code" | "timeout" | "sms-failed" | "too-many-attempts" | null;
 
+/** Absolute deadlines in milliseconds, calculated from the server's OTP response. */
+export interface OtpTiming {
+  expiresAt: number | null;
+  resendAt: number | null;
+}
+
 interface PhoneVerificationModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -15,13 +21,28 @@ interface PhoneVerificationModalProps {
   simulateError?: ErrorType;
   isLoading?: boolean;
   error?: string | null;
+  resendError?: string | null;
   onResend?: (onSuccess: () => void) => void;
   isResending?: boolean;
+  /** Optional for existing password-reset callers. Required by the signup flow. */
+  otpTiming?: OtpTiming;
 }
 
 const CODE_TTL_SECONDS = 300;
 const RESEND_COOLDOWN_SECONDS = 60;
 const MAX_ATTEMPTS = 5;
+
+function defaultTiming(): OtpTiming {
+  const now = Date.now();
+  return {
+    expiresAt: now + CODE_TTL_SECONDS * 1000,
+    resendAt: now + RESEND_COOLDOWN_SECONDS * 1000,
+  };
+}
+
+function secondsRemaining(deadline: number | null): number {
+  return deadline === null ? 0 : Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+}
 
 export function PhoneVerificationModal({
   isOpen,
@@ -32,10 +53,13 @@ export function PhoneVerificationModal({
   simulateError = null,
   isLoading = false,
   error = null,
+  resendError = null,
   onResend,
   isResending = false,
+  otpTiming,
 }: PhoneVerificationModalProps) {
   const [code, setCode] = useState<string[]>(Array(6).fill(""));
+  const [fallbackTiming, setFallbackTiming] = useState<OtpTiming>(defaultTiming);
   const [timeLeft, setTimeLeft] = useState(CODE_TTL_SECONDS);
   const [resendCooldown, setResendCooldown] = useState(RESEND_COOLDOWN_SECONDS);
   const [attemptsTimeLeft, setAttemptsTimeLeft] = useState(600);
@@ -47,7 +71,10 @@ export function PhoneVerificationModal({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastTitle, setToastTitle] = useState<string>("");
 
-  const isTimeout = timeLeft === 0 || simulateError === "timeout";
+  const timing = otpTiming ?? fallbackTiming;
+  const missingExpiry = timing.expiresAt === null;
+  const missingResendTime = timing.resendAt === null;
+  const isTimeout = (!missingExpiry && timeLeft === 0) || simulateError === "timeout";
   const isSmsFailed = simulateError === "sms-failed";
   const isTooManyAttemptsByServer = simulateError === "too-many-attempts";
   const isCodeBurned = failedAttempts >= MAX_ATTEMPTS;
@@ -57,11 +84,12 @@ export function PhoneVerificationModal({
 
   const farsiError = resolveErrorMessage(error);
 
-  const isRateLimitError =
-    !!error &&
-    (error.toLowerCase().includes("wait before requesting") ||
-    error.toLowerCase().includes("rate limit") ||
-    error.toLowerCase().includes("too many requests"));
+  // const isRateLimitError =
+  //   !!error &&
+  //   (error.toLowerCase().includes("wait before requesting") ||
+  //   error.toLowerCase().includes("rate limit") ||
+  //   error.toLowerCase().includes("too many requests"));
+  const isRateLimitError = !!resendError;
 
   const isCodeInvalid =
     hasAttemptedSubmit &&
@@ -78,41 +106,53 @@ export function PhoneVerificationModal({
     !isTooManyAttempts &&
     !isTimeout;
 
+  // Keep the original default timing for existing callers without server timing.
   useEffect(() => {
-    if (!isOpen) {
-      setToastMessage(null);
-      return;
-    }
+    if (isOpen && !otpTiming) setFallbackTiming(defaultTiming());
+  }, [isOpen, otpTiming]);
 
+  // Reset the six inputs when the server issues a new challenge, not its deadlines.
+  useEffect(() => {
     setCode(Array(6).fill(""));
-    setTimeLeft(CODE_TTL_SECONDS);
-    setResendCooldown(RESEND_COOLDOWN_SECONDS);
-    setAttemptsTimeLeft(600);
     setHasAttemptedSubmit(false);
     setFailedAttempts(0);
-
-    setTimeout(() => inputRefs.current[0]?.focus(), 100);
-
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
-      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [isOpen]);
+    setAttemptsTimeLeft(600);
+  }, [timing]);
 
   useEffect(() => {
-    if (!isTooManyAttemptsByServer) return;
+    if (!isOpen) return;
 
-    const timer = setInterval(() => {
+    const focusTimer = window.setTimeout(() => inputRefs.current[0]?.focus(), 100);
+    const refresh = () => {
+      setTimeLeft(secondsRemaining(timing.expiresAt));
+      setResendCooldown(secondsRemaining(timing.resendAt));
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 250);
+    // Recalculate from absolute deadlines after a background tab resumes.
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [isOpen, timing]);
+
+  useEffect(() => {
+    if (!isOpen || !isTooManyAttemptsByServer) return;
+
+    const timer = window.setInterval(() => {
       setAttemptsTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
 
-    return () => clearInterval(timer);
-  }, [isTooManyAttemptsByServer]);
+    return () => window.clearInterval(timer);
+  }, [isOpen, isTooManyAttemptsByServer]);
 
   useEffect(() => {
-    if (!error && !isSmsFailed && !isTooManyAttempts && !isTimeout) {
+    if (!isOpen || (!error && !isSmsFailed && !isTooManyAttempts && !isTimeout)) {
       setToastMessage(null);
       return;
     }
@@ -129,8 +169,8 @@ export function PhoneVerificationModal({
       setToastTitle("اعتبار کد تمام شده است");
       setToastMessage("یک کد جدید درخواست کن؛ کد قبلی دیگر معتبر نیست.");
     } else if (isRateLimitError) {
-      setToastTitle("کمی صبر کن");
-      setToastMessage("برای دریافت مجدد کد، لطفاً چند لحظه صبر کن و دوباره تلاش کن.");
+      setToastTitle("ارسال مجدد هنوز مجاز نیست");
+      setToastMessage("برای دریافت مجدد کد، لطفاً بعد از زمان اعلام‌شده دوباره تلاش کن.");
     } else if (showToastForError) {
       setToastTitle("خطا در اطلاعات وارد شده");
       setToastMessage(farsiError);
@@ -138,21 +178,23 @@ export function PhoneVerificationModal({
       setToastMessage(null);
     }
   }, [
+    isOpen,
     error,
     isSmsFailed,
     isTooManyAttemptsByServer,
     isTooManyAttempts,
     isTimeout,
+    isRateLimitError,
     showToastForError,
     farsiError,
     attemptsTimeLeft,
   ]);
 
-  const formatTime = (seconds: number) => {
+  function formatTime(seconds: number) {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
     return `${m}:${s < 10 ? "0" : ""}${s}`;
-  };
+  }
 
   const maskPhone = (phoneStr: string) => {
     if (phoneStr.length !== 11) return phoneStr;
@@ -180,20 +222,24 @@ export function PhoneVerificationModal({
     }
   };
 
+  const isBlockingError =
+    missingExpiry || isTooManyAttemptsByServer || isSmsFailed || isTimeout || isCodeBurned;
+  const isInputDisabled = isBlockingError || isLoading || isResending;
+  const canResend =
+    !missingResendTime && resendCooldown === 0 && !isLoading && !isResending;
+
   const handleSubmit = () => {
     const fullCode = code.join("");
-    if (fullCode.length === 6 && !isLoading && !isInputDisabled) {
+    if (fullCode.length === 6 && !isInputDisabled && timing.expiresAt !== null && Date.now() < timing.expiresAt) {
       setHasAttemptedSubmit(true);
-      
       setFailedAttempts((prev) => Math.min(prev + 1, MAX_ATTEMPTS));
-      
       onVerify(fullCode);
     }
   };
 
   const resetTimersAfterResend = () => {
-    setTimeLeft(CODE_TTL_SECONDS);
-    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    // Signup provides a fresh otpTiming through props on each successful resend.
+    if (!otpTiming) setFallbackTiming(defaultTiming());
     setCode(Array(6).fill(""));
     setHasAttemptedSubmit(false);
     setFailedAttempts(0);
@@ -201,7 +247,7 @@ export function PhoneVerificationModal({
   };
 
   const handleResendCode = () => {
-    if (resendCooldown > 0 || isResending) return;
+    if (!isOpen || !canResend || timing.resendAt === null || Date.now() < timing.resendAt) return;
 
     if (onResend) {
       onResend(resetTimersAfterResend);
@@ -209,14 +255,6 @@ export function PhoneVerificationModal({
       resetTimersAfterResend();
     }
   };
-
-  const isBlockingError =
-    isTooManyAttemptsByServer || isSmsFailed || isTimeout || isCodeBurned;
-  const isInputDisabled = isBlockingError || isLoading;
-  const canResend =
-    resendCooldown === 0 &&
-    !isLoading &&
-    !isResending;
 
   return (
     <>
@@ -227,10 +265,11 @@ export function PhoneVerificationModal({
               تأیید شماره‌ی همراه
             </h3>
             <button
+              type="button"
               onClick={onClose}
               className="text-text-secondary hover:text-text-primary p-2 rounded-full border border-border-subtle bg-surface-card transition-colors"
               aria-label="بستن"
-              disabled={isLoading}
+              disabled={isLoading || isResending}
             >
               <svg
                 width="16"
@@ -269,9 +308,10 @@ export function PhoneVerificationModal({
           </p>
 
           <button
+            type="button"
             onClick={onEditPhone}
             className="text-label font-medium text-action-primary hover:underline text-right mb-6 w-fit"
-            disabled={isLoading}
+            disabled={isLoading || isResending}
           >
             ویرایش شماره
           </button>
@@ -319,6 +359,12 @@ export function PhoneVerificationModal({
               </p>
             )}
 
+            {(missingExpiry || missingResendTime) && (
+              <p role="alert" className="text-caption text-status-error mt-1">
+                زمان اعتبار یا ارسال مجدد از سرور دریافت نشد.
+              </p>
+            )}
+
             {isCodeInvalid && !isLoading && (
               <p className="text-caption text-status-error mt-1">
                 کد وارد شده درست نیست. {remainingAttempts} تلاش دیگر باقی مانده است.
@@ -350,6 +396,8 @@ export function PhoneVerificationModal({
               >
                 {isResending
                   ? "در حال ارسال..."
+                  : missingResendTime
+                  ? "زمان ارسال مجدد نامشخص است"
                   : resendCooldown > 0
                   ? `ارسال دوباره‌ی کد تا ${formatTime(resendCooldown)}`
                   : "ارسال دوباره‌ی کد"}
@@ -358,6 +406,7 @@ export function PhoneVerificationModal({
           )}
 
           <Button
+            type="button"
             onClick={handleSubmit}
             fullWidth
             disabled={code.join("").length !== 6 || isInputDisabled}
@@ -372,7 +421,7 @@ export function PhoneVerificationModal({
         </div>
       </Modal>
 
-      {toastMessage && (
+      {isOpen && toastMessage && (
         <Toast
           title={toastTitle}
           description={toastMessage}

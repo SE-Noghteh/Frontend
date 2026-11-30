@@ -35,9 +35,7 @@ export function Dropdown({
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-
       <Popover.Trigger asChild>
-
         <button
           id={id}
           type="button"
@@ -52,7 +50,6 @@ export function Dropdown({
             className,
           )}
         >
-
           <span
             className={cn(
               "min-w-0 flex-1 truncate text-start",
@@ -70,13 +67,10 @@ export function Dropdown({
               open && "rotate-180",
             )}
           />
-
         </button>
-
       </Popover.Trigger>
 
       <Popover.Portal>
-
         <Popover.Content
           dir="rtl"
           align="start"
@@ -91,7 +85,6 @@ export function Dropdown({
             "max-h-[min(280px,var(--radix-popover-content-available-height))]",
           )}
         >
-
           {options.map((option) => (
             <DropdownOption
               key={option}
@@ -103,11 +96,8 @@ export function Dropdown({
               }}
             />
           ))}
-
         </Popover.Content>
-
       </Popover.Portal>
-
     </Popover.Root>
   );
 }

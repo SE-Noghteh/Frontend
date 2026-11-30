@@ -18,7 +18,8 @@ export function useLandingNavigation() {
   function getRolePath(role: UserRole): string {
     switch (role) {
       case "seeker":
-        return isAuthenticated && user?.role === "jobseeker"
+        return isAuthenticated &&
+          user?.role === "jobseeker"
           ? "/seeker/ads"
           : "/jobseekerlogin?mode=signup";
 
@@ -28,7 +29,7 @@ export function useLandingNavigation() {
           : "/employerlogin";
 
       case "parent":
-        return "/faq?category=والد";
+        return "/parent/signup";
     }
   }
 

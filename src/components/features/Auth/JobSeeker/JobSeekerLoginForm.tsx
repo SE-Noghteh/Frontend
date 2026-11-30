@@ -21,7 +21,7 @@ export function JobSeekerLoginForm() {
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
     resolver: yupResolver(loginSchema),
     defaultValues: { mobile: "", password: "" },
-    mode: "onChange", 
+    mode: "onChange",
   });
 
   const location = useLocation();
@@ -55,10 +55,10 @@ export function JobSeekerLoginForm() {
           dir="rtl"
           placeholder="09xx xxx xxxx"
           error={errors.mobile?.message}
-          {...register("mobile")} 
+          {...register("mobile")}
           autoComplete="off"
         />
-        
+
         <PasswordInput
           label="رمز عبور"
           isRequired
@@ -67,7 +67,7 @@ export function JobSeekerLoginForm() {
           {...register("password")}
           autoComplete="new-password"
         />
-        
+
         <div className="flex justify-start">
           <Link to="/jobseekerlogin/forgot-password" className="text-label font-bold text-text-primary hover:underline">
             فراموشی رمز

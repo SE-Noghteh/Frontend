@@ -5,21 +5,45 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { registerAccountSchema, type RegisterAccountFormValues } from "@/schemas/registerJobSeekerSchema";
-import { useState, useEffect } from "react";
-import { PhoneVerificationModal } from "../PhoneVerificationModal";
+import { useEffect, useRef, useState } from "react";
+import { PhoneVerificationModal, type OtpTiming } from "../PhoneVerificationModal";
 import { PasswordCriteria } from "@/components/features/Auth/JobSeeker/PasswordCriteria";
 import { useJobSeekerSignup, useJobSeekerVerifyOtp, useJobSeekerResendOtp } from "@/hooks/JobSeeker/useJobSeekerSignup";
-import { resolveErrorMessage, isNonBlockingOtpError } from "@/utils/resolveErrorMessage";
-import { Toast } from "@/components/ui/Toast"; 
-import { login as loginJobSeeker } from "@/services/Auth/JobSeeker/jobSeekerAuthService"; 
+import { Toast } from "@/components/ui/Toast";
+import { useAuth } from "@/hooks/useAuth";
+import type { RegisterBasicInfo } from "@/types/Auth/jobSeekerRegister";
+import { isAxiosError } from "axios";
 
 interface AccountStepProps {
   onNext: (data: RegisterAccountFormValues) => void;
   onPrev: () => void;
   defaultValues?: Partial<RegisterAccountFormValues>;
-  basicData: any;
-  isEditing?: boolean; // 👈 پراپ جدید
-  originalPhone?: string; // 👈 پراپ جدید
+  basicData: Record<string, unknown>;
+  isEditing?: boolean;
+  originalPhone?: string;
+}
+
+interface OtpChallenge {
+  phone: string;
+  timing: OtpTiming;
+}
+
+function makeTiming(response: { expires_in: number; resend_after: number }): OtpTiming {
+  const now = Date.now();
+  // Fail closed on missing/invalid server timing instead of allowing an early resend.
+  const deadline = (seconds: number) =>
+    typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 0
+      ? now + Math.ceil(seconds * 1000)
+      : null;
+  return { expiresAt: deadline(response.expires_in), resendAt: deadline(response.resend_after) };
+}
+
+function rawError(error: unknown): string {
+  if (isAxiosError(error)) {
+    const message = error.response?.data?.message;
+    if (typeof message === "string") return message;
+  }
+  return error instanceof Error ? error.message : "";
 }
 
 export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditing, originalPhone }: AccountStepProps) {
@@ -35,149 +59,119 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
     }
   });
 
-  const [isCodeSent, setIsCodeSent] = useState(false);
+  const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
+  const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSendingCode, setIsSendingCode] = useState(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
-  const [modalError, setModalError] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
   const [sendCodeToastError, setSendCodeToastError] = useState<string | null>(null);
+  const requestInFlight = useRef(false);
 
-  const { mutate: signup, isPending: isSigningUp } = useJobSeekerSignup();
-  const { mutate: verifyOtp, isPending: isVerifying } = useJobSeekerVerifyOtp();
-  const { mutate: resendOtp, isPending: isResending } = useJobSeekerResendOtp();
+  const { mutateAsync: signup, isPending: isSigningUp } = useJobSeekerSignup();
+  const { mutateAsync: verifyOtp, isPending: isVerifying } = useJobSeekerVerifyOtp();
+  const { mutateAsync: resendOtp, isPending: isResending } = useJobSeekerResendOtp();
+  const { login, isLoading: isLoggingIn } = useAuth();
 
   const password = watch("password", "");
   const phone = watch("phone", "");
+  const isCodeSent = verifiedPhone === phone && verifiedPhone !== null;
+  const hasChallenge = challenge?.phone === phone;
+  const isSendingCode = isSigningUp || isLoggingIn;
+  const busy = isSendingCode || isVerifying || isResending;
 
   // 👇 چک کردن تغییر شماره
   const isPhoneChanged = isEditing ? phone !== originalPhone : true;
-  
+
   // اگر در حالت ویرایش هستیم و شماره تغییر نکرده، وضعیت تایید شده است
   useEffect(() => {
     if (isEditing && !isPhoneChanged) {
-      setIsCodeSent(true); 
+      setVerifiedPhone(phone);
     } else if (isEditing && isPhoneChanged) {
-      setIsCodeSent(false);
+      setVerifiedPhone(null);
     }
-  }, [isEditing, isPhoneChanged]);
-
+  }, [isEditing, isPhoneChanged, phone]);
 
   const handleSendCode = async () => {
-    const isPhoneValid = await trigger("phone");
-    if (!isPhoneValid) return;
+    if (requestInFlight.current || busy || isCodeSent) return;
+    requestInFlight.current = true;
+    try {
+      if (hasChallenge) {
+        // Reopening the dialog never sends another SMS or repeats signup.
+        setIsModalOpen(true);
+        return;
+      }
+      if (!(await trigger())) return;
+      const accountData = getValues();
+      setVerificationError(null);
+      setResendError(null);
+      setSendCodeToastError(null);
 
+      // POST /job-seekers/signup returns 202 and sends the initial OTP itself.
+      const response = await signup({ basicData: basicData as unknown as RegisterBasicInfo, accountData });
+      setChallenge({ phone: accountData.phone, timing: makeTiming(response) });
+      setVerifiedPhone(null);
+      setIsModalOpen(true);
+    } catch (error) {
+      // بدون resolveErrorMessage — متن خام خطا نمایش داده می‌شود
+      setSendCodeToastError(rawError(error) || "ارسال کد انجام نشد. لطفاً دوباره تلاش کنید.");
+    } finally {
+      requestInFlight.current = false;
+    }
+  };
+
+  const handleVerifyCode = async (code: string) => {
+    if (!challenge || challenge.phone !== phone || requestInFlight.current || busy) return;
+    if (challenge.timing.expiresAt === null || Date.now() >= challenge.timing.expiresAt) return;
+    requestInFlight.current = true;
     setVerificationError(null);
-    setModalError(null);
-    setSendCodeToastError(null);
-    setIsSendingCode(true);
-
-    signup(
-      { basicData, accountData: getValues() },
-      {
-        onSuccess: (responseData: any) => {
-          const token = responseData?.accessToken || responseData?.access_token;
-          if (token) localStorage.setItem("accessToken", token);
-
-          resendOtp(phone, {
-            onSuccess: () => {
-              setIsSendingCode(false);
-              setIsCodeSent(true);
-              setIsModalOpen(true);
-            },
-            onError: (err: any) => {
-              setIsSendingCode(false);
-              const rawMessage = err.response?.data?.message || err.message;
-              if (isNonBlockingOtpError(rawMessage)) {
-                setIsCodeSent(false);
-                setIsModalOpen(true);
-                setModalError(resolveErrorMessage(rawMessage));
-              } else {
-                setSendCodeToastError(resolveErrorMessage(rawMessage));
-              }
-            }
-          });
-        },
-        onError: (err: any) => {
-          setIsSendingCode(false);
-          const rawMessage = err.response?.data?.message || err.message;
-          if (isNonBlockingOtpError(rawMessage)) {
-            setIsCodeSent(false);
-            setIsModalOpen(true);
-            setModalError(resolveErrorMessage(rawMessage));
-          } else {
-            setSendCodeToastError(resolveErrorMessage(rawMessage));
-          }
-        }
-      }
-    );
+    setResendError(null);
+    try {
+      // 201 means signup verification succeeded; it is not the login response.
+      await verifyOtp({ phone: challenge.phone, code });
+      setVerifiedPhone(challenge.phone);
+      setIsModalOpen(false);
+    } catch (error) {
+      setVerificationError(rawError(error) || "تأیید کد انجام نشد.");
+    } finally {
+      requestInFlight.current = false;
+    }
   };
 
-  const handleVerifyCode = (code: string) => {
-    verifyOtp(
-      { phone, code },
-      {
-        onSuccess: (responseData: any) => {
-          const token = responseData?.accessToken || responseData?.access_token;
-          if (token) localStorage.setItem("accessToken", token);
-          
-          setIsCodeSent(true);
-          setIsModalOpen(false);
-        },
-        onError: (err: any) => {
-          setVerificationError(resolveErrorMessage(err.response?.data?.message || err.message));
-        }
-      }
-    );
-  };
-
-  const handleResendOtp = (onSuccessCallback: () => void) => {
-    resendOtp(phone, {
-      onSuccess: () => {
-        setVerificationError(null);
-        setModalError(null);
-        onSuccessCallback();
-      },
-      onError: (err: any) => {
-        setModalError(resolveErrorMessage(err.response?.data?.message || err.message));
-      },
-    });
+  const handleResendOtp = async (onSuccessCallback: () => void) => {
+    if (!challenge || challenge.phone !== phone || requestInFlight.current || busy) return;
+    const resendAt = challenge.timing.resendAt;
+    if (resendAt === null || Date.now() < resendAt) return;
+    requestInFlight.current = true;
+    try {
+      // Only a deliberate click after the server cooldown reaches this endpoint.
+      const response = await resendOtp(challenge.phone);
+      setChallenge({ phone: challenge.phone, timing: makeTiming(response) });
+      setVerificationError(null);
+      setResendError(null);
+      onSuccessCallback();
+    } catch (error) {
+      // خطای resend جدا نگه داشته می‌شود تا با خطای verify قاطی نشود
+      setResendError(rawError(error) || "ارسال مجدد کد انجام نشد.");
+    } finally {
+      requestInFlight.current = false;
+    }
   };
 
   const onSubmitHandler = async (data: RegisterAccountFormValues) => {
-    // اگر شماره تغییر کرده باشد، حتما باید تایید شود
-    if (isPhoneChanged && !isCodeSent) {
-      setVerificationError("لطفاً ابتدا شماره همراه جدید خود را با کد پیامکی تأیید کنید.");
-      setIsModalOpen(true);
+    if (!isCodeSent || verifiedPhone !== data.phone) {
+      setSendCodeToastError("لطفاً ابتدا شماره همراه خود را با کد پیامکی تأیید کنید.");
+      if (hasChallenge) setIsModalOpen(true);
       return;
     }
-
-    setIsSendingCode(true); 
-
-    // 👇 در حالت ویرایش نیازی به لاگین مجدد و گرفتن توکن نداریم (چون از قبل لاگین هستیم)
-    if (isEditing) {
-      onNext(data);
-      setIsSendingCode(false);
-      return;
-    }
-
+    if (requestInFlight.current || busy) return;
+    requestInFlight.current = true;
     try {
-      const authResponse = await loginJobSeeker({
-        mobile: data.phone,
-        password: data.password,
-      });
-
-      if (authResponse?.accessToken) {
-        localStorage.setItem("accessToken", authResponse.accessToken);
-      } else if ((authResponse as any)?.access_token) {
-        localStorage.setItem("accessToken", (authResponse as any).access_token);
-      }
-
-      onNext(data);
-
-    } catch (error: any) {
-      setSendCodeToastError("خطا در ورود به حساب. لطفاً دوباره تلاش کنید.");
+      // Login maps access_token and data to the existing auth store.
+      const success = await login({ mobile: data.phone, password: data.password }, "jobseeker");
+      if (success) onNext(data);
+      else setSendCodeToastError("خطا در ورود به حساب. لطفاً دوباره تلاش کنید.");
     } finally {
-      setIsSendingCode(false);
+      requestInFlight.current = false;
     }
   };
 
@@ -192,34 +186,30 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
         <PhoneInput
           label="شماره همراه"
           isRequired
-          // placeholder="شماره همراه ۱۱ رقمی"
           {...register("phone", {
             onChange: () => {
               setVerificationError(null);
-              setModalError(null);
-              setSendCodeToastError(null); 
-              setIsCodeSent(false);
+              setResendError(null);
+              setSendCodeToastError(null);
+              setVerifiedPhone(null);
             }
           })}
           value={phone}
           error={errors.phone?.message}
           onSendCode={handleSendCode}
-          isCodeSent={isCodeSent} // 👈 این مقدار برای حالت ویرایش true می‌شود
-          helperText={
-            isEditing && !isPhoneChanged 
-              ? "شماره همراه شما تایید شده است." 
-              : "ابتدا تمام موارد فرم را پر کنید سپس برای تایید شماره، روی ارسال کد کلیک کنید."
-          }
+          isCodeSent={isCodeSent}
+          helperText={hasChallenge && !isCodeSent ? "برای باز کردن پنجره کد، روی ارسال کد کلیک کنید." : "ابتدا تمام موارد فرم را پر کنید سپس برای تایید شماره، روی ارسال کد کلیک کنید."}
           autoComplete="off"
-          isSendCodeDisabled={!isValid || isCodeSent || isSigningUp || isSendingCode || (isEditing && !isPhoneChanged)}
-          isSendingCode={isSendingCode || isSigningUp}
+          readOnly={busy}
+          isSendCodeDisabled={(!isValid && !hasChallenge) || isCodeSent || busy}
+          isSendingCode={isSendingCode}
         />
 
         <PasswordInput
           label="رمز عبور"
-          isRequired={!isEditing} 
-          // placeholder={isEditing ? "برای عدم تغییر، خالی بگذارید" : "رمز عبور را با دقت وارد کنید"}
+          isRequired={!isEditing}
           {...register("password")}
+          readOnly={busy || hasChallenge}
           error={errors.password?.message}
           autoComplete="new-password"
         >
@@ -229,8 +219,8 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
         <PasswordInput
           label="تکرار رمز عبور"
           isRequired={!isEditing}
-          // placeholder={isEditing ? "برای عدم تغییر، خالی بگذارید" : "رمز عبور را دوباره وارد کنید"}
           {...register("confirmPassword")}
+          readOnly={busy || hasChallenge}
           error={errors.confirmPassword?.message}
           autoComplete="new-password"
         />
@@ -244,45 +234,38 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
         </div>
 
         <div className="flex gap-3 sm:gap-4 mt-6">
-          <Button type="button" variant="secondary" onClick={onPrev} className="flex-1 whitespace-nowrap">
+          <Button type="button" variant="secondary" onClick={onPrev} disabled={busy} className="flex-1 whitespace-nowrap">
             بازگشت
           </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            className="flex-1 whitespace-nowrap"
-            disabled={!isValid || (isPhoneChanged && !isCodeSent) || isSendingCode}
-          >
-            {isSendingCode ? "در حال ذخیره..." : "ادامه"}
+          <Button type="submit" variant="primary" className="flex-1 whitespace-nowrap" disabled={!isValid || !isCodeSent || busy}>
+            {isLoggingIn ? "در حال ورود..." : "ادامه: اطلاعات والد"}
           </Button>
         </div>
       </form>
 
       {sendCodeToastError && (
-        <Toast
-          title="خطا"
-          description={sendCodeToastError}
-          onClose={() => setSendCodeToastError(null)}
-          duration={6000}
-        />
+        <Toast title="خطا" description={sendCodeToastError} onClose={() => setSendCodeToastError(null)} duration={6000} />
       )}
 
       <PhoneVerificationModal
-        isOpen={isModalOpen}
+        isOpen={isModalOpen && hasChallenge}
         onClose={() => {
+          if (busy) return;
           setIsModalOpen(false);
-          setModalError(null);
+          setResendError(null);
         }}
         onEditPhone={() => {
+          if (busy) return;
           setIsModalOpen(false);
-          setIsCodeSent(false);
-          setModalError(null);
+          setResendError(null);
           setVerificationError(null);
         }}
-        phone={phone}
+        phone={challenge?.phone ?? phone}
+        otpTiming={challenge?.timing}
         onVerify={handleVerifyCode}
         isLoading={isVerifying}
-        error={modalError || verificationError}
+        error={verificationError}
+        resendError={resendError}
         onResend={handleResendOtp}
         isResending={isResending}
       />

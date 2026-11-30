@@ -22,6 +22,8 @@ const VARIABLES: Record<keyof DropdownColors, string> = {
   chipText: "--dd-chip-text",
 };
 
-export function getDropdownStyle(colors?: DropdownColors): CSSProperties {
+export function getDropdownStyle(
+  colors?: DropdownColors,
+): CSSProperties {
   return toCssVariables(colors, VARIABLES);
 }
