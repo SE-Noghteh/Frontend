@@ -5,11 +5,11 @@ import { AboutPrinciples } from "@/components/features/About/AboutPrinciples";
 
 export default function AboutPage() {
   return (
-    <main className="overflow-x-clip text-start">
+    <div className="overflow-x-clip text-start">
       <AboutHero />
       <AboutStory />
       <AboutPrinciples />
       <AboutCta />
-    </main>
+    </div>
   );
 }

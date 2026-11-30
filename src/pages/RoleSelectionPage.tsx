@@ -13,21 +13,25 @@ export function RoleSelectionPage({ mode }: RoleSelectionPageProps) {
       title: "کارجو",
       description: mode === "login" ? "ورود به حساب کارجو" : "ثبت‌نام به عنوان کارجو",
       gradient: "from-[#f2c9d1]/80 to-white",
-      link: "/jobseekerlogin",
+      link: mode === "signup"
+        ? "/jobseekerlogin?mode=signup"
+        : "/jobseekerlogin",
     },
     {
       id: "employer",
       title: "کارفرما",
       description: mode === "login" ? "ورود به حساب کارفرما" : "ثبت‌نام به عنوان کارفرما",
       gradient: "from-[#4b7a95]/80 to-white",
-      link: "/employerlogin",
+      link: mode === "signup"
+        ? "/employerlogin?mode=signup"
+        : "/employerlogin",
     },
     {
       id: "parent",
       title: "والد",
-      description: mode === "login" ? "ورود به حساب والد" : "ثبت‌نام به عنوان والد یا سرپرست",
+      description: "راهنمای حساب والد یا سرپرست",
       gradient: "from-[#a8c48f]/80 to-white",
-      link: mode === "login" ? "/login" : "/signup", 
+      link: "/faq?category=والد", 
     },
   ];
 
