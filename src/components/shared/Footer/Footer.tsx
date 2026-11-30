@@ -45,7 +45,7 @@ export const Footer: React.FC = () => {
             {/* Mobile columns */}
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-label text-ocean-7">
               <ul className="flex flex-col gap-2 items-start">
-                <li><Link to="/login" className="hover:text-white transition-colors">ورود / ثبت‌نام</Link></li>
+                {/* <li><Link to="/login" className="hover:text-white transition-colors">ورود / ثبت‌نام</Link></li> */}
                 <li><Link to="/how-it-works" className="hover:text-white transition-colors">نحوه کار با زدلنسر</Link></li>
                 <li><Link to="/start-guide" className="hover:text-white transition-colors">راهنمای شروع</Link></li>
                 <li><Link to="/faq" className="hover:text-white transition-colors">سؤال‌های پرتکرار</Link></li>
@@ -69,7 +69,7 @@ export const Footer: React.FC = () => {
               <span className="absolute -bottom-2 right-0 w-8 h-0.5 bg-brand-peach"></span>
             </h3>
             <ul className="flex flex-col gap-2 text-label text-ocean-7 items-center mt-1">
-              <li><Link to="/login" className="hover:text-white transition-colors">ورود / ثبت‌نام</Link></li>
+              {/* <li><Link to="/login" className="hover:text-white transition-colors">ورود / ثبت‌نام</Link></li> */}
               <li><Link to="/how-it-works" className="hover:text-white transition-colors">نحوه کار با زدلنسر</Link></li>
               <li><Link to="/start-guide" className="hover:text-white transition-colors">راهنمای شروع</Link></li>
               <li><Link to="/faq" className="hover:text-white transition-colors">سؤال‌های پرتکرار</Link></li>
