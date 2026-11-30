@@ -130,13 +130,12 @@ export function Header({
                 </button>
 
                 {isJobSeeker && (
-                  <button
-                    type="button"
-                    onClick={() => navigate("/")}
+                  <Link
+                    to="/#search"
                     className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer"
                   >
                     فرصت‌های شغلی
-                  </button>
+                  </Link>
                 )}
               </>
             ) : (
@@ -155,13 +154,12 @@ export function Header({
                   درباره ما
                 </Link>
 
-                <button
-                  type="button"
-                  onClick={() => navigate("/")}
+                <Link
+                  to="/#search"
                   className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer"
                 >
                   فرصت‌های شغلی
-                </button>
+                </Link>
               </>
             )}
 

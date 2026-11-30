@@ -3,12 +3,12 @@
  */
 
 import { ArrowRight } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { FaqAccordion } from "@/components/features/Faq/FaqAccordion";
 import {
   FaqCategoryTabs,
+  FAQ_CATEGORY_FILTERS,
   type FaqCategoryFilter,
 } from "@/components/features/Faq/FaqCategoryTabs";
 import { SupportCallout } from "@/components/features/Faq/SupportCallout";
@@ -16,7 +16,26 @@ import { SectionContainer } from "@/components/ui/SectionContainer";
 import { useFaqs } from "@/hooks/useFaqs";
 
 export default function FaqPage() {
-  const [category, setCategory] = useState<FaqCategoryFilter>("همه");
+  const [params, setParams] = useSearchParams();
+
+  const requestedCategory = params.get("category");
+
+  const category: FaqCategoryFilter =
+    FAQ_CATEGORY_FILTERS.find(
+      item => item === requestedCategory
+    ) ?? "همه";
+
+  function setCategory(value: FaqCategoryFilter) {
+    const next = new URLSearchParams(params);
+
+    if (value === "همه") {
+      next.delete("category");
+    } else {
+      next.set("category", value);
+    }
+
+    setParams(next, { replace: true });
+  }
   const { data: faqs = [] } = useFaqs(category === "همه" ? undefined : category);
 
   return (

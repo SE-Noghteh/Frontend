@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { BadgeCheck, Check, FileSignature, Gauge, Wallet } from "lucide-react";
 import { useState } from "react";
-
-import { Button } from "@/components/ui/Button";
+import { useLandingNavigation } from "@/hooks/useLandingNavigation";
+import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionContainer } from "@/components/ui/SectionContainer";
 import { EASE_OUT } from "@/constants/motion";
@@ -21,6 +21,7 @@ const BENEFITS = [
 
 /** Pitch for employers: pick a business scenario and see how it works. */
 export function EmployersSection() {
+  const { getRolePath } = useLandingNavigation();
   const [scenarioId, setScenarioId] = useState<EmployerScenarioId>("shop");
   const scenario =
     EMPLOYER_SCENARIOS.find((item) => item.id === scenarioId) ?? EMPLOYER_SCENARIOS[0];
@@ -85,10 +86,19 @@ export function EmployersSection() {
                 ))}
               </ul>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Button tone="onDark">ثبت آگهی</Button>
-                <Button tone="onDark" variant="secondary">
+                <ButtonLink
+  to={getRolePath("employer")}
+  tone="onDark"
+>
+  ثبت آگهی
+</ButtonLink>
+                <ButtonLink
+                  to="/faq?category=پرداخت"
+                  tone="onDark"
+                  variant="secondary"
+                >
                   تعرفه ثبت آگهی
-                </Button>
+                </ButtonLink>
               </div>
             </motion.div>
           </AnimatePresence>

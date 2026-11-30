@@ -42,6 +42,7 @@ export const router = createBrowserRouter([
       { path: "/search", element: <OpportunitySearchPage /> },
       { path: "/faq", element: <FaqPage /> },
       { path: "/support", element: <SupportPage /> },
+      { path: "/about", element: <AboutPage /> },
     ],
   },
 
@@ -134,10 +135,6 @@ export const router = createBrowserRouter([
     ],
   },
 
-  {
-    path: "/about",
-    element: <AboutPage />,
-  },
   {
     path: "/components-test",
     element: <ComponentsTestPage />,
