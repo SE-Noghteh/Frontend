@@ -1,70 +1,63 @@
-import { useRef, useState } from "react";
-
+import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-
 import { useToastStore } from "@/store/ui/useToastStore";
-
+import { useEmployerStore, PUBLISH_FEE, MIN_WALLET_TOP_UP } from "@/store/employer/useEmployerStore";
+import { amountInput, formatAmount, isAmount } from "@/utils/mockFinance";
 import { formatToman } from "@/utils/formatToman";
-
-import {
-  topUpEmployerWallet,
-  postingApiErrorMessage,
-} from "@/services/Employer/postingApi";
+import { topUpEmployerWallet, postingApiErrorMessage } from "@/services/Employer/postingApi";
 
 interface WalletTopUpDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
   minimumNeeded?: number;
-}
-export const financeInput = "...";
-
-export function WalletTopUpDialog(
-  props: WalletTopUpDialogProps,
-) {
-  return props.isOpen ? (
-    <TopUpContent {...props} />
-  ) : null;
+  demo?: boolean;
 }
 
-function TopUpContent({
-  onClose,
-  onSuccess,
-  minimumNeeded = 0,
-}: WalletTopUpDialogProps) {
+// Also used by the existing bank-card and withdrawal dialogs.
+export const financeInput = "w-full rounded-lg border border-border-soft bg-white px-3 py-2.5 text-label text-text-primary outline-none focus:border-blue focus-visible:ring-1 focus-visible:ring-blue disabled:opacity-60";
+const PRESETS = [500000, 1000000, 2000000, 5000000];
+
+export function WalletTopUpDialog(props: WalletTopUpDialogProps) {
+  return props.isOpen ? <TopUpContent {...props} /> : null;
+}
+
+function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: WalletTopUpDialogProps) {
   const toast = useToastStore(s => s.showToast);
-
-  const [confirm, setConfirm] = useState(false);
+  const [raw, setRaw] = useState("1000000");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
   const lock = useRef(false);
+  const valid = isAmount(raw);
 
-  async function submitTopUp() {
-    if (lock.current || loading) return;
-
+  async function submitTopUp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (lock.current) return;
+    if (!valid) { setError("مبلغ شارژ را به‌درستی وارد کنید."); return; }
     lock.current = true;
     setLoading(true);
     setError("");
-
     try {
-      const result = await topUpEmployerWallet();
-
-      if (!result.can_pay) {
-        throw new Error(
-          "موجودی کیف پول پس از درخواست شارژ همچنان کافی نیست.",
-        );
+      let balance: number;
+      if (demo) {
+        // A demo republication must never credit the real account.
+        const state = useEmployerStore.getState();
+        const needed = Math.max(0, PUBLISH_FEE - state.walletBalance);
+        if (needed > 0 && !state.topUpWallet(Math.max(MIN_WALLET_TOP_UP, needed))) {
+          throw new Error("افزایش موجودی انجام نشد.");
+        }
+        balance = useEmployerStore.getState().walletBalance;
+      } else {
+        // The current Swagger endpoint takes no amount/body and credits only the shortfall.
+        const result = await topUpEmployerWallet();
+        if (!Number.isSafeInteger(result.wallet_balance_toman) || result.wallet_balance_toman < 0) {
+          throw new Error("موجودی کیف پول دریافت نشد.");
+        }
+        balance = result.wallet_balance_toman;
       }
-
-      toast({
-        tone: "success",
-        title: "موجودی کیف پول به‌روزرسانی شد",
-        description: `موجودی فعلی: ${formatToman(
-          result.wallet_balance_toman,
-        )}`,
-      });
-
+      // Report the returned balance, never the amount typed in the form.
+      toast({ tone: "success", title: "موجودی کیف پول به‌روز شد", description: `موجودی فعلی: ${formatToman(balance)}` });
       onSuccess?.();
       onClose();
     } catch (reason) {
@@ -76,121 +69,36 @@ function TopUpContent({
   }
 
   return (
-    <Dialog
-      isOpen
-      title={
-        confirm
-          ? "تأیید افزایش موجودی"
-          : "تکمیل موجودی کیف پول"
-      }
-      onClose={() => {
-        if (!lock.current) onClose();
-      }}
-      isDismissible={!loading}
-    >
-      <div
-        dir="rtl"
-        className="flex min-w-0 flex-col gap-4"
-      >
-        {!confirm ? (
-          <>
-            <div className="rounded-xl border border-border-soft bg-background-page p-4">
-              <h3 className="font-bold text-label">
-                افزایش موجودی برای انتشار آگهی
-              </h3>
-
-              {minimumNeeded > 0 ? (
-                <p className="mt-3 text-label text-text-secondary">
-                  کسری موجودی موردنیاز:
-                  {" "}
-                  <strong className="text-text-primary">
-                    {formatToman(minimumNeeded)}
-                  </strong>
-                </p>
-              ) : (
-                <p className="mt-3 text-caption leading-7 text-text-secondary">
-                  سرور موجودی کیف پول را بررسی می‌کند و فقط در
-                  صورت وجود کسری، آن را تا هزینه انتشار تکمیل
-                  خواهد کرد.
-                </p>
-              )}
-            </div>
-
-            <p className="text-caption leading-7 text-text-secondary">
-              این قابلیت موقت بک‌اند است و مبلغ دلخواه یا
-              پرداخت بانکی دریافت نمی‌کند. اگر موجودی کافی
-              باشد، تغییری در آن ایجاد نمی‌شود.
-            </p>
-
-            <div className="flex gap-2">
-              <Button
-                variant="secondary"
-                onClick={onClose}
-              >
-                انصراف
-              </Button>
-
-              <Button
-                className="flex-1"
-                onClick={() => {
-                  setError("");
-                  setConfirm(true);
-                }}
-              >
-                ادامه
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="rounded-2xl bg-green-7 p-5">
-              <p className="font-bold text-label">
-                تکمیل موجودی کیف پول
-              </p>
-
-              {minimumNeeded > 0 && (
-                <p className="mt-3 text-card-title font-bold">
-                  {formatToman(minimumNeeded)}
-                </p>
-              )}
-            </div>
-
-            <p className="text-caption leading-7 text-text-secondary">
-              با تأیید، درخواست افزایش موقت موجودی به بک‌اند
-              ارسال می‌شود. هیچ پرداختی از کارت بانکی یا
-              درگاه پرداخت انجام نمی‌شود.
-            </p>
-
-            <div className="flex gap-2">
-              <Button
-                variant="secondary"
-                disabled={loading}
-                onClick={() => setConfirm(false)}
-              >
-                بازگشت
-              </Button>
-
-              <Button
-                className="flex-1"
-                loading={loading}
-                disabled={loading}
-                onClick={() => void submitTopUp()}
-              >
-                تأیید
-              </Button>
-            </div>
-          </>
-        )}
-
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg bg-error-soft p-3 text-caption text-error"
-          >
-            {error}
-          </p>
-        )}
-      </div>
+    <Dialog isOpen title="شارژ کیف پول" onClose={() => { if (!lock.current) onClose(); }}
+      isDismissible={!loading} className="md:max-w-[480px]! md:p-[26px]! [&>div:first-child>button]:bg-transparent!">
+      <form dir="rtl" className="flex min-w-0 flex-col gap-4" onSubmit={submitTopUp}>
+        <label className="flex flex-col gap-2 text-label font-medium">
+          مبلغ شارژ (تومان)
+          <input autoFocus inputMode="numeric" autoComplete="off" disabled={loading}
+            className={`${financeInput} h-11 text-right`}
+            value={valid ? formatAmount(Number(raw)) : raw}
+            onChange={event => { setRaw(amountInput(event.target.value).replace(/\D/g, "").slice(0, 15)); setError(""); }}
+            aria-invalid={Boolean(error) || (raw !== "" && !valid)} />
+        </label>
+        <div className="flex flex-wrap gap-2" aria-label="مبالغ پیشنهادی شارژ">
+          {PRESETS.map(amount => <button key={amount} type="button" disabled={loading}
+            aria-pressed={valid && Number(raw) === amount}
+            onClick={() => { setRaw(String(amount)); setError(""); }}
+            className={`rounded-lg border px-3 py-1.5 text-caption transition-colors focus-visible:outline-2 focus-visible:outline-blue disabled:opacity-50 ${valid && Number(raw) === amount ? "border-green-3 bg-green-7 text-text-primary" : "border-border-soft bg-white text-text-secondary hover:bg-green-7"}`}>
+            {formatAmount(amount)}
+          </button>)}
+        </div>
+        <p className="text-caption leading-6 text-text-secondary">
+          {minimumNeeded !== undefined && minimumNeeded > 0
+            ? `کسری موجودی: ${formatToman(minimumNeeded)}`
+            : "مبلغ نهایی شارژ بر اساس کسری موجودی تعیین می‌شود."}
+        </p>
+        {error && <p role="alert" className="rounded-lg bg-error-soft p-3 text-caption text-error">{error}</p>}
+        <div className="flex gap-2.5">
+          <Button variant="secondary" disabled={loading} onClick={onClose}>انصراف</Button>
+          <Button type="submit" className="flex-1" loading={loading} disabled={loading || !valid}>ادامه و شارژ کیف پول</Button>
+        </div>
+      </form>
     </Dialog>
   );
 }

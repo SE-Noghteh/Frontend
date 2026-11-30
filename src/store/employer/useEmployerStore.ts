@@ -7,9 +7,8 @@ import { mockEmployerAds } from "@/data/mockEmployerAds";
 import { mockEmployerApplicants } from "@/data/mockEmployerApplicants";
 import type { AdApplicant, ApplicantStatus } from "@/components/features/EmployerAdDetail/AdApplicants";
 import type { EmployerAd, EmployerAdStatus } from "@/types/Employer/employer";
-import { canEditAd, canReceiveApplicants, canRepublishAd } from "@/utils/employerAdStatus";
+import { canEditAd, canReceiveApplicants, canRepublishAd, normalizeAdDeadline } from "@/utils/employerAdStatus";
 import { validateAdDates } from "@/utils/dateValidation";
-import { normalizeAdDeadline } from "@/utils/employerAdStatus";
 
 export interface AdUpdateNotification {
   id: string;
@@ -50,20 +49,30 @@ interface EmployerState {
   removeAd: (id: string) => void;
 }
 
-// Preserve the existing mock data, but use the detailed list as the source of applicant identities.
-const initialApplicants = Object.fromEntries(Object.entries(mockEmployerApplicants).map(([id, list]) => [id, list.map(a => ({ ...a }))]));
-const initialAds = mockEmployerAds.map(original => {
-  const dates = original.status === "published" ? getActiveMockAdDates(original.id) : undefined;
-  const ad = dates ? { ...original, ...dates } : original;
-  const list = initialApplicants[ad.id];
-  return list ? { ...ad, applicants: list.map(({id, name}) => ({id, name})), applicantsCount: list.length, newApplicantsCount: list.filter(a => a.status === "new").length } : ad;
+const demoId = (id: string) => id.startsWith("mock-") ? id : `mock-${id}`;
+const originalId = (id: string) => id.replace(/^mock-/, "");
+const initialApplicants: Record<string, AdApplicant[]> = Object.fromEntries(
+  Object.entries(mockEmployerApplicants).map(([id, list]) => [demoId(id), list.map((a, index): AdApplicant => ({
+    ...a,
+    status: originalId(id) === "3" && index === 0 ? "accepted"
+      : (originalId(id) === "1" && index === 4) || (originalId(id) === "5" && index === 0) ? "rejected" : a.status,
+  }))]),
+);
+initialApplicants["mock-6"] ??= [];
+const emptyDemo: EmployerAd = { ...mockEmployerAds[0], id: "6", title: "طراحی بنر فروشگاه", description: "طراحی یک بنر تبلیغاتی برای فروشگاه.", deliverables: "طراحی یک بنر", applicants: [], applicantsCount: 0, newApplicantsCount: 0 };
+const fixtures = mockEmployerAds.some(ad => originalId(ad.id) === "6") ? mockEmployerAds : [...mockEmployerAds, emptyDemo];
+const initialAds: EmployerAd[] = fixtures.map(original => {
+  const dates = original.status === "published" ? getActiveMockAdDates(originalId(original.id)) : undefined;
+  const ad: EmployerAd = { ...original, ...dates, id: demoId(original.id), source: "mock" };
+  const list = initialApplicants[ad.id] ?? [];
+  return { ...ad, applicants: list.map(({id, name}) => ({id, name})), applicantsCount: list.length, newApplicantsCount: list.filter(a => a.status === "new").length };
 });
 
 export const useEmployerStore = create<EmployerState>((set, get) => ({
   ads: initialAds,
   applicantsByAd: initialApplicants,
   walletBalance: MOCK_INITIAL_WALLET_BALANCE,
-  walletTransactions: mockWalletTransactions,
+  walletTransactions: mockWalletTransactions.map(t => t.adId ? { ...t, adId: demoId(t.adId) } : t),
   bankCards: mockBankCards,
   bankAccounts: mockBankAccounts,
   addBankCard: (card) => {
@@ -93,65 +102,39 @@ export const useEmployerStore = create<EmployerState>((set, get) => ({
     set(current => ({ walletBalance: balanceAfter, walletTransactions: [transaction, ...current.walletTransactions] }));
     return true;
   },
-
   topUpWallet: (amount) => {
     const state = get();
     if (!Number.isSafeInteger(amount) || amount < MIN_WALLET_TOP_UP || amount > MAX_WALLET_TOP_UP || !Number.isSafeInteger(state.walletBalance + amount)) return false;
     const balanceAfter = state.walletBalance + amount;
-    const transaction: WalletTransaction = {
-      id: crypto.randomUUID(), kind: "top-up", amount, balanceAfter,
-      description: "شارژ کیف پول", createdAt: new Date().toISOString(),
-    };
+    const transaction: WalletTransaction = { id: crypto.randomUUID(), kind: "top-up", amount, balanceAfter, description: "شارژ کیف پول", createdAt: new Date().toISOString() };
     set(current => ({ walletBalance: balanceAfter, walletTransactions: [transaction, ...current.walletTransactions] }));
     return true;
   },
   notifications: [],
-
   addAd: (ad) => set(state => ({ ads: [ad, ...state.ads] })),
-
   publishAdWithFee: (ad, sourceId) => {
     const state = get();
     const source = sourceId ? state.ads.find(item => item.id === sourceId) : undefined;
-    if (sourceId && (!source || !canRepublishAd(source))) return false;
+    if (!ad.id.startsWith("mock-") || ad.source === "backend" || (sourceId && (!sourceId.startsWith("mock-") || !source || !canRepublishAd(source)))) return false;
     if (state.walletBalance < PUBLISH_FEE || state.ads.some(item => item.id === ad.id) || ad.status !== "published") return false;
     const dateErrors = validateAdDates(normalizeAdDeadline(ad.deadline), normalizeAdDeadline(ad.deliveryDate), ad.kind === "internship");
     if (dateErrors.deadline || dateErrors.deliveryDate) return false;
-    const transaction: WalletTransaction = {
-      id: crypto.randomUUID(), kind: sourceId ? "republication" : "publication",
-      amount: -PUBLISH_FEE, balanceAfter: state.walletBalance - PUBLISH_FEE,
-      description: `${sourceId ? "انتشار دوباره" : "انتشار"} آگهی «${ad.title}»`,
-      createdAt: new Date().toISOString(), adId: ad.id,
-    };
-    set(current => ({
-      walletBalance: transaction.balanceAfter,
-      walletTransactions: [transaction, ...current.walletTransactions],
-      ads: [{ ...ad, applicants: [], applicantsCount: 0, newApplicantsCount: 0 }, ...current.ads],
-      applicantsByAd: { ...current.applicantsByAd, [ad.id]: [] },
-    }));
+    const transaction: WalletTransaction = { id: crypto.randomUUID(), kind: sourceId ? "republication" : "publication", amount: -PUBLISH_FEE, balanceAfter: state.walletBalance - PUBLISH_FEE, description: `${sourceId ? "انتشار دوباره" : "انتشار"} آگهی «${ad.title}»`, createdAt: new Date().toISOString(), adId: ad.id };
+    set(current => ({ walletBalance: transaction.balanceAfter, walletTransactions: [transaction, ...current.walletTransactions], ads: [{ ...ad, source: "mock", applicants: [], applicantsCount: 0, newApplicantsCount: 0 }, ...current.ads], applicantsByAd: { ...current.applicantsByAd, [ad.id]: [] } }));
     return true;
   },
-
   updateAd: (id, changes) => set(state => ({ ads: state.ads.map(ad => ad.id === id && canEditAd(ad) ? { ...ad, ...changes, id: ad.id, status: ad.status, createdAt: ad.createdAt, applicants: ad.applicants, applicantsCount: ad.applicantsCount, newApplicantsCount: ad.newApplicantsCount } : ad) })),
-
   notifyApplicants: (adId, applicantIds, changedFields) => set(state => {
     const ad = state.ads.find(item => item.id === adId);
     if (!ad || !changedFields.length) return state;
-    const notifications = [...new Set(applicantIds)].map(applicantId => ({
-      id: crypto.randomUUID(), adId, applicantId,
-      title: "تغییر اطلاعات آگهی",
-      message: `اطلاعات آگهی «${ad.title}» تغییر کرده است. موارد تغییرکرده: ${changedFields.join("، ")}. لطفاً شرایط جدید آگهی را بررسی کنید.`,
-      changedFields: [...changedFields], createdAt: new Date().toISOString(), read: false,
-    }));
+    const notifications = [...new Set(applicantIds)].map(applicantId => ({ id: crypto.randomUUID(), adId, applicantId, title: "تغییر اطلاعات آگهی", message: `اطلاعات آگهی «${ad.title}» تغییر کرده است. موارد تغییرکرده: ${changedFields.join("، ")}. لطفاً شرایط جدید آگهی را بررسی کنید.`, changedFields: [...changedFields], createdAt: new Date().toISOString(), read: false }));
     return { notifications: [...notifications, ...state.notifications] };
   }),
-
   setAdStatus: (id, status) => set(state => ({ ads: state.ads.map(ad => {
     if (ad.id !== id) return ad;
-    // Only the active ad can be closed. Reopening requires a new paid publication.
     if (status === "closed" && canReceiveApplicants(ad)) return { ...ad, status };
     return ad;
   }) })),
-
   setApplicantStatus: (adId, applicantId, status) => {
     const state = get();
     const ad = state.ads.find(item => item.id === adId);
@@ -160,29 +143,17 @@ export const useEmployerStore = create<EmployerState>((set, get) => ({
     if (!ad || !canReceiveApplicants(ad) || !applicant || applicant.status === "accepted") return false;
     if (status === "accepted" && (applicant.status === "rejected" || list.some(item => item.status === "accepted"))) return false;
     const next = list.map(item => item.id === applicantId ? { ...item, status } : item);
-    set(current => ({
-      applicantsByAd: { ...current.applicantsByAd, [adId]: next },
-      ads: current.ads.map(item => item.id === adId ? {
-        ...item,
-        status: status === "accepted" ? "collaboration" : item.status,
-        newApplicantsCount: next.filter(a => a.status === "new").length,
-      } : item),
-    }));
+    set(current => ({ applicantsByAd: { ...current.applicantsByAd, [adId]: next }, ads: current.ads.map(item => item.id === adId ? { ...item, status: status === "accepted" ? "collaboration" : item.status, newApplicantsCount: next.filter(a => a.status === "new").length } : item) }));
     return true;
   },
-
   registerApplicant: (adId, applicant) => {
     const state = get();
     const ad = state.ads.find(item => item.id === adId);
     const list = state.applicantsByAd[adId] ?? [];
     if (!ad || !canReceiveApplicants(ad) || list.some(item => item.id === applicant.id)) return false;
     const next: AdApplicant[] = [...list, { ...applicant, status: "new" }];
-    set(current => ({
-      applicantsByAd: { ...current.applicantsByAd, [adId]: next },
-      ads: current.ads.map(item => item.id === adId ? { ...item, applicants: next.map(({id, name}) => ({id, name})), applicantsCount: next.length, newApplicantsCount: next.filter(a => a.status === "new").length } : item),
-    }));
+    set(current => ({ applicantsByAd: { ...current.applicantsByAd, [adId]: next }, ads: current.ads.map(item => item.id === adId ? { ...item, applicants: next.map(({id, name}) => ({id, name})), applicantsCount: next.length, newApplicantsCount: next.filter(a => a.status === "new").length } : item) }));
     return true;
   },
-
   removeAd: (id) => set(state => ({ ads: state.ads.filter(ad => ad.id !== id) })),
 }));

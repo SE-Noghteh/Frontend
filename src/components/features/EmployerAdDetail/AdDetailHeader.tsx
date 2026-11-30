@@ -5,21 +5,14 @@ import { EmployerAdStatus } from "@/components/features/EmployerAds/EmployerAdSt
 import type { EmployerAdStatus as AdStatus } from "@/types/Employer/employer";
 export type AdDetailTab = "overview" | "applicants" | "versions";
 interface AdDetailHeaderProps {
-  title: string;
-  kind: "work" | "internship";
-  status: AdStatus;
-  activeTab: AdDetailTab;
-  onTabChange: (tab: AdDetailTab) => void;
-  onBack: () => void;
-  onEdit: () => void;
-  onClose: () => void;
-  republishTo: string;
-  collaborationTo: string;
+  title: string; kind: "work" | "internship"; status: AdStatus; activeTab: AdDetailTab;
+  onTabChange: (tab: AdDetailTab) => void; onBack: () => void; onEdit: () => void; onDelete: () => void;
+  republishTo: string; collaborationTo: string; canViewCollaboration?: boolean;
 }
 const TABS: { id: AdDetailTab; label: string }[] = [
   { id: "overview", label: "نمای کلی" }, { id: "applicants", label: "متقاضیان" }, { id: "versions", label: "نسخه‌ها" },
 ];
-export function AdDetailHeader({ title, kind, status, activeTab, onTabChange, onBack, onEdit, onClose, republishTo, collaborationTo }: AdDetailHeaderProps) {
+export function AdDetailHeader({ title, kind, status, activeTab, onTabChange, onBack, onEdit, onDelete, republishTo, collaborationTo, canViewCollaboration = true }: AdDetailHeaderProps) {
   const isInternship = kind === "internship";
   return (
     <header dir="rtl" className="flex min-w-0 flex-col gap-6">
@@ -38,13 +31,13 @@ export function AdDetailHeader({ title, kind, status, activeTab, onTabChange, on
           </div>
           <h1 className="break-words text-xl font-bold text-text-primary sm:text-2xl">{title}</h1>
         </div>
-        <div className={cn("grid gap-3 lg:flex", status === "published" ? "grid-cols-2" : "grid-cols-1")}>
+        <div className={cn("grid gap-3 lg:flex", status !== "unknown" ? "grid-cols-2" : "grid-cols-1")}>
           {status === "published" && <>
             <Button variant="secondary" className="min-w-0 lg:min-w-36" onClick={onEdit}>ویرایش آگهی</Button>
-            <Button color="error" variant="secondary" className="min-w-0 lg:min-w-36" onClick={onClose}>بستن آگهی</Button>
           </>}
-          {status === "collaboration" && <ButtonLink to={collaborationTo}>مشاهده همکاری</ButtonLink>}
+          {status === "collaboration" && canViewCollaboration && <ButtonLink to={collaborationTo}>مشاهده همکاری</ButtonLink>}
           {(status === "expired" || status === "closed") && <ButtonLink to={republishTo}>انتشار دوباره</ButtonLink>}
+          <Button color="error" variant="secondary" className="min-w-0 lg:min-w-36" onClick={onDelete}>حذف آگهی</Button>
         </div>
       </div>
       <nav aria-label="بخش‌های آگهی" className="flex flex-wrap items-center gap-1.5">
