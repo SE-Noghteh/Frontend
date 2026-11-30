@@ -1,24 +1,41 @@
 export type AdminApprovalStatus = "pending" | "approved" | "needs_correction" | "rejected" | "cancelled";
 
-export interface JobSeekerMeResponse {
-  data: {
-    id: number;
-    first_name: string;
-    last_name: string;
-    phone: string;
-    admin_approval_status: AdminApprovalStatus;
-    admin_approved: boolean;
-    admin_approved_parent: boolean;
-    admin_review_message: string;
-    admin_reviewed_at: string | null;
-    created_at: string;
-    parent_approval_required: boolean;
-    parent_connected: boolean;
-    parent_id: number;
-    parent_relationship: string;
-    signup_status: string;
-    correction_attempts_left?: number; 
-  };
+export interface FieldIssue {
+  field: string;
+  message: string;
+}
+
+export interface SignupStatusData {
+  id: number;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  national_code?: string;
+  gender?: string;
+  province?: string;
+  city?: string;
+  address?: string;
+  postal_code?: string;
+  birth_date?: string;
+  interests?: string[];
+  parent_first_name?: string;
+  parent_last_name?: string;
+  parent_phone?: string;
+}
+
+export interface SignupReviewResponse {
+  data: SignupStatusData;
+  document_urls: Record<string, string>;
+  field_issues: FieldIssue[];
+  status: AdminApprovalStatus;
+  review_message: string | null;
+  correction_attempts: number;
+  corrections_remaining: number;
+  max_corrections: number;
+  tracking_code: string;
+  created_at: string;
+  submitted_at: string;
+  reviewed_at: string | null;
 }
 
 export interface ParentApprovalRequestResponse {

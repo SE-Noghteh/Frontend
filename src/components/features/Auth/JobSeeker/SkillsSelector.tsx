@@ -51,7 +51,7 @@ export function SkillsSelector({ value = [], onChange, error, options = [] }: Sk
             setIsOpen(true);
           }}
           onFocus={() => setIsOpen(true)}
-          placeholder="جست‌وجوی مهارت یا حوزه"
+          // placeholder="جست‌وجوی مهارت یا حوزه"
           className={`w-full rounded-md border px-3 py-2 pl-10 text-body text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-1 focus:ring-focus-ring transition-colors bg-surface-card ${
             error ? "border-status-error" : "border-border-decorative"
           }`}

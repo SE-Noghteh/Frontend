@@ -1,9 +1,9 @@
-import { apiClient } from "@/lib/apiClient"; 
-import type { JobSeekerMeResponse, ParentApprovalRequestResponse } from "@/types/Auth/jobSeeker_registrationReview";
+import { apiClient } from "@/lib/apiClient";
+import type { ParentApprovalRequestResponse, SignupReviewResponse } from "@/types/Auth/jobSeeker_registrationReview";
 
 export const registrationReviewService = {
-  getJobSeekerMe: async (): Promise<JobSeekerMeResponse> => {
-    const response = await apiClient.get("/job-seekers/me");
+  getSignupReview: async (): Promise<SignupReviewResponse> => {
+    const response = await apiClient.get("/job-seekers/signup");
     return response.data;
   },
 
@@ -12,13 +12,10 @@ export const registrationReviewService = {
     return response.data;
   },
 
-  getVideoLink: async (): Promise<{ expires_in: number; url: string }> => {
-    const response = await apiClient.get("/job-seekers/documents/video");
+  updateSignupReview: async (formData: FormData): Promise<SignupReviewResponse> => {
+    const response = await apiClient.put("/job-seekers/signup", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return response.data;
   },
-
-  getSkills: async (): Promise<{ skills: string[] }> => {
-    const response = await apiClient.get("/job-seekers/me/skills");
-    return response.data;
-  }
 };

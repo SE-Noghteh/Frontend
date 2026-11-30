@@ -5,13 +5,12 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { registerAccountSchema, type RegisterAccountFormValues } from "@/schemas/registerJobSeekerSchema";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PhoneVerificationModal } from "../PhoneVerificationModal";
 import { PasswordCriteria } from "@/components/features/Auth/JobSeeker/PasswordCriteria";
 import { useJobSeekerSignup, useJobSeekerVerifyOtp, useJobSeekerResendOtp } from "@/hooks/JobSeeker/useJobSeekerSignup";
 import { resolveErrorMessage, isNonBlockingOtpError } from "@/utils/resolveErrorMessage";
 import { Toast } from "@/components/ui/Toast"; 
-
 import { login as loginJobSeeker } from "@/services/Auth/JobSeeker/jobSeekerAuthService"; 
 
 interface AccountStepProps {
@@ -19,9 +18,11 @@ interface AccountStepProps {
   onPrev: () => void;
   defaultValues?: Partial<RegisterAccountFormValues>;
   basicData: any;
+  isEditing?: boolean; // 👈 پراپ جدید
+  originalPhone?: string; // 👈 پراپ جدید
 }
 
-export function AccountStep({ onNext, onPrev, defaultValues, basicData }: AccountStepProps) {
+export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditing, originalPhone }: AccountStepProps) {
   const { register, handleSubmit, trigger, getValues, watch, formState: { errors, touchedFields, isValid } } = useForm<RegisterAccountFormValues>({
     resolver: yupResolver(registerAccountSchema),
     mode: "onTouched",
@@ -47,6 +48,19 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData }: Accoun
 
   const password = watch("password", "");
   const phone = watch("phone", "");
+
+  // 👇 چک کردن تغییر شماره
+  const isPhoneChanged = isEditing ? phone !== originalPhone : true;
+  
+  // اگر در حالت ویرایش هستیم و شماره تغییر نکرده، وضعیت تایید شده است
+  useEffect(() => {
+    if (isEditing && !isPhoneChanged) {
+      setIsCodeSent(true); 
+    } else if (isEditing && isPhoneChanged) {
+      setIsCodeSent(false);
+    }
+  }, [isEditing, isPhoneChanged]);
+
 
   const handleSendCode = async () => {
     const isPhoneValid = await trigger("phone");
@@ -130,13 +144,21 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData }: Accoun
   };
 
   const onSubmitHandler = async (data: RegisterAccountFormValues) => {
-    if (!isCodeSent) {
-      setVerificationError("لطفاً ابتدا شماره همراه خود را با کد پیامکی تأیید کنید.");
+    // اگر شماره تغییر کرده باشد، حتما باید تایید شود
+    if (isPhoneChanged && !isCodeSent) {
+      setVerificationError("لطفاً ابتدا شماره همراه جدید خود را با کد پیامکی تأیید کنید.");
       setIsModalOpen(true);
       return;
     }
 
     setIsSendingCode(true); 
+
+    // 👇 در حالت ویرایش نیازی به لاگین مجدد و گرفتن توکن نداریم (چون از قبل لاگین هستیم)
+    if (isEditing) {
+      onNext(data);
+      setIsSendingCode(false);
+      return;
+    }
 
     try {
       const authResponse = await loginJobSeeker({
@@ -170,7 +192,7 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData }: Accoun
         <PhoneInput
           label="شماره همراه"
           isRequired
-          placeholder="شماره همراه ۱۱ رقمی"
+          // placeholder="شماره همراه ۱۱ رقمی"
           {...register("phone", {
             onChange: () => {
               setVerificationError(null);
@@ -182,28 +204,32 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData }: Accoun
           value={phone}
           error={errors.phone?.message}
           onSendCode={handleSendCode}
-          isCodeSent={isCodeSent}
-          helperText="ابتدا تمام موارد فرم را پر کنید سپس برای تایید شماره، روی ارسال کد کلیک کنید."
+          isCodeSent={isCodeSent} // 👈 این مقدار برای حالت ویرایش true می‌شود
+          helperText={
+            isEditing && !isPhoneChanged 
+              ? "شماره همراه شما تایید شده است." 
+              : "ابتدا تمام موارد فرم را پر کنید سپس برای تایید شماره، روی ارسال کد کلیک کنید."
+          }
           autoComplete="off"
-          isSendCodeDisabled={!isValid || isCodeSent || isSigningUp || isSendingCode}
+          isSendCodeDisabled={!isValid || isCodeSent || isSigningUp || isSendingCode || (isEditing && !isPhoneChanged)}
           isSendingCode={isSendingCode || isSigningUp}
         />
 
         <PasswordInput
           label="رمز عبور"
-          isRequired
-          placeholder="رمز عبور را با دقت وارد کنید"
+          isRequired={!isEditing} 
+          // placeholder={isEditing ? "برای عدم تغییر، خالی بگذارید" : "رمز عبور را با دقت وارد کنید"}
           {...register("password")}
           error={errors.password?.message}
           autoComplete="new-password"
         >
-          <PasswordCriteria password={password} isTouched={touchedFields.password} />
+          {password && <PasswordCriteria password={password} isTouched={touchedFields.password} />}
         </PasswordInput>
 
         <PasswordInput
           label="تکرار رمز عبور"
-          isRequired
-          placeholder="رمز عبور را دوباره وارد کنید"
+          isRequired={!isEditing}
+          // placeholder={isEditing ? "برای عدم تغییر، خالی بگذارید" : "رمز عبور را دوباره وارد کنید"}
           {...register("confirmPassword")}
           error={errors.confirmPassword?.message}
           autoComplete="new-password"
@@ -215,29 +241,19 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData }: Accoun
             hasError={!!errors.termsAccepted}
             {...register("termsAccepted")}
           />
-
-          <div className="flex items-center gap-4 pr-7">
-            <a href="#" className="text-label text-interface-secondary hover:underline">قوانین زدلنسر</a>
-            <a href="#" className="text-label text-interface-secondary hover:underline">حریم خصوصی</a>
-          </div>
         </div>
 
         <div className="flex gap-3 sm:gap-4 mt-6">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onPrev}
-            className="flex-1 whitespace-nowrap"
-          >
+          <Button type="button" variant="secondary" onClick={onPrev} className="flex-1 whitespace-nowrap">
             بازگشت
           </Button>
           <Button
             type="submit"
             variant="primary"
             className="flex-1 whitespace-nowrap"
-            disabled={!isValid || !isCodeSent || isSendingCode}
+            disabled={!isValid || (isPhoneChanged && !isCodeSent) || isSendingCode}
           >
-            {isSendingCode ? "در حال ورود..." : "ادامه: اطلاعات والد"}
+            {isSendingCode ? "در حال ذخیره..." : "ادامه"}
           </Button>
         </div>
       </form>

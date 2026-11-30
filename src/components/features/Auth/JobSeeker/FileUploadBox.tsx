@@ -7,7 +7,7 @@ interface FileUploadBoxProps {
   buttonText: string;
   accept: string;
   helperText?: string;
-  value?: File | null;
+  value?: File | string | null; 
   onChange?: (file: File | null) => void;
   error?: string; 
 }
@@ -27,13 +27,21 @@ export function FileUploadBox({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false); 
   
+  // 👇 همگام‌سازی استیت داخلی با مقدار پراپ (اگر پراپ تغییر کند)
   useEffect(() => {
-    if (value && !previewUrl) {
+    if (typeof value === "string") {
+      setPreviewUrl(value);
+      return;
+    }
+
+    if (value instanceof File) {
       const url = URL.createObjectURL(value);
       setPreviewUrl(url);
       return () => URL.revokeObjectURL(url);
     }
-  }, [value, previewUrl]);
+    
+    setPreviewUrl(null);
+  }, [value]);
 
   const processFile = (file: File) => {
     if (file.size > 5 * 1024 * 1024) {
@@ -45,14 +53,10 @@ export function FileUploadBox({
       alert("لطفاً فقط فایل تصویری انتخاب کنید.");
       return;
     }
-    if (accept.includes("video") && !file.type.startsWith("video/")) {
-      alert("لطفاً فقط فایل ویدیویی انتخاب کنید.");
-      return;
-    }
 
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
-    onChange?.(file);
+    onChange?.(file); // ارسال به فرم
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -80,6 +84,8 @@ export function FileUploadBox({
   };
 
   const isVideo = accept.includes("video");
+  const isFileValue = value instanceof File;
+  const isUrlValue = typeof value === "string";
 
   return (
     <div className="flex flex-col gap-2 w-full">
@@ -87,14 +93,14 @@ export function FileUploadBox({
         className={`relative flex flex-col items-center justify-center p-6 rounded-lg border-2 transition-all ${
           error 
             ? "border-status-error" 
-            : value
+            : (isFileValue || isUrlValue || previewUrl)
               ? "border-border-decorative bg-surface-card"
               : isDragging
                 ? "border-action-primary bg-brand-peach-soft border-solid scale-[1.01]"
                 : "border-dashed border-border-decorative bg-surface-card hover:bg-surface-hover cursor-pointer"
         }`}
         onClick={() => {
-          if (!value) fileInputRef.current?.click();
+          if (!isFileValue && !isUrlValue) fileInputRef.current?.click();
         }}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -108,24 +114,28 @@ export function FileUploadBox({
           onChange={handleFileChange}
         />
 
-        {value && previewUrl ? (
+        {(isFileValue || isUrlValue || previewUrl) ? (
           <div className="flex flex-col items-center gap-4 w-full">
             <div className="flex items-center gap-4 w-full justify-center">
               <div className="w-24 h-24 rounded-md overflow-hidden border border-border-decorative flex-shrink-0 bg-surface-disabled flex items-center justify-center">
                 {isVideo ? (
-                  <video src={previewUrl} className="w-full h-full object-cover" />
+                  <video src={previewUrl || undefined} className="w-full h-full object-cover" controls />
                 ) : (
-                  <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
+                  <img src={previewUrl || undefined} alt="Preview" className="w-full h-full object-cover" />
                 )}
               </div>
               
               <div className="flex flex-col text-right">
                 <span className="text-label text-text-primary font-medium truncate max-w-[200px]">
-                  {value.name}
+                  {isFileValue ? (value as File).name : "فایل آپلود شده"}
                 </span>
-                <span className="text-caption text-text-secondary">
-                  {(value.size / (1024 * 1024)).toFixed(1)} مگابایت
-                </span>
+                
+                {isFileValue && (
+                  <span className="text-caption text-text-secondary">
+                    {((value as File).size / (1024 * 1024)).toFixed(1)} مگابایت
+                  </span>
+                )}
+                
                 <span className="text-caption text-status-success flex items-center gap-1 mt-1">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                   بارگذاری شد

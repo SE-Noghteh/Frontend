@@ -21,6 +21,12 @@ export function VideoUploadBox({ value, onChange, error }: VideoUploadBoxProps) 
   const isFileValue = value instanceof File;
 
   useEffect(() => {
+    // 👇 اصلاح شد: اگر مقدار یک رشته (لینک) بود، مستقیماً استفاده کن
+    if (typeof value === "string") {
+      setPreviewUrl(value);
+      return;
+    }
+    
     if (value instanceof File && !previewUrl) {
       const url = URL.createObjectURL(value);
       setPreviewUrl(url);
@@ -79,13 +85,7 @@ export function VideoUploadBox({ value, onChange, error }: VideoUploadBoxProps) 
   const startRecording = () => {
     if (!mediaStream) return;
     
-    const mimeTypes = [
-      'video/mp4;codecs=avc1', 
-      'video/mp4', 
-      'video/webm;codecs=vp9', 
-      'video/webm'
-    ];
-    
+    const mimeTypes = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
     let selectedMimeType = '';
     for (const mime of mimeTypes) {
       if (MediaRecorder.isTypeSupported(mime)) {
@@ -185,7 +185,7 @@ export function VideoUploadBox({ value, onChange, error }: VideoUploadBoxProps) 
                   {isUrlValue ? "ویدیوی تایید هویت (آپلود شده قبلی)" : (value as File)?.name}
                 </span>
                 
-                {!isUrlValue && (
+                {isFileValue && (
                   <span className="text-caption text-text-secondary">
                     {((value as File)?.size / (1024 * 1024)).toFixed(1)} مگابایت
                   </span>

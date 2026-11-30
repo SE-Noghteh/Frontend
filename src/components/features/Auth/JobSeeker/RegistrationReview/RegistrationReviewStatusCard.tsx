@@ -1,18 +1,29 @@
-import type { JobSeekerMeResponse, ParentApprovalRequestResponse } from "@/types/Auth/jobSeeker_registrationReview";
+import type { SignupReviewResponse, ParentApprovalRequestResponse } from "@/types/Auth/jobSeeker_registrationReview";
 
 interface Props {
-  data: JobSeekerMeResponse["data"];
+  data: SignupReviewResponse;
   parentApprovalData?: ParentApprovalRequestResponse;
 }
 
 export function RegistrationReviewStatusCard({ data, parentApprovalData }: Props) {
-  const isPending = data.admin_approval_status === "pending";
-  const isApproved = data.admin_approval_status === "approved";
-  const isNeedsCorrection = 
-    data.admin_approval_status === "needs_correction" || 
-    data.admin_approval_status === "rejected"; 
-  const isCancelled = data.admin_approval_status === "cancelled"; // 👈 حالت جدید
-  const isUnder18 = data.parent_approval_required;
+  const status = data.status;
+  const isPending = status === "pending";
+  const isApproved = status === "approved";
+  const isNeedsCorrection = status === "needs_correction" || status === "rejected";
+  const isCancelled = status === "cancelled";
+
+  // بررسی نیاز به والد (از دیتای parentApprovalData یا دیتای اصلی)
+  const isUnder18 = 
+    parentApprovalData?.parent_approval_required || 
+    (data as any)?.parent_approval_required || 
+    (data as any)?.data?.parent_approval_required || 
+    false;
+
+  // بررسی اتصال والد
+  const parentConnected = 
+    parentApprovalData?.parent_connected || 
+    (data as any)?.parent_connected || 
+    false;
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "-";
@@ -65,14 +76,14 @@ export function RegistrationReviewStatusCard({ data, parentApprovalData }: Props
           {isPending && "پرونده‌ات در صف بررسی ادمین است"}
           {isApproved && "خوش آمدی؛ می‌توانی وارد حسابت شوی"}
           {isNeedsCorrection && "موردی از اطلاعات نیاز به اصلاح دارد"}
-          {isCancelled && "ثبت‌نام این پرونده لغو شد"} {/* 👈 عنوان حالت لغو */}
+          {isCancelled && "ثبت‌نام این پرونده لغو شد"}
         </h2>
 
         <p className="text-label text-text-secondary">
           {isPending && "تا اعلام نتیجه لازم نیست کاری انجام بدهی، هر وقت خواستی به حساب کاربری‌ات برگرد."}
           {isApproved && "اطلاعات و مدارک هویتی تو با موفقیت بررسی و تایید شد."}
           {isNeedsCorrection && "لطفاً موارد مشخص شده را اصلاح کنید و مجدداً ارسال نمایید."}
-          {isCancelled && "به دلیل استفاده از تمام فرصت‌های اصلاح، پرونده شما بسته شده است."} {/* 👈 توضیح حالت لغو */}
+          {isCancelled && "به دلیل استفاده از تمام فرصت‌های اصلاح، پرونده شما بسته شده است."}
         </p>
       </div>
 
@@ -104,7 +115,7 @@ export function RegistrationReviewStatusCard({ data, parentApprovalData }: Props
           {isApproved && (
             <div className="flex justify-between items-center py-2">
               <span className="text-label text-text-secondary">تاریخ تایید</span>
-              <span className="text-label text-text-primary font-medium">{formatDate(data.admin_reviewed_at)}</span>
+              <span className="text-label text-text-primary font-medium">{formatDate(data.reviewed_at)}</span>
             </div>
           )}
           {isPending && (
@@ -159,10 +170,11 @@ export function RegistrationReviewStatusCard({ data, parentApprovalData }: Props
             </div>
           </div>
 
+          {/* 👇 اصلاح شد: بخش تایید والد به درستی به دیتای parentApprovalData متصل شد */}
           {isUnder18 && (
             <div className="flex gap-4 relative">
-              <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 z-10 ${data.parent_connected ? 'bg-status-success' : 'bg-surface-warning border-2 border-status-warning'}`}>
-                {data.parent_connected ? (
+              <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 z-10 ${parentConnected ? 'bg-status-success' : 'bg-surface-warning border-2 border-status-warning'}`}>
+                {parentConnected ? (
                   <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                 ) : (
                   <div className="w-2 h-2 rounded-full bg-status-warning"></div>
@@ -171,7 +183,7 @@ export function RegistrationReviewStatusCard({ data, parentApprovalData }: Props
               <div className="flex flex-col w-full">
                 <span className="text-label font-bold text-text-primary">تأیید والد</span>
                 
-                {!data.parent_connected && parentApprovalData?.invitation_code ? (
+                {!parentConnected && parentApprovalData?.invitation_code ? (
                   <div className="mt-3 p-3 bg-surface-info rounded-md border border-border-decorative w-full max-w-sm">
                     <span className="text-caption text-text-secondary block mb-1">
                       کد دعوت‌نامه برای {maskPhone(parentApprovalData.phone)}:
@@ -183,7 +195,7 @@ export function RegistrationReviewStatusCard({ data, parentApprovalData }: Props
                       این کد را به والد خود بدهید. اعتبار: {getDaysUntilExpiry(parentApprovalData.expires_at)} روز
                     </span>
                   </div>
-                ) : data.parent_connected ? (
+                ) : parentConnected ? (
                   <span className="text-caption text-status-success mt-1 block">
                     والد با موفقیت متصل شد.
                   </span>

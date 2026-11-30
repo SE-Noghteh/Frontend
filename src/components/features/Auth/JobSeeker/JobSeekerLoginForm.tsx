@@ -34,7 +34,7 @@ export function JobSeekerLoginForm() {
   return (
     <>
       <form onSubmit={handleSubmit(async (values) => {
-        const isSuccess = await login(values); 
+        const isSuccess = await login(values, "jobseeker"); 
         
         if (isSuccess) {
           navigate("/jobseekerlogin/review"); 

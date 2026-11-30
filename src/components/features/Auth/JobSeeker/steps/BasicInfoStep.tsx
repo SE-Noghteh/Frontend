@@ -93,9 +93,19 @@ export function BasicInfoStep({ onNext, defaultValues }: BasicInfoStepProps) {
     setValue("city", "");
   }, [selectedProvince, setValue]);
 
+  // 👇 اصلاح شد: جلوگیری از بازنویسی فایل‌های جدید انتخاب شده
+  const initialFilesLoaded = useRef(false);
   useEffect(() => {
-    if (defaultValues?.idCardImage) setValue("idCardImage", defaultValues.idCardImage);
-    if (defaultValues?.identityVideo) setValue("identityVideo", defaultValues.identityVideo);
+    if (!initialFilesLoaded.current) {
+      // فقط در اجرای اول (زمانی که فرم لود می‌شود)، اگر مقدار اولیه از سرور بود، آن را ست کن
+      if (defaultValues?.idCardImage) {
+        setValue("idCardImage", defaultValues.idCardImage);
+      }
+      if (defaultValues?.identityVideo) {
+        setValue("identityVideo", defaultValues.identityVideo);
+      }
+      initialFilesLoaded.current = true;
+    }
   }, [defaultValues, setValue]);
 
   if (isLoadingOptions || isLoadingProvinces) {
@@ -108,7 +118,6 @@ export function BasicInfoStep({ onNext, defaultValues }: BasicInfoStepProps) {
       <div className="text-right mb-2">
         <h2 className="text-card-title font-bold " style={{ color: "var(--color-text-primary)" }}>اطلاعات پایه</h2>
         <p className="text-label text-text-secondary mt-1">اول کمی از خودت بگو تا فرصت‌های مناسب تو را پیدا کنیم.</p>
-        {/* <p className="text-caption text-text-secondary mt-1">فیلدهای ستاره‌دار الزامی‌اند.</p> */}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -124,7 +133,7 @@ export function BasicInfoStep({ onNext, defaultValues }: BasicInfoStepProps) {
 
       <Input label="نشانی کامل محل سکونت" isRequired {...register("address")} error={errors.address?.message} helperText="نشانی خصوصی است و در پروفایل عمومی نمایش داده نمی‌شود." />
       <Input label="کد پستی" isRequired placeholder="**********" {...register("postalCode")} error={errors.postalCode?.message} helperText="عدد انگلیسی وارد شود"/>
-      <Input label="کد ملی" isRequired placeholder="کد ملی ۱۰ رقمی" {...register("nationalCode")} error={errors.nationalCode?.message} helperText="بدون خط تیره و فاصله" />
+      <Input label="کد ملی" isRequired placeholder="**********" {...register("nationalCode")} error={errors.nationalCode?.message} helperText="بدون خط تیره و فاصله" />
 
       <FormBirthDateInput />
 
@@ -144,7 +153,7 @@ export function BasicInfoStep({ onNext, defaultValues }: BasicInfoStepProps) {
           subDescription="تصویر خوانا، بدون برش و بدون انعکاس نور" 
           buttonText="انتخاب تصویر" 
           accept="image/*"
-          value={idCardImage as unknown as File}
+          value={idCardImage as any}
           onChange={(file) => setValue("idCardImage", file as any, { shouldValidate: true })}
           error={errors.idCardImage?.message}
         />
@@ -156,7 +165,7 @@ export function BasicInfoStep({ onNext, defaultValues }: BasicInfoStepProps) {
       <div className="flex flex-col gap-3 mt-2">
         <label className="text-label text-text-primary font-medium">ویدیو تایید هویت کارجو <span className="text-status-error">*</span></label>
         <IdentityInstructionsBox fullName={fullName} birthDate={birthDate} />
-        <VideoUploadBox value={identityVideo as unknown as File} onChange={(file) => setValue("identityVideo", file as any, { shouldValidate: true })} error={errors.identityVideo?.message} />
+        <VideoUploadBox value={identityVideo as any} onChange={(file) => setValue("identityVideo", file as any, { shouldValidate: true })} error={errors.identityVideo?.message} />
         <p className="text-caption text-text-secondary text-right leading-relaxed mt-1">
           ویدیو فقط برای بررسی هویت استفاده می‌شود و عمومی نیست.
         </p>
