@@ -1,0 +1,38 @@
+/** Reuse the public header, keeping the existing responsive dashboard sidebar. */
+import { useEffect } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Header } from "@/components/shared/Header/Header";
+import { Sidebar } from "@/components/shared/Sidebar/Sidebar";
+import { ToastViewport } from "@/components/ui/ToastViewport";
+import { employerSidebarItems, employerBottomBarItems } from "@/data/employerSidebarItems";
+import { useSidebar } from "@/hooks/useSidebar";
+import { useToastStore } from "@/store/ui/useToastStore";
+
+const employerRoutes: Record<string, string> = { home: "/", ads: "/employer/ads", wallet: "/employer/wallet", support: "/support" };
+function getActiveKey(pathname: string): string {
+  if (pathname.startsWith("/employer/ads")) return "ads";
+  if (pathname.startsWith("/employer/wallet")) return "wallet";
+  return "home";
+}
+export default function EmployerDashboardLayout() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { collapsed, drawerOpen, expanded, toggle, closeDrawer } = useSidebar();
+  useEffect(() => () => closeDrawer(), [closeDrawer]);
+  const showToast = useToastStore(state => state.showToast);
+  const handleSelect = (key: string) => {
+    const target = employerRoutes[key];
+    if (target) { navigate(target); return; }
+    showToast({tone:"error",title:"این بخش هنوز در حال توسعه است",description:"در نسخه فعلی صفحات آگهی‌ها و کیف پول در دسترس هستند."});
+  };
+  return <div className="min-h-svh bg-background-page text-text-primary" dir="rtl">
+    <Header onMenuToggle={toggle} menuExpanded={expanded} />
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 pb-24 lg:gap-6 lg:p-6">
+      <div className="flex items-start gap-6">
+        <Sidebar items={employerSidebarItems} bottomItems={employerBottomBarItems} activeKey={getActiveKey(pathname)} onSelect={handleSelect} collapsed={collapsed} drawerOpen={drawerOpen} onDrawerClose={closeDrawer} className="sticky top-6 min-h-[calc(100svh-7.5rem)] self-start" />
+        <main className="min-w-0 flex-1"><Outlet /></main>
+      </div>
+    </div>
+    <ToastViewport />
+  </div>;
+}

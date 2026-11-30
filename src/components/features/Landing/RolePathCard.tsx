@@ -1,11 +1,12 @@
 import { ArrowLeft } from "lucide-react";
 
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import type { UserRole } from "@/types/Landing/landing";
 
 import { RoleScene } from "./RoleScene";
+import { useLandingNavigation } from "@/hooks/useLandingNavigation";
 
 interface RolePathCardProps {
   role: UserRole;
@@ -19,6 +20,7 @@ interface RolePathCardProps {
 
 /** Column of the final call-to-action: illustration, role badge, text and button. */
 export function RolePathCard({ role, text, ctaLabel, delay, hasDivider }: RolePathCardProps) {
+  const { getRolePath } = useLandingNavigation();
   return (
     <Reveal
       delay={delay}
@@ -29,10 +31,14 @@ export function RolePathCard({ role, text, ctaLabel, delay, hasDivider }: RolePa
       <RoleScene role={role} className="w-[140px] sm:w-[190px]" />
       <RoleBadge role={role} size="md" className="mt-2" />
       <p className="mt-4 max-w-[280px] text-label leading-8 text-text-secondary">{text}</p>
-      {/* TODO: point to the sign-up page once it exists. */}
-      <Button variant="secondary" className="mt-6" endIcon={<ArrowLeft />}>
-        {ctaLabel}
-      </Button>
+      <ButtonLink
+        to={getRolePath(role)}
+        variant="secondary"
+        className="mt-6"
+        endIcon={<ArrowLeft />}
+      >
+        {role === "parent" ? "راهنمای والدین" : ctaLabel}
+      </ButtonLink>
     </Reveal>
   );
 }
