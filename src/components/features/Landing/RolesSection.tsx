@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 
-import { Button, type ButtonColor } from "@/components/ui/Button";
+import { ButtonLink, type ButtonColor } from "@/components/ui/Button";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { SectionContainer } from "@/components/ui/SectionContainer";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -23,7 +23,10 @@ const ROLE_BUTTON_COLOR: Record<UserRole, ButtonColor> = {
 };
 
 /** Tabs that explain what each of the three roles does on the platform. */
+import { useLandingNavigation } from "@/hooks/useLandingNavigation";
+
 export function RolesSection() {
+  const { getRolePath } = useLandingNavigation();
   const [activeRole, setActiveRole] = useState<UserRole>("seeker");
   const guide = ROLE_GUIDES[activeRole];
   const style = ROLE_STYLES[activeRole];
@@ -73,10 +76,16 @@ export function RolesSection() {
               >
                 <RoleIntroCard role={activeRole} guide={guide} />
                 <RoleStepList role={activeRole} steps={guide.steps} />
-                {/* TODO: point to the sign-up page once it exists. */}
-                <Button color={ROLE_BUTTON_COLOR[activeRole]} className="mt-8 w-fit" endIcon={<ArrowLeft />}>
-                  {guide.ctaLabel}
-                </Button>
+                <ButtonLink
+                  to={getRolePath(activeRole)}
+                  color={ROLE_BUTTON_COLOR[activeRole]}
+                  className="mt-8 w-fit"
+                  endIcon={<ArrowLeft />}
+                >
+                  {activeRole === "parent"
+                    ? "راهنمای والدین"
+                    : guide.ctaLabel}
+                </ButtonLink>
               </motion.div>
             </AnimatePresence>
 

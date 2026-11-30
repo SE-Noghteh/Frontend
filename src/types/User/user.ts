@@ -1,13 +1,10 @@
-/**
- * SAMPLE FILE
- *
- * Shared User domain types belong here.
- */
+export type UserRole = "employer" | "jobseeker" | "parent";
 
 export interface User {
   id: string;
   fullName: string;
   email: string;
+  role?: UserRole;
 }
 
 export interface UserProfile {

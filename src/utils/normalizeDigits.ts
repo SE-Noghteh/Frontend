@@ -1,8 +1,16 @@
 const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
-export function normalizeDigits(value: string): string {
-  return value.replace(/[۰-۹٠-٩]/g, (character) => {
+/**
+ * Converts Persian and Arabic-Indic digits to ASCII digits.
+ * Accepts nullable values used by API and form models.
+ */
+export function normalizeDigits(
+  value: string | number | null | undefined,
+): string {
+  if (value === null || value === undefined) return "";
+
+  return String(value).replace(/[۰-۹٠-٩]/g, (character) => {
     const persianIndex = PERSIAN_DIGITS.indexOf(character);
     if (persianIndex >= 0) return String(persianIndex);
 
