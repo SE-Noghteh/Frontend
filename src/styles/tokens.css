@@ -11,8 +11,8 @@
   --text-card-title: 18px;
   --text-body: 16px;
   --text-label: 14px;
-  --text-caption: 12px;
-
+  --text-caption: 13px;
+  --font-weight-caption: 500;
 
   /* =========================
      Primitive - Neutral
@@ -208,7 +208,7 @@
      Semantic - Focus
      ========================= */
 
-  --color-focus-ring: var(--color-brand-peach-dark);
+  --color-focus-ring: var(--color-blue);
 
 
   /* =========================

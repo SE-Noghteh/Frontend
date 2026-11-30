@@ -47,50 +47,56 @@ export function ApplyDialog({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
 
+    if (isSending) return;
+
     if (message.trim() === "") {
       setHasError(true);
       return;
     }
 
     setIsSending(true);
-    await new Promise((resolve) =>
-      setTimeout(resolve, MOCK_REQUEST_DELAY_MS),
-    );
-    setIsSending(false);
 
-    if (shouldFail) {
+    try {
+      await new Promise((resolve) =>
+        setTimeout(resolve, MOCK_REQUEST_DELAY_MS),
+      );
+
+      if (shouldFail) {
+        onClose();
+        showToast({
+          tone: "error",
+          title: "ارسال انجام نشد",
+          description:
+            "اتصال برقرار نشد؛ دوباره تلاش کن",
+        });
+        return;
+      }
+
+      const requestId = onSubmit
+        ? onSubmit(message.trim())
+        : submitApplication(ad.id, message.trim());
+
       onClose();
+
+      if (!requestId) {
+        showToast({
+          tone: "error",
+          title: "درخواست ثبت نشد",
+          description:
+            "ممکن است قبلاً برای این آگهی درخواست داده باشی یا مهلت آن تمام شده باشد",
+        });
+        return;
+      }
+
       showToast({
-        tone: "error",
-        title: "ارسال انجام نشد",
+        tone: "success",
+        title: "درخواست ثبت شد",
         description:
-          "اتصال برقرار نشد؛ دوباره تلاش کن",
+          "فعلاً این درخواست در بخش Mock فرانت ثبت شد",
       });
-      return;
+    } finally {
+      setIsSending(false);
     }
-
-    const requestId = onSubmit
-      ? onSubmit(message.trim())
-      : submitApplication(ad.id, message.trim());
-
-    onClose();
-
-    if (!requestId) {
-      showToast({
-        tone: "error",
-        title: "درخواست ثبت نشد",
-        description:
-          "ممکن است قبلاً برای این آگهی درخواست داده باشی یا مهلت آن تمام شده باشد",
-      });
-      return;
-    }
-
-    showToast({
-      tone: "success",
-      title: "درخواست ثبت شد",
-      description:
-        "فعلاً این درخواست در بخش Mock فرانت ثبت شد",
-    });
   };
 
   return (

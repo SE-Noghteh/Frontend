@@ -10,11 +10,13 @@ export const Footer: React.FC = () => {
           
           <div className="flex flex-col gap-2 lg:gap-4 order-1 lg:order-1">
             <div className="flex flex-col gap-1 items-start">
+              <Link to="/" aria-label="صفحه اصلی زدلنسر">
               <img 
                 src="/images/ZedlancerLogo.svg" 
                 alt="لوگوی زدلنسر" 
                 className="h-8 lg:h-10 w-auto object-contain brightness-0 invert" 
               />
+              </Link>
               <span className="text-caption text-ocean-6">فرصت تجربه، مسیر رشد</span>
             </div>
 
@@ -45,16 +47,14 @@ export const Footer: React.FC = () => {
             {/* Mobile columns */}
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-label text-ocean-7">
               <ul className="flex flex-col gap-2 items-start">
-                <li><Link to="/login" className="hover:text-white transition-colors">ورود / ثبت‌نام</Link></li>
-                <li><Link to="/how-it-works" className="hover:text-white transition-colors">نحوه کار با زدلنسر</Link></li>
-                <li><Link to="/start-guide" className="hover:text-white transition-colors">راهنمای شروع</Link></li>
+                <li><Link to="/#journey" className="hover:text-white transition-colors">نحوه کار با زدلنسر</Link></li>
+                <li><Link to="/#roles" className="hover:text-white transition-colors">راهنمای شروع</Link></li>
                 <li><Link to="/faq" className="hover:text-white transition-colors">سؤال‌های پرتکرار</Link></li>
               </ul>
               <ul className="flex flex-col gap-2 items-start">
                 <li><Link to="/about" className="hover:text-white transition-colors">درباره زدلنسر</Link></li>
-                <li><Link to="/parent-guide" className="hover:text-white transition-colors">راهنمای والدین</Link></li>
-                <li><Link to="/rules" className="hover:text-white transition-colors">قوانین و مقررات</Link></li>
-                <li><Link to="/report" className="hover:text-white transition-colors">گزارش مشکل و تخلف</Link></li>
+                <li><Link to="/faq?category=والد" className="hover:text-white transition-colors">راهنمای والدین</Link></li>
+                <li><Link to="/support" className="hover:text-white transition-colors">گزارش مشکل و تخلف</Link></li>
               </ul>
             </div>
             
@@ -69,9 +69,8 @@ export const Footer: React.FC = () => {
               <span className="absolute -bottom-2 right-0 w-8 h-0.5 bg-brand-peach"></span>
             </h3>
             <ul className="flex flex-col gap-2 text-label text-ocean-7 items-center mt-1">
-              <li><Link to="/login" className="hover:text-white transition-colors">ورود / ثبت‌نام</Link></li>
-              <li><Link to="/how-it-works" className="hover:text-white transition-colors">نحوه کار با زدلنسر</Link></li>
-              <li><Link to="/start-guide" className="hover:text-white transition-colors">راهنمای شروع</Link></li>
+              <li><Link to="/#journey" className="hover:text-white transition-colors">نحوه کار با زدلنسر</Link></li>
+              <li><Link to="/#roles" className="hover:text-white transition-colors">راهنمای شروع</Link></li>
               <li><Link to="/faq" className="hover:text-white transition-colors">سؤال‌های پرتکرار</Link></li>
             </ul>
           </div>
@@ -84,9 +83,8 @@ export const Footer: React.FC = () => {
             </h3>
             <ul className="flex flex-col gap-2 text-label text-ocean-7 items-center mt-1">
               <li><Link to="/about" className="hover:text-white transition-colors">درباره زدلنسر</Link></li>
-              <li><Link to="/parent-guide" className="hover:text-white transition-colors">راهنمای والدین</Link></li>
-              <li><Link to="/rules" className="hover:text-white transition-colors">قوانین و مقررات</Link></li>
-              <li><Link to="/report" className="hover:text-white transition-colors">گزارش مشکل و تخلف</Link></li>
+              <li><Link to="/faq?category=والد" className="hover:text-white transition-colors">راهنمای والدین</Link></li>
+              <li><Link to="/support" className="hover:text-white transition-colors">گزارش مشکل و تخلف</Link></li>
             </ul>
           </div>
 
@@ -100,10 +98,6 @@ export const Footer: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center gap-2 md:gap-4 text-caption text-ocean-6 whitespace-nowrap">
             <span>© ۲۰۲۶ زدلنسر</span>
             <span className="hidden md:inline">•</span>
-            <Link to="/privacy" className="hover:text-white transition-colors">حریم خصوصی</Link>
-            <span>•</span>
-            <Link to="/terms" className="hover:text-white transition-colors">شرایط استفاده</Link>
-            <span>•</span>
             <Link to="/support" className="hover:text-white transition-colors">پشتیبانی</Link>
           </div>
 

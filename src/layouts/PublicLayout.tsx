@@ -12,15 +12,29 @@ import { Header } from "@/components/shared/Header/Header";
 import "@/styles/public-pages.css";
 
 export default function PublicLayout() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
-    window.scrollTo({
-      top: 0,
-      left: 0,
-      behavior: "instant",
+    const frame = requestAnimationFrame(() => {
+      if (hash) {
+        const element = document.getElementById(
+          hash.slice(1)
+        );
+
+        element?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      } else {
+        window.scrollTo({
+          top: 0,
+          behavior: "instant",
+        });
+      }
     });
-  }, [pathname]);
+
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, hash]);
 
   return (
     <div className="flex min-h-svh flex-col bg-background-page text-text-primary">

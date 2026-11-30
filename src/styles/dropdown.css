@@ -1,6 +1,7 @@
 /**
- * Colors of the dropdown components.
- * Override per usage with the `colors` prop.
+ * Colors of the dropdown components and the date picker trigger.
+ * Override per usage with the `colors` prop. Rules live in the components layer,
+ * so Tailwind utilities passed through `className` still win.
  */
 
 @layer components {
@@ -48,6 +49,15 @@
     color: var(--dd-option-text);
   }
 
+  .dd-search {
+    border-color: var(--dd-menu-border);
+    background: var(--dd-menu-bg);
+  }
+
+  .dd-search:focus {
+    border-color: var(--dd-active-border);
+  }
+
   .dd-option:hover,
   .dd-option:focus-visible,
   .dd-option:focus-within {
@@ -55,6 +65,7 @@
     color: var(--dd-hover-text);
   }
 
+  /* After hover on purpose: a selected option keeps its selected colors. */
   .dd-option[data-selected] {
     background: var(--dd-selected-bg);
     color: var(--dd-selected-text);
@@ -62,5 +73,23 @@
 
   .dd-check {
     color: var(--dd-check);
+  }
+
+  .dd-checkbox {
+    accent-color: var(--dd-accent);
+  }
+
+  .dd-confirm {
+    background: var(--dd-chip-bg);
+    color: var(--dd-accent);
+  }
+
+  .dd-chip {
+    background: var(--dd-chip-bg);
+    color: var(--dd-chip-text);
+  }
+
+  .dd-chip button:hover {
+    background: color-mix(in oklab, var(--dd-chip-text) 12%, transparent);
   }
 }

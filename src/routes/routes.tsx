@@ -1,12 +1,34 @@
+
 import { Navigate, createBrowserRouter } from "react-router-dom";
+
+import { JobSeekerLoginPage } from "@/pages/JobSeekerLoginPage";
+import { JobSeekerForgotPasswordPage } from "@/pages/JobSeekerForgotPasswordPage";
+import { JobSeekerResetPasswordPage } from "@/pages/JobSeekerResetPasswordPage";
+
+import { EmployerLoginPage } from "@/pages/EmployerLoginPage";
+import { EmployerForgotPasswordPage } from "@/pages/EmployerForgotPasswordPage";
+import { RoleSelectionPage } from "@/pages/RoleSelectionPage";
 
 import PublicLayout from "@/layouts/PublicLayout";
 import SeekerDashboardLayout from "@/layouts/SeekerDashboardLayout";
+import EmployerDashboardLayout from "@/layouts/EmployerDashboardLayout";
+
 import AboutPage from "@/pages/AboutPage";
 import ComponentsTestPage from "@/pages/ComponentsTestPage";
 import FaqPage from "@/pages/FaqPage";
 import LandingPage from "@/pages/LandingPage";
 import OpportunitySearchPage from "@/pages/OpportunitySearchPage";
+import SupportPage from "@/pages/SupportPage";
+
+// Parent Authentication and Dashboard
+import ParentCaseEditPage from "@/pages/ParentCaseEditPage";
+import ParentCasePage from "@/pages/ParentCasePage";
+import ParentDashboardPage from "@/pages/ParentDashboardPage";
+import ParentForgotPasswordPage from "@/pages/ParentForgotPasswordPage";
+import ParentLoginPage from "@/pages/ParentLoginPage";
+import ParentSignupPage from "@/pages/ParentSignupPage";
+import ParentTermsPage from "@/pages/ParentTermsPage";
+
 import SeekerAdDetailPage from "@/pages/SeekerAdDetailPage";
 import SeekerAdsPage from "@/pages/SeekerAdsPage";
 import SeekerCollabDetailPage from "@/pages/SeekerCollabDetailPage";
@@ -14,39 +36,163 @@ import SeekerCollabsPage from "@/pages/SeekerCollabsPage";
 import SeekerOpportunityDetailPage from "@/pages/SeekerOpportunityDetailPage";
 import SeekerRequestDetailPage from "@/pages/SeekerRequestDetailPage";
 import SeekerRequestsPage from "@/pages/SeekerRequestsPage";
-import SupportPage from "@/pages/SupportPage";
+
+import EmployerAdsPage from "@/pages/EmployerAdsPage";
+import EmployerCreateAdPage from "@/pages/EmployerCreateAdPage";
+import EmployerAdPublishedPage from "@/pages/EmployerAdPublishedPage";
+import EmployerAdDetailPage from "@/pages/EmployerAdDetailPage";
+import EmployerEditAdPage from "@/pages/EmployerEditAdPage";
+import EmployerWalletPage from "@/pages/EmployerWalletPage";
+import EmployerCollaborationPreviewPage from "@/pages/EmployerCollaborationPreviewPage";
 
 export const router = createBrowserRouter([
+  // Public Pages
   {
     element: <PublicLayout />,
     children: [
       { path: "/", element: <LandingPage /> },
-      { path: "/search", element: <OpportunitySearchPage /> },
+      {
+        path: "/search",
+        element: <OpportunitySearchPage />,
+      },
       { path: "/faq", element: <FaqPage /> },
       { path: "/support", element: <SupportPage /> },
-      {
-    path: "/about",
-    element: <AboutPage />,
-  },
+      { path: "/about", element: <AboutPage /> },
     ],
   },
+
+  // Parent Routes
+  {
+    path: "/parent",
+    element: <Navigate to="/parent/dashboard" replace />,
+  },
+  {
+    path: "/parent/login",
+    element: <ParentLoginPage />,
+  },
+  {
+    path: "/parent/signup",
+    element: <ParentSignupPage />,
+  },
+  {
+    path: "/parent/terms",
+    element: <ParentTermsPage />,
+  },
+  {
+    path: "/parent/forgot-password",
+    element: <ParentForgotPasswordPage />,
+  },
+  {
+    path: "/parent/dashboard",
+    element: <ParentDashboardPage />,
+  },
+  {
+    path: "/parent/case",
+    element: <ParentCasePage />,
+  },
+  {
+    path: "/parent/case/edit",
+    element: <ParentCaseEditPage />,
+  },
+  {
+    path: "/parentlogin",
+    element: <Navigate to="/parent/login" replace />,
+  },
+
+  // Role Selection
+  {
+    path: "/login",
+    element: <RoleSelectionPage mode="login" />,
+  },
+  {
+    path: "/signup",
+    element: <RoleSelectionPage mode="signup" />,
+  },
+
+  // Job Seeker Authentication
+  {
+    path: "/jobseekerlogin",
+    element: <JobSeekerLoginPage />,
+  },
+  {
+    path: "/jobseekerlogin/forgot-password",
+    element: <JobSeekerForgotPasswordPage />,
+  },
+  {
+    path: "/jobseekerlogin/reset-password",
+    element: <JobSeekerResetPasswordPage />,
+  },
+
+  // Employer Authentication
+  {
+    path: "/employerlogin",
+    element: <EmployerLoginPage />,
+  },
+  {
+    path: "/employer/forgot-password",
+    element: <EmployerForgotPasswordPage />,
+  },
+
+  // Job Seeker Dashboard
   {
     path: "/seeker",
     element: <SeekerDashboardLayout />,
     children: [
-      { index: true, element: <Navigate to="/seeker/ads" replace /> },
+      {
+        index: true,
+        element: <Navigate to="/seeker/ads" replace />,
+      },
       { path: "ads", element: <SeekerAdsPage /> },
       { path: "ads/:adId", element: <SeekerAdDetailPage /> },
-      { path: "opportunities/:opportunityId", element: <SeekerOpportunityDetailPage /> },
+      {
+        path: "opportunities/:opportunityId",
+        element: <SeekerOpportunityDetailPage />,
+      },
       { path: "requests", element: <SeekerRequestsPage /> },
       { path: "collabs", element: <SeekerCollabsPage /> },
-      { path: "collabs/:collabId", element: <SeekerCollabDetailPage /> },
-      { path: "requests/:requestId", element: <SeekerRequestDetailPage /> },
-      
-      
+      {
+        path: "collabs/:collabId",
+        element: <SeekerCollabDetailPage />,
+      },
+      {
+        path: "requests/:requestId",
+        element: <SeekerRequestDetailPage />,
+      },
     ],
   },
-  
+
+  // Employer Dashboard
+  {
+    path: "/employer",
+    element: <EmployerDashboardLayout />,
+    children: [
+      {
+        index: true,
+        element: <Navigate to="/employer/ads" replace />,
+      },
+      { path: "ads", element: <EmployerAdsPage /> },
+      { path: "ads/create", element: <EmployerCreateAdPage /> },
+      { path: "wallet", element: <EmployerWalletPage /> },
+      {
+        path: "ads/:adId/published",
+        element: <EmployerAdPublishedPage />,
+      },
+      {
+        path: "ads/:adId",
+        element: <EmployerAdDetailPage />,
+      },
+      {
+        path: "ads/:adId/edit",
+        element: <EmployerEditAdPage />,
+      },
+      {
+        path: "ads/:adId/collaboration",
+        element: <EmployerCollaborationPreviewPage />,
+      },
+    ],
+  },
+
+  // Development and Testing
   {
     path: "/components-test",
     element: <ComponentsTestPage />,

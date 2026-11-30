@@ -2,13 +2,13 @@
  * Layout of the job-seeker dashboard: top bar + sidebar (bottom bar and drawer on phones) + page content.
  */
 
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { SeekerParentFooter } from "@/components/features/Seeker/SeekerParentFooter";
 import { DashboardHeader } from "@/components/shared/DashboardHeader/DashboardHeader";
 import { Sidebar } from "@/components/shared/Sidebar/Sidebar";
 import { ToastViewport } from "@/components/ui/ToastViewport";
-import { mockParent, mockProfile } from "@/data/mockSeeker";
+import { mockParent } from "@/data/mockSeeker";
 import {
   SEEKER_MORE_KEY,
   seekerBottomBarItems,
@@ -16,6 +16,7 @@ import {
   seekerSidebarItems,
 } from "@/data/seekerSidebarItems";
 import { useSidebar } from "@/hooks/useSidebar";
+import { useAuthStore, useIsAuthenticatedJobSeeker } from "@/store/auth/useAuthStore";
 
 /** Which sidebar item the current URL belongs to. */
 function getActiveKey(pathname: string): string {
@@ -31,9 +32,24 @@ function getActiveKey(pathname: string): string {
 }
 
 export default function SeekerDashboardLayout() {
+  const canAccess = useIsAuthenticatedJobSeeker();
+  const isRestoring = useAuthStore((state) => state.isRestoringJobSeeker);
+  const user = useAuthStore((state) => state.user);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { isDesktop, drawerOpen, toggle, closeDrawer } = useSidebar();
+
+  if (isRestoring) {
+    return (
+      <div role="status" className="grid min-h-svh place-items-center bg-background-page text-label text-text-secondary">
+        در حال بررسی وضعیت ورود...
+      </div>
+    );
+  }
+
+  if (!canAccess || !user) {
+    return <Navigate to="/jobseekerlogin" replace />;
+  }
 
   const activeKey = getActiveKey(pathname);
   const bottomBarKeys = seekerBottomBarItems.map((item) => item.key);
@@ -53,8 +69,8 @@ export default function SeekerDashboardLayout() {
     <div className="min-h-svh bg-background-page text-text-primary">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 pb-24 lg:gap-6 lg:p-6">
         <DashboardHeader
-          userName={mockProfile.name}
-          userRoleLabel={mockProfile.role}
+          userName={user.fullName}
+          userRoleLabel="کارجو"
           role="seeker"
           homeTo="/seeker/ads"
         />

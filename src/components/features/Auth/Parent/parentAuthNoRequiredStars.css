@@ -1,0 +1,7 @@
+/* Hide visual required markers throughout the parent authentication flows.
+   Validation remains active; only the decorative asterisks are removed. */
+.parent-auth-layout label > span.text-label > span.text-error,
+.parent-auth-layout label:has(+ .dd) > span.text-error,
+.parent-auth-layout p.text-label > span.text-error {
+  display: none !important;
+}
