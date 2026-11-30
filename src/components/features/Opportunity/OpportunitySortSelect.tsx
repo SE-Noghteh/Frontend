@@ -17,15 +17,17 @@ export function OpportunitySortSelect({
   const currentLabel = SORT_LABEL[value];
 
   return (
-    <Dropdown
-      id="opportunity-sort"
-      value={currentLabel}
-      options={SORT_LABELS}
-      onChange={(label) => {
-        const selected = SORT_OPTIONS.find(([, optionLabel]) => optionLabel === label);
-        if (selected) onChange(selected[0]);
-      }}
-      placeholder="مرتب‌سازی"
-    />
+    <div className="w-[112px] shrink-0 sm:w-[140px]">
+      <Dropdown
+        id="opportunity-sort"
+        value={currentLabel}
+        options={SORT_LABELS}
+        onChange={(label) => {
+          const selected = SORT_OPTIONS.find(([, optionLabel]) => optionLabel === label);
+          if (selected) onChange(selected[0]);
+        }}
+        placeholder="مرتب‌سازی"
+      />
+    </div>
   );
 }

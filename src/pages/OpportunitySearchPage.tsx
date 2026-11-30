@@ -52,15 +52,15 @@ export default function OpportunitySearchPage() {
               <ArrowRight className="size-5" />
             </Link>
 
-            <label className="flex h-11 flex-1 items-center gap-2 rounded-xl border border-border-decorative bg-surface-card px-3 focus-within:border-action-primary">
-              <Search className="size-4 text-charcoal-2" />
+            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border-decorative bg-surface-card px-3 focus-within:border-action-primary">
+              <Search className="size-4 shrink-0 text-charcoal-2" />
               <input
                 value={filters.query}
                 onChange={(event) =>
                   setFilters({ ...filters, query: event.target.value })
                 }
                 placeholder="جستجو در فرصت‌ها"
-                className="w-full bg-transparent text-label outline-none"
+                className="w-full min-w-0 bg-transparent text-label outline-none"
               />
             </label>
 
