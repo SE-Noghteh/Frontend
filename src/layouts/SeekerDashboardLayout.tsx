@@ -2,6 +2,7 @@
  * Layout of the job-seeker dashboard: top bar + sidebar (bottom bar and drawer on phones) + page content.
  */
 
+import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { SeekerParentFooter } from "@/components/features/Seeker/SeekerParentFooter";
@@ -15,6 +16,7 @@ import {
   seekerRoutes,
   seekerSidebarItems,
 } from "@/data/seekerSidebarItems";
+import { logout as logoutJobSeeker } from "@/services/Auth/JobSeeker/jobSeekerAuthService";
 import { useSidebar } from "@/hooks/useSidebar";
 import { useAuthStore, useIsAuthenticatedJobSeeker } from "@/store/auth/useAuthStore";
 
@@ -32,6 +34,8 @@ function getActiveKey(pathname: string): string {
 }
 
 export default function SeekerDashboardLayout() {
+  const queryClient = useQueryClient();
+  const logoutLocal = useAuthStore((state) => state.logout);
   const canAccess = useIsAuthenticatedJobSeeker();
   const isRestoring = useAuthStore((state) => state.isRestoringJobSeeker);
   const user = useAuthStore((state) => state.user);
@@ -65,14 +69,28 @@ export default function SeekerDashboardLayout() {
     if (target) navigate(target);
   };
 
+  const handleLogout = async () => {
+    try {
+      await logoutJobSeeker();
+    } catch {
+      // Even if server revocation fails, clear this browser's session.
+    } finally {
+      logoutLocal();
+      queryClient.clear();
+      navigate("/", { replace: true });
+    }
+  };
+
   return (
     <div className="min-h-svh bg-background-page text-text-primary">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 pb-24 lg:gap-6 lg:p-6">
         <DashboardHeader
           userName={user.fullName}
+          userEmail={user.email}
           userRoleLabel="کارجو"
           role="seeker"
-          homeTo="/seeker/ads"
+          homeTo="/"
+          onLogout={handleLogout}
         />
 
         <div className="flex items-start gap-6">

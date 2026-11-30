@@ -1,12 +1,8 @@
-import { useState } from "react";
-
 import { AdListItem } from "@/components/features/SeekerAds/AdListItem";
 import { AdsEmptyState } from "@/components/features/SeekerAds/AdsEmptyState";
-import { AdsFilterDialog } from "@/components/features/SeekerAds/AdsFilterDialog";
 import { AdsToolbar } from "@/components/features/SeekerAds/AdsToolbar";
 import { RecommendedAds } from "@/components/features/SeekerAds/RecommendedAds";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
-import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { TabPills } from "@/components/ui/TabPills";
 import { useSeekerAds } from "@/hooks/useSeekerAds";
@@ -40,8 +36,6 @@ export default function SeekerAdsPage() {
     setQuery,
     sort,
     setSort,
-    filters,
-    setFilters,
     hasActiveFilters,
     clearFilters,
     toggleSaved,
@@ -49,8 +43,6 @@ export default function SeekerAdsPage() {
     isFetching,
     isError,
   } = useSeekerAds();
-
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const showRecommendedBox =
     tab === "all" && !query && !hasActiveFilters;
@@ -71,17 +63,6 @@ export default function SeekerAdsPage() {
         ]}
         title="آگهی‌ها"
         subtitle={subtitle}
-        action={
-          <Button
-            variant="secondary"
-            size="sm"
-            fullWidth
-            className="md:w-auto"
-            onClick={() => setIsFilterOpen(true)}
-          >
-            فیلترها
-          </Button>
-        }
       />
 
       <TabPills
@@ -132,16 +113,6 @@ export default function SeekerAdsPage() {
           ))}
         </ul>
       )}
-
-      <AdsFilterDialog
-        isOpen={isFilterOpen}
-        filters={filters}
-        onApply={(next) => {
-          setFilters(next);
-          setIsFilterOpen(false);
-        }}
-        onClose={() => setIsFilterOpen(false)}
-      />
     </div>
   );
 }
