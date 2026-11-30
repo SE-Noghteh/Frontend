@@ -1,5 +1,6 @@
 // src/hooks/useAuth.ts
 import { useState } from "react";
+import { useNavigate } from "react-router-dom"; // ← اضافه شد
 import { isAxiosError } from "axios";
 import { login as loginEmployerService } from "@/services/Auth/authService";
 import { login as loginJobSeekerService } from "@/services/Auth/JobSeeker/jobSeekerAuthService";
@@ -8,6 +9,7 @@ import type { LoginFormValues } from "@/types/Auth/authTypes";
 import { getBackendFieldErrors } from "@/services/Auth/employerAuthService";
 
 export function useAuth() {
+  const navigate = useNavigate(); // ← اضافه شد
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const setUser = useAuthStore((state) => state.setUser);
@@ -30,7 +32,14 @@ export function useAuth() {
         }
         response = await loginEmployerService(values);
       }
+      
       setUser(response.user);
+      
+      // هدایت به صفحه وضعیت پرونده
+      if (role === "employer") {
+        navigate("/employer/status");
+      }
+      
     } catch (error: any) {
       if (role === "jobseeker") {
         setGlobalError(resolveLoginErrorMessage(error));
@@ -44,15 +53,11 @@ export function useAuth() {
   };
 
   const logout = () => {
-    // پاک کردن توکن‌های احتمالی از لوکال استوریج
     localStorage.removeItem("employerAccessToken");
     localStorage.removeItem("token");
     localStorage.removeItem("access_token");
     
-    // پاک کردن استیت کاربر (که خودش isAuthenticated رو هم false می‌کنه)
     setUser(null);
-    
-    // پاک کردن خطاها
     setGlobalError(null);
   };
 

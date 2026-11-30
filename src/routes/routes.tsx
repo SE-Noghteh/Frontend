@@ -4,6 +4,7 @@ import { JobSeekerResetPasswordPage } from "@/pages/JobSeekerResetPasswordPage";
 import { Navigate, createBrowserRouter } from "react-router-dom";
 import { EmployerLoginPage } from "@/pages/EmployerLoginPage";
 import { EmployerForgotPasswordPage } from "@/pages/EmployerForgotPasswordPage";
+import { EmployerStatusPage } from "@/pages/EmployerStatusPage"; // ← اضافه شد
 import { RoleSelectionPage } from "@/pages/RoleSelectionPage";
 
 import PublicLayout from "@/layouts/PublicLayout";
@@ -59,6 +60,16 @@ export const router = createBrowserRouter([
     path: "/employer/forgot-password",
     element: <EmployerForgotPasswordPage />,
   },
+  // 🔽 مسیرهای جدید کارفرما
+  {
+    path: "/employer/status",
+    element: <EmployerStatusPage />,
+  },
+  {
+    path: "/employer/correction",
+    element: <div>صفحه اصلاح اطلاعات (به زودی)</div>, // فعلاً یه div ساده، بعداً کامپوننتش رو می‌سازیم
+  },
+  // 🔼
   {
     path: "/seeker",
     element: <SeekerDashboardLayout />,
