@@ -7,7 +7,8 @@ export type EmployerAdStatus =
   | "published"
   | "collaboration"
   | "expired"
-  | "closed";
+  | "closed"
+  | "unknown";
 
 export type EmployerAdsTab =
   | "all"
@@ -49,4 +50,5 @@ export interface EmployerAd {
   internshipDuration?: string;
   weeklyHours?: string;
   hasAllowance?: boolean;
+  source?: "backend";
 }

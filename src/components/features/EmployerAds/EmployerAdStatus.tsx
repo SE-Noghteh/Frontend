@@ -1,4 +1,3 @@
-
 import { StatusChip } from "@/components/ui/StatusChip";
 
 import type { StatusTone } from "@/components/ui/StatusChip";
@@ -22,6 +21,10 @@ const STATUS_CONFIG: Record<
   },
   closed: {
     label: "بسته‌شده",
+    tone: "neutral",
+  },
+  unknown: {
+    label: "وضعیت نامشخص",
     tone: "neutral",
   },
 };

@@ -226,8 +226,8 @@ function ServerEditAdForm({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const changedFields = changedPostingFields(initialForm, form);
-  const detailPath = `/employer/ads/${posting.id}/published?source=backend&kind=${posting.details.opportunity_type}`;
-
+  const detailPath =
+  `/employer/ads/${posting.id}/published?source=backend&kind=${posting.details.opportunity_type}&view=detail`;
   function handleReview() {
     if (!validateStep()) return;
     if (!changedFields.length) {

@@ -26,6 +26,23 @@ export interface PostingAttachment {
   size: number;
   url: string;
 }
+export interface EmployerPostingSummary {
+  id: number;
+  opportunity_type: PostingKind;
+  title: string;
+  status: string;
+  apply_deadline?: string;
+  created_at: string;
+  published_at?: string;
+  updated_at?: string;
+}
+
+export interface EmployerPostingPage {
+  data: EmployerPostingSummary[];
+  limit: number;
+  offset: number;
+  total: number;
+}
 
 export class PostingApiError extends Error {
   constructor(
@@ -223,6 +240,23 @@ export async function updatePosting(
     body: JSON.stringify(input),
   });
 }
+export async function deletePosting(
+  kind: PostingKind,
+  id: number,
+  token?: string,
+): Promise<void> {
+  if (!Number.isSafeInteger(id) || id < 1) {
+    throw new Error("شناسه آگهی معتبر نیست.");
+  }
+
+  await request<void>(
+    postingPath(kind, id),
+    requireToken(token),
+    {
+      method: "DELETE",
+    },
+  );
+}
 
 export async function replacePostingAttachments(
   id: number,
@@ -286,4 +320,78 @@ export async function downloadPostingAttachments(
       : expectedType || blob.type;
     return new File([blob], attachment.name, { type });
   }));
+}
+
+
+export async function getEmployerPostings(
+  token?: string,
+): Promise<EmployerPostingSummary[]> {
+  const authToken = requireToken(token);
+  const limit = 100;
+  let offset = 0;
+
+  const allPostings: EmployerPostingSummary[] = [];
+
+  while (true) {
+    const page = await request<EmployerPostingPage>(
+      `/employer/postings?limit=${limit}&offset=${offset}`,
+      authToken,
+    );
+
+    if (
+      !page ||
+      !Array.isArray(page.data) ||
+      !Number.isSafeInteger(page.total) ||
+      page.total < 0
+    ) {
+      throw new Error("ساختار فهرست آگهی‌ها معتبر نیست.");
+    }
+
+    const valid = page.data.every(
+      item =>
+        Number.isSafeInteger(item.id) &&
+        item.id > 0 &&
+        typeof item.title === "string" &&
+        (item.opportunity_type === "work" ||
+          item.opportunity_type === "internship") &&
+        typeof item.status === "string",
+    );
+
+    if (!valid) {
+      throw new Error("اطلاعات یکی از آگهی‌های دریافتی معتبر نیست.");
+    }
+
+    allPostings.push(...page.data);
+
+    if (page.data.length === 0) break;
+
+    offset += page.data.length;
+
+    if (offset >= page.total) break;
+  }
+
+  return allPostings;
+}
+
+export async function topUpEmployerWallet(
+  token?: string,
+): Promise<PublicationQuote> {
+  const result = await request<PublicationQuote>(
+    "/employer/wallet/top-up",
+    requireToken(token),
+    {
+      method: "POST",
+    },
+  );
+
+  if (
+    !result ||
+    !Number.isSafeInteger(result.wallet_balance_toman) ||
+    !Number.isSafeInteger(result.fee_toman) ||
+    typeof result.can_pay !== "boolean"
+  ) {
+    throw new Error("پاسخ شارژ کیف پول معتبر نیست.");
+  }
+
+  return result;
 }
