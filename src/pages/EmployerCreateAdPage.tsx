@@ -1,0 +1,1149 @@
+
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+
+import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { Dropdown } from "@/components/ui/Dropdown";
+
+import { CreateAdStepper } from "@/components/features/EmployerCreateAd/CreateAdStepper";
+import { AdKindStep } from "@/components/features/EmployerCreateAd/AdKindStep";
+import { AdDetailsStep } from "@/components/features/EmployerCreateAd/AdDetailsStep";
+import { AdConditionsStep } from "@/components/features/EmployerCreateAd/AdConditionsStep";
+import { AdReviewStep } from "@/components/features/EmployerCreateAd/AdReviewStep";
+import { AdPublishStep } from "@/components/features/EmployerCreateAd/AdPublishStep";
+
+import { WalletTopUpDialog } from "@/components/features/EmployerWallet/WalletTopUpDialog";
+
+import { useCreateEmployerAd } from "@/hooks/useCreateEmployerAd";
+import { useEmployerStore } from "@/store/employer/useEmployerStore";
+import { useToastStore } from "@/store/ui/useToastStore";
+
+import { adToForm, } from "@/utils/employerAdEdit";
+import { canRepublishAd } from "@/utils/employerAdStatus";
+import { validateAdDates } from "@/utils/dateValidation";
+
+import {
+  INITIAL_CREATE_AD_FORM,
+  type CreateAdForm,
+} from "@/types/Employer/createAd";
+
+import type {
+  EmployerAd,
+  EmployerAdStatus,
+} from "@/types/Employer/employer";
+
+import {
+  draftInput,
+  loginEmployer,
+  readEmployerSession,
+  type EmployerType,
+} from "@/services/Employer/workDraftApi";
+
+import {
+  downloadPostingAttachments,
+  getEmployerAccessToken,
+  getPostingById,
+  getPublicationQuote,
+  postingApiErrorMessage,
+  PostingApiError,
+  publishPosting,
+  replacePostingAttachments,
+  type PublicationQuote,
+  type PostingInput,
+  type PostingKind,
+} from "@/services/Employer/postingApi";
+
+import { postingToForm } from "@/services/Employer/postingForm";
+
+
+/* -------------------------------------------------------------------------- */
+/*                            STATUS NORMALIZATION                            */
+/* -------------------------------------------------------------------------- */
+
+function normalizeEmployerStatus(status: string): EmployerAdStatus {
+  const validStatuses: EmployerAdStatus[] = [
+    "published",
+    "collaboration",
+    "expired",
+    "closed",
+  ];
+
+  if (!validStatuses.includes(status as EmployerAdStatus)) {
+    throw new Error(`وضعیت آگهی از طرف سرور شناخته نشد: ${status}`);
+  }
+
+  return status as EmployerAdStatus;
+}
+
+
+/* -------------------------------------------------------------------------- */
+/*                              MAIN PAGE                                     */
+/* -------------------------------------------------------------------------- */
+
+export default function EmployerCreateAdPage() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+
+  const sourceId = params.get("republish");
+
+  const backendRepublish = params.get("source") === "backend";
+
+  const rawKind = params.get("kind");
+
+  const kindHint: PostingKind | undefined =
+    rawKind === "work" || rawKind === "internship"
+      ? rawKind
+      : undefined;
+
+  const source = useEmployerStore(
+    state => state.ads.find(ad => ad.id === sourceId),
+  );
+
+  // Backend republish flow
+  if (backendRepublish && sourceId) {
+    return (
+      <BackendRepublishLoader
+        sourceId={sourceId}
+        kindHint={kindHint}
+      />
+    );
+  }
+
+  // Invalid backend republish URL
+  if (backendRepublish && !sourceId) {
+    return (
+      <div
+        dir="rtl"
+        className="flex flex-col items-center gap-4 rounded-2xl border border-border-soft bg-white p-8 text-center"
+      >
+        <h1 className="text-card-title font-bold">
+          آگهی موردنظر مشخص نشده است
+        </h1>
+
+        <p className="text-label text-text-secondary">
+          شناسه آگهی برای انتشار مجدد ارسال نشده است.
+        </p>
+
+        <Button onClick={() => navigate("/employer/ads")}>
+          بازگشت به آگهی‌ها
+        </Button>
+      </div>
+    );
+  }
+
+  // Legacy local-store republish validation
+  if (
+    sourceId !== null &&
+    (!source || !canRepublishAd(source))
+  ) {
+    return (
+      <div
+        dir="rtl"
+        className="flex flex-col items-center gap-4 rounded-2xl border border-border-soft bg-white p-8 text-center"
+      >
+        <h1 className="text-card-title font-bold">
+          انتشار دوباره امکان‌پذیر نیست
+        </h1>
+
+        <p className="text-label text-text-secondary">
+          فقط آگهی‌های بسته‌شده یا منقضی‌شده قابل انتشار دوباره هستند.
+        </p>
+
+        <Button onClick={() => navigate("/employer/ads")}>
+          بازگشت به آگهی‌ها
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <CreateForm
+      key={sourceId ?? "new"}
+      source={source}
+    />
+  );
+}
+
+
+/* -------------------------------------------------------------------------- */
+/*                       BACKEND REPUBLISH DATA LOADER                        */
+/* -------------------------------------------------------------------------- */
+
+interface BackendRepublishData {
+  id: number;
+  title: string;
+  kind: PostingKind;
+  initialForm: CreateAdForm;
+}
+
+function BackendRepublishLoader({
+  sourceId,
+  kindHint,
+}: {
+  sourceId: string;
+  kindHint?: PostingKind;
+}) {
+  const navigate = useNavigate();
+
+  const [data, setData] = useState<BackendRepublishData | null>(null);
+
+  const [loading, setLoading] = useState(true);
+
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSource() {
+      try {
+        const id = Number(sourceId);
+
+        if (!Number.isSafeInteger(id) || id < 1) {
+          throw new Error("شناسه آگهی معتبر نیست.");
+        }
+
+        const token = getEmployerAccessToken();
+
+        if (!token) {
+          throw new Error(
+            "برای دریافت آگهی قبلی، ابتدا وارد حساب کارفرما شوید.",
+          );
+        }
+
+        // Fetch the original posting from backend
+        const posting = await getPostingById(
+          id,
+          token,
+          kindHint,
+        );
+
+        const kind = posting.details.opportunity_type;
+
+        const currentForm = postingToForm(posting);
+
+        // Validate the backend status
+        const status = normalizeEmployerStatus(posting.status);
+
+        // Build a temporary EmployerAd object for eligibility checking
+        const sourceAd: EmployerAd = {
+          id: String(posting.id),
+          title: posting.title,
+          kind,
+          status,
+          createdAt: posting.created_at,
+          deadline: currentForm.deadline,
+          applicants: [],
+          applicantsCount: 0,
+          newApplicantsCount: 0,
+          source: "backend",
+        };
+
+        // Only expired or closed postings can be republished
+        if (!canRepublishAd(sourceAd)) {
+          throw new Error(
+            "فقط آگهی‌های بسته‌شده یا منقضی‌شده قابل انتشار دوباره هستند.",
+          );
+        }
+
+        // Download existing attachments for work postings
+        let attachments: File[] = [];
+
+        if (
+          kind === "work" &&
+          posting.attachments.length > 0
+        ) {
+          attachments = await downloadPostingAttachments(
+            posting.attachments,
+          );
+        }
+
+        // Prepare a new form based on the original posting
+        const initialForm: CreateAdForm = {
+          ...postingToForm(posting, attachments),
+
+          // New publication requires new dates
+          deadline: "",
+          deliveryDate: "",
+
+          // Terms must be accepted again
+          acceptedTerms: false,
+        };
+
+        if (!active) return;
+
+        setData({
+          id: posting.id,
+          title: posting.title,
+          kind,
+          initialForm,
+        });
+
+      } catch (reason) {
+        if (active) {
+          setError(postingApiErrorMessage(reason));
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadSource();
+
+    return () => {
+      active = false;
+    };
+  }, [sourceId, kindHint]);
+
+  if (loading) {
+    return (
+      <div
+        role="status"
+        className="rounded-2xl border border-border-soft bg-white p-8 text-center text-label text-text-secondary"
+      >
+        در حال دریافت اطلاعات آگهی قبلی از سرور...
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div
+        dir="rtl"
+        className="flex flex-col items-center gap-4 rounded-2xl border border-border-soft bg-white p-8 text-center"
+      >
+        <h1 className="text-card-title font-bold">
+          دریافت آگهی برای انتشار مجدد ناموفق بود
+        </h1>
+
+        <p
+          role="alert"
+          className="text-label text-error"
+        >
+          {error || "اطلاعات آگهی دریافت نشد."}
+        </p>
+
+        <Button
+          variant="secondary"
+          onClick={() => navigate("/employer/ads")}
+        >
+          بازگشت به آگهی‌ها
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <CreateForm
+      key={`backend-republish-${data.id}`}
+      backendSource={{
+        id: data.id,
+        title: data.title,
+        kind: data.kind,
+      }}
+      backendInitialForm={data.initialForm}
+    />
+  );
+}
+
+
+/* -------------------------------------------------------------------------- */
+/*                             CREATE FORM                                    */
+/* -------------------------------------------------------------------------- */
+
+function CreateForm({
+  source,
+  backendSource,
+  backendInitialForm,
+}: {
+  source?: EmployerAd;
+
+  backendSource?: {
+    id: number;
+    title: string;
+    kind: PostingKind;
+  };
+
+  backendInitialForm?: CreateAdForm;
+}) {
+  const navigate = useNavigate();
+
+  const showToast = useToastStore(
+    state => state.showToast,
+  );
+
+  const isRepublish = Boolean(
+    source || backendSource,
+  );
+
+  const sourceTitle =
+    source?.title ?? backendSource?.title;
+
+  const title = isRepublish
+    ? "انتشار دوباره آگهی"
+    : "آگهی جدید";
+
+  const returnTo = backendSource
+    ? `/employer/ads/${backendSource.id}/published?source=backend&kind=${backendSource.kind}&view=detail`
+    : source
+      ? `/employer/ads/${source.id}`
+      : "/employer/ads";
+
+  // Initial form for new, local-republished and backend-republished postings
+  const initialForm: CreateAdForm =
+    backendInitialForm ??
+    (
+      source
+        ? {
+            ...adToForm(source),
+
+            deadline: "",
+            deliveryDate: "",
+
+            acceptedTerms: false,
+
+            collaborationMode:
+              source.collaborationMode === "دورکاری"
+                ? "آنلاین"
+                : (source.collaborationMode ?? ""),
+          }
+        : INITIAL_CREATE_AD_FORM
+    );
+
+  const {
+    step,
+    form,
+    errors,
+    updateField,
+    validateStep,
+    nextStep,
+    previousStep,
+    goToStep,
+  } = useCreateEmployerAd(initialForm);
+
+
+  /* ------------------------------------------------------------------------ */
+  /*                                STATES                                    */
+  /* ------------------------------------------------------------------------ */
+
+  const [loading, setLoading] = useState(false);
+
+  const [publishError, setPublishError] = useState("");
+
+  const [flowError, setFlowError] = useState("");
+
+  const [cancelOpen, setCancelOpen] = useState(false);
+
+  const [topUpOpen, setTopUpOpen] = useState(false);
+
+  const [authReady, setAuthReady] = useState(
+    () => Boolean(getEmployerAccessToken()),
+  );
+
+  const [employerType, setEmployerType] = useState<EmployerType>(
+    readEmployerSession()?.type ?? "individual",
+  );
+
+  const [phone, setPhone] = useState("");
+
+  const [password, setPassword] = useState("");
+
+  const [quote, setQuote] = useState<PublicationQuote | null>(null);
+
+  const [quoteLoading, setQuoteLoading] = useState(false);
+
+  const [quoteError, setQuoteError] = useState("");
+
+  const [quoteReload, setQuoteReload] = useState(0);
+
+
+  /* ------------------------------------------------------------------------ */
+  /*                              REQUEST LOCKS                               */
+  /* ------------------------------------------------------------------------ */
+
+  const publishing = useRef(false);
+
+  const authenticating = useRef(false);
+
+  const idempotency = useRef<{
+    signature: string;
+    key: string;
+  } | null>(null);
+
+
+  /* ------------------------------------------------------------------------ */
+  /*                         PUBLICATION QUOTE                                 */
+  /* ------------------------------------------------------------------------ */
+
+  useEffect(() => {
+    if (step !== 5) return;
+
+    let active = true;
+
+    const token = getEmployerAccessToken();
+
+    if (!token) {
+      setQuote(null);
+      setQuoteLoading(false);
+
+      setQuoteError(
+        "برای مشاهده هزینه و موجودی کیف پول، ابتدا وارد حساب کارفرما شوید.",
+      );
+
+      return;
+    }
+
+    setQuoteLoading(true);
+    setQuoteError("");
+
+    getPublicationQuote(token)
+      .then(result => {
+        if (active) {
+          setQuote(result);
+        }
+      })
+      .catch(error => {
+        if (active) {
+          setQuote(null);
+
+          setQuoteError(
+            postingApiErrorMessage(error),
+          );
+
+          if (
+            error instanceof PostingApiError &&
+            error.status === 401
+          ) {
+            setAuthReady(false);
+          }
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setQuoteLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [step, authReady, quoteReload]);
+
+
+  /* ------------------------------------------------------------------------ */
+  /*                         WALLET INFORMATION                               */
+  /* ------------------------------------------------------------------------ */
+
+  const balance = quote?.wallet_balance_toman ?? 0;
+
+  const fee = quote?.fee_toman ?? 0;
+
+
+  /* ------------------------------------------------------------------------ */
+  /*                             EMPLOYER LOGIN                               */
+  /* ------------------------------------------------------------------------ */
+
+  async function handleLogin() {
+    if (
+      authenticating.current ||
+      loading
+    ) {
+      return;
+    }
+
+    authenticating.current = true;
+
+    setLoading(true);
+
+    setFlowError("");
+
+    try {
+      await loginEmployer(
+        employerType,
+        phone,
+        password,
+      );
+
+      setAuthReady(true);
+
+    } catch (error) {
+      setFlowError(
+        postingApiErrorMessage(error),
+      );
+
+    } finally {
+      setPassword("");
+
+      authenticating.current = false;
+
+      setLoading(false);
+    }
+  }
+
+
+  /* ------------------------------------------------------------------------ */
+  /*                         CONTINUE TO PAYMENT                              */
+  /* ------------------------------------------------------------------------ */
+
+  function continueToPayment() {
+    if (
+      loading ||
+      step !== 4 ||
+      !validateStep()
+    ) {
+      return;
+    }
+
+    setFlowError("");
+
+    const token = getEmployerAccessToken();
+
+    if (!token) {
+      setAuthReady(false);
+
+      setFlowError(
+        "برای ادامه و انتشار آگهی، ابتدا با حساب کارفرما وارد شوید.",
+      );
+
+      return;
+    }
+
+    try {
+      // Validate the complete backend payload before payment
+      draftInput(form);
+
+      nextStep();
+
+    } catch (error) {
+      setFlowError(
+        postingApiErrorMessage(error),
+      );
+    }
+  }
+
+
+  /* ------------------------------------------------------------------------ */
+  /*                            PUBLISH POSTING                               */
+  /* ------------------------------------------------------------------------ */
+
+  async function publishAd() {
+    if (
+      publishing.current ||
+      loading ||
+      step !== 5 ||
+      !form.kind ||
+      !form.acceptedTerms
+    ) {
+      return;
+    }
+
+    const token = getEmployerAccessToken();
+
+    if (!token) {
+      setPublishError(
+        "نشست ورود معتبر نیست؛ دوباره وارد حساب کارفرما شوید.",
+      );
+
+      setAuthReady(false);
+
+      return;
+    }
+
+    if (!quote) {
+      setPublishError(
+        quoteError ||
+        "هزینه و موجودی کیف پول از سرور دریافت نشده است.",
+      );
+
+      return;
+    }
+
+    if (!quote.can_pay) {
+      setPublishError(
+        "موجودی کیف پول برای انتشار این آگهی کافی نیست.",
+      );
+
+      return;
+    }
+
+    const kind = form.kind;
+
+    // Validate dates again before publication
+    const dateErrors = validateAdDates(
+      form.deadline,
+      form.deliveryDate,
+      kind === "internship",
+    );
+
+    if (
+      dateErrors.deadline ||
+      dateErrors.deliveryDate
+    ) {
+      goToStep(3);
+
+      showToast({
+        tone: "error",
+        title: "تاریخ‌ها را بررسی کنید",
+        description:
+          dateErrors.deadline ??
+          dateErrors.deliveryDate ??
+          "",
+      });
+
+      return;
+    }
+
+    let input: PostingInput;
+
+    try {
+      input = draftInput(form);
+
+    } catch (error) {
+      setPublishError(
+        postingApiErrorMessage(error),
+      );
+
+      return;
+    }
+
+    // Build a stable signature for idempotency
+    const signature = JSON.stringify({
+      input,
+
+      attachments: form.attachments.map(file => ({
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        lastModified: file.lastModified,
+      })),
+    });
+
+    if (
+      !idempotency.current ||
+      idempotency.current.signature !== signature
+    ) {
+      idempotency.current = {
+        signature,
+        key: crypto.randomUUID(),
+      };
+    }
+
+    publishing.current = true;
+
+    setLoading(true);
+
+    setPublishError("");
+
+    try {
+      // Publication and wallet debit happen in one backend transaction
+      const publication = await publishPosting(
+        input,
+        idempotency.current.key,
+        token,
+      );
+
+      let attachmentWarning = "";
+
+      // Upload work attachments after successful publication
+      if (
+        kind === "work" &&
+        form.attachments.length > 0
+      ) {
+        try {
+          await replacePostingAttachments(
+            publication.id,
+            form.attachments,
+            token,
+          );
+
+        } catch (error) {
+          // Publication already succeeded.
+          // Never retry the paid POST because attachment upload failed.
+          attachmentWarning =
+            `آگهی منتشر شد، اما بارگذاری پیوست‌ها کامل نشد: ${postingApiErrorMessage(error)}`;
+        }
+      }
+
+      navigate(
+        `/employer/ads/${publication.id}/published?source=backend&kind=${kind}`,
+        {
+          replace: true,
+
+          state: {
+            backendPublication: true,
+            attachmentWarning,
+          },
+        },
+      );
+
+    } catch (error) {
+      setPublishError(
+        postingApiErrorMessage(error),
+      );
+
+      if (
+        error instanceof PostingApiError &&
+        error.status === 402
+      ) {
+        idempotency.current = null;
+
+        setQuoteReload(value => value + 1);
+      }
+
+    } finally {
+      publishing.current = false;
+
+      setLoading(false);
+    }
+  }
+
+
+  /* ------------------------------------------------------------------------ */
+  /*                                RENDER                                    */
+  /* ------------------------------------------------------------------------ */
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+
+      {/* Page Header */}
+      <PageHeader
+        breadcrumb={[
+          {
+            label: "آگهی‌ها",
+            to: "/employer/ads",
+          },
+
+          ...(sourceTitle
+            ? [
+                {
+                  label: sourceTitle,
+                  to: returnTo,
+                },
+              ]
+            : []),
+
+          {
+            label: title,
+          },
+        ]}
+        title={title}
+        subtitle={`مرحله ${step.toLocaleString("fa-IR")} از ۵`}
+      />
+
+
+      {/* Republish Information */}
+      {isRepublish && (
+        <div className="rounded-xl border border-border-soft bg-green-7 p-4 text-label leading-7">
+          اطلاعات آگهی قبلی در فرم قرار گرفته است.
+
+          مهلت درخواست و تحویل جدید را تعیین کنید.
+
+          پس از پرداخت، آگهی جدید بدون متقاضی منتشر می‌شود
+          و آگهی قبلی محفوظ می‌ماند.
+        </div>
+      )}
+
+
+      {/* Stepper */}
+      <CreateAdStepper
+        step={step}
+        onSelect={target => {
+          if (!loading) {
+            goToStep(target);
+          }
+        }}
+      />
+
+
+      {/* Main Form */}
+      <section className="rounded-2xl border border-border-soft bg-white p-4 lg:p-6">
+
+        {/* Step 1: Ad Kind */}
+        {step === 1 && (
+          <AdKindStep
+            value={form.kind}
+            onChange={value => {
+              updateField("kind", value);
+            }}
+            disabled={loading}
+          />
+        )}
+
+
+        {/* Step 2: Ad Details */}
+        {step === 2 && (
+          <AdDetailsStep
+            form={form}
+            errors={errors}
+            updateField={updateField}
+          />
+        )}
+
+
+        {/* Step 3: Conditions */}
+        {step === 3 && (
+          <AdConditionsStep
+            form={form}
+            errors={errors}
+            updateField={updateField}
+          />
+        )}
+
+
+        {/* Step 4: Review and Authentication */}
+        {step === 4 && (
+          <>
+            <AdReviewStep
+              form={form}
+              error={errors.acceptedTerms}
+              onAccept={value => {
+                if (!loading) {
+                  updateField("acceptedTerms", value);
+                }
+              }}
+              onEdit={target => {
+                if (!loading) {
+                  goToStep(target);
+                }
+              }}
+            />
+
+            {!authReady && (
+              <div className="mt-4 flex flex-col gap-3 rounded-xl border border-border-soft bg-background-page p-4">
+
+                <h3 className="text-label font-bold">
+                  ورود به حساب کارفرما
+                </h3>
+
+                <div className="grid gap-3 md:grid-cols-2">
+
+                  <Dropdown
+                    value={
+                      employerType === "individual"
+                        ? "حقیقی"
+                        : "حقوقی"
+                    }
+                    options={[
+                      "حقیقی",
+                      "حقوقی",
+                    ]}
+                    onChange={value => {
+                      setEmployerType(
+                        value === "حقیقی"
+                          ? "individual"
+                          : "legal",
+                      );
+                    }}
+                    disabled={loading}
+                  />
+
+                  <input
+                    aria-label="شماره موبایل"
+                    type="tel"
+                    autoComplete="username"
+                    placeholder="شماره موبایل"
+                    value={phone}
+                    onChange={event => {
+                      setPhone(event.target.value);
+                    }}
+                    disabled={loading}
+                    className="rounded-lg border border-border-soft bg-white px-3 py-2 text-label"
+                  />
+
+                  <input
+                    aria-label="رمز عبور"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="رمز عبور"
+                    value={password}
+                    onChange={event => {
+                      setPassword(event.target.value);
+                    }}
+                    disabled={loading}
+                    className="rounded-lg border border-border-soft bg-white px-3 py-2 text-label"
+                  />
+
+                  <Button
+                    variant="secondary"
+                    disabled={
+                      loading ||
+                      !phone ||
+                      !password
+                    }
+                    onClick={handleLogin}
+                  >
+                    ورود
+                  </Button>
+
+                </div>
+              </div>
+            )}
+
+            {flowError && (
+              <p
+                role="alert"
+                className="mt-3 text-label text-error"
+              >
+                {flowError}
+              </p>
+            )}
+          </>
+        )}
+
+
+        {/* Step 5: Publication and Payment */}
+        {step === 5 && (
+          <>
+            <AdPublishStep
+              fee={fee}
+              balance={balance}
+              error={publishError || quoteError}
+            />
+
+            {quoteLoading && (
+              <p
+                role="status"
+                className="mt-3 text-caption text-text-secondary"
+              >
+                در حال دریافت هزینه انتشار و موجودی کیف پول از سرور...
+              </p>
+            )}
+
+            {!quoteLoading && quote && (
+              <div className="mt-4 flex flex-col gap-3 rounded-xl border border-border-soft bg-background-page p-4 sm:flex-row sm:items-center sm:justify-between">
+
+                <p className="text-caption leading-6 text-text-secondary">
+                  {quote.can_pay
+                    ? "موجودی و هزینه انتشار از سرور دریافت شده است. با تأیید نهایی، هزینه در همان تراکنش انتشار کسر می‌شود."
+                    : `برای انتشار این آگهی به ${(quote.fee_toman - quote.wallet_balance_toman).toLocaleString("fa-IR")} تومان موجودی بیشتر نیاز دارید.`
+                  }
+                </p>
+
+                <Button
+                  variant="secondary"
+                  disabled={loading}
+                  className="shrink-0"
+                  onClick={() => setTopUpOpen(true)}
+                >
+                  شارژ کیف پول
+                </Button>
+
+              </div>
+            )}
+          </>
+        )}
+
+
+        {/* Navigation Buttons */}
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
+
+          {step > 1 ? (
+            <Button
+              variant="secondary"
+              onClick={previousStep}
+              disabled={loading}
+              className="sm:min-w-24"
+            >
+              قبل
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              onClick={() => setCancelOpen(true)}
+            >
+              انصراف
+            </Button>
+          )}
+
+          <Button
+            className="flex-1"
+            fullWidth
+            loading={loading}
+            disabled={
+              loading ||
+              (step === 1 && !form.kind) ||
+              (step === 4 && !authReady) ||
+              (
+                step === 5 &&
+                (
+                  quoteLoading ||
+                  !quote ||
+                  !quote.can_pay
+                )
+              )
+            }
+            onClick={
+              step === 5
+                ? publishAd
+                : step === 4
+                  ? continueToPayment
+                  : nextStep
+            }
+          >
+            {step === 5
+              ? (
+                  isRepublish
+                    ? "پرداخت و انتشار دوباره"
+                    : "پرداخت و انتشار آگهی"
+                )
+              : step === 4
+                ? "ادامه به پرداخت"
+                : "ادامه"
+            }
+          </Button>
+
+        </div>
+
+      </section>
+
+
+      {/* Wallet Top-Up Dialog */}
+      <WalletTopUpDialog
+        isOpen={topUpOpen}
+        onClose={() => setTopUpOpen(false)}
+        onSuccess={() => {
+          setQuoteReload(value => value + 1);
+        }}
+        minimumNeeded={Math.max(0, fee - balance)}
+      />
+
+
+      {/* Cancel Dialog */}
+      <Dialog
+        isOpen={cancelOpen}
+        title="انصراف از انتشار آگهی"
+        onClose={() => setCancelOpen(false)}
+      >
+        <p className="text-label text-text-secondary">
+          اطلاعات واردشده هنوز منتشر نشده است.
+          با خروج از این صفحه، تغییرات ذخیره‌نشده از بین می‌روند.
+          آیا مطمئن هستید؟
+        </p>
+
+        <div className="mt-5 flex flex-col gap-3">
+
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={() => setCancelOpen(false)}
+          >
+            ادامه
+          </Button>
+
+          <Button
+            color="error"
+            fullWidth
+            onClick={() => navigate(returnTo)}
+          >
+            انصراف
+          </Button>
+
+        </div>
+      </Dialog>
+
+    </div>
+  );
+}

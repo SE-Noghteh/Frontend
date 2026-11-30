@@ -24,7 +24,7 @@ export function AboutCta() {
               همراه فرزندش است؛ زدلنسر جای شماست.
             </p>
             <Link
-              to="/"
+              to="/signup"
               className="mt-8 inline-block rounded-xl bg-accent-default px-8 py-3 font-semibold text-charcoal transition hover:-translate-y-0.5 hover:bg-peach-5"
             >
               شروع کن
