@@ -10,36 +10,18 @@ interface ParentPasswordCriteriaProps {
   showMatch?: boolean;
 }
 
-function passwordByteLength(value: string): number {
-  return new TextEncoder().encode(value).length;
-}
+export function getParentPasswordChecks(password: string) {
+  const byteLength = new TextEncoder().encode(password).length;
 
-export function getParentPasswordChecks(
-  password: string,
-) {
   return {
-    minLength: password.length >= 8,
-    latinCase:
-      /[a-z]/.test(password) &&
-      /[A-Z]/.test(password),
-    number: /\d/.test(password),
-    symbol: /[^A-Za-z0-9\s]/.test(password),
-    maxBytes: passwordByteLength(password) <= 72,
+    minBytes: byteLength >= 8,
+    maxBytes: byteLength <= 72,
   };
 }
 
-export function isValidParentPassword(
-  password: string,
-): boolean {
+export function isValidParentPassword(password: string): boolean {
   const checks = getParentPasswordChecks(password);
-
-  return (
-    checks.minLength &&
-    checks.latinCase &&
-    checks.number &&
-    checks.symbol &&
-    checks.maxBytes
-  );
+  return checks.minBytes && checks.maxBytes;
 }
 
 export function ParentPasswordCriteria({
@@ -48,23 +30,14 @@ export function ParentPasswordCriteria({
   showMatch = false,
 }: ParentPasswordCriteriaProps) {
   const checks = getParentPasswordChecks(password);
-
   const items = [
     {
-      label: "حداقل ۸ نویسه",
-      valid: checks.minLength,
+      label: "حداقل ۸ بایت",
+      valid: checks.minBytes,
     },
     {
-      label: "حرف بزرگ و کوچک لاتین",
-      valid: checks.latinCase,
-    },
-    {
-      label: "حداقل یک عدد",
-      valid: checks.number,
-    },
-    {
-      label: "حداقل یک نشانه (مثل ! # $)",
-      valid: checks.symbol,
+      label: "حداکثر ۷۲ بایت",
+      valid: checks.maxBytes,
     },
     ...(showMatch
       ? [
@@ -83,8 +56,7 @@ export function ParentPasswordCriteria({
       {items.map((item) => {
         const untouched =
           password.length === 0 &&
-          (!showMatch ||
-            confirmPassword.length === 0);
+          (!showMatch || confirmPassword.length === 0);
 
         return (
           <li
@@ -113,9 +85,7 @@ export function ParentPasswordCriteria({
 
             <span
               className={
-                item.valid && !untouched
-                  ? "text-success"
-                  : undefined
+                item.valid && !untouched ? "text-success" : undefined
               }
             >
               {item.label}
@@ -123,17 +93,6 @@ export function ParentPasswordCriteria({
           </li>
         );
       })}
-
-      {password.length > 0 &&
-      !checks.maxBytes ? (
-        <li className="flex items-center gap-2 text-caption text-error">
-          <XCircle
-            size={14}
-            aria-hidden="true"
-          />
-          رمز عبور نباید بیشتر از ۷۲ بایت باشد.
-        </li>
-      ) : null}
     </ul>
   );
 }

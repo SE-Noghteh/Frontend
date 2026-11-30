@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { ParentAuthTabs } from "@/components/features/Auth/Parent/ParentAuthTabs";
 import { ToastViewport } from "@/components/ui/ToastViewport";
+import "./parentAuthNoRequiredStars.css";
 
 interface ParentAuthLayoutProps {
   children: ReactNode;
@@ -44,7 +45,7 @@ export function ParentAuthLayout({
   hideTabs = false,
 }: ParentAuthLayoutProps) {
   return (
-    <div className="flex min-h-svh w-full flex-col bg-white lg:h-svh lg:min-h-0 lg:overflow-hidden">
+    <div className="parent-auth-layout flex min-h-svh w-full flex-col bg-white lg:h-svh lg:min-h-0 lg:overflow-hidden">
       <div
         className="flex min-h-0 flex-1 flex-col lg:flex-row lg:overflow-hidden"
         dir="ltr"
@@ -57,8 +58,6 @@ export function ParentAuthLayout({
             <BrandHeader />
           </div>
 
-          {/* On desktop, only this left content area scrolls. The header and
-              right-side hero image remain fixed within the viewport. */}
           <div className="mx-auto flex min-h-0 w-full max-w-[760px] flex-1 flex-col px-5 py-5 sm:px-8 lg:overflow-y-auto lg:overscroll-contain lg:px-12 lg:py-7">
             {!hideTabs ? (
               <ParentAuthTabs active={activeTab} />
@@ -75,9 +74,6 @@ export function ParentAuthLayout({
             <BrandHeader />
           </div>
 
-          {/* Keep the hero at viewport height on desktop. A lower object
-              position shifts the embedded copy upward and trims the lower
-              edge slightly, keeping the text visible in the fixed frame. */}
           <div className="h-44 overflow-hidden sm:h-56 lg:h-full lg:min-h-0">
             <img
               src="/images/parent-auth-hero.jpg"

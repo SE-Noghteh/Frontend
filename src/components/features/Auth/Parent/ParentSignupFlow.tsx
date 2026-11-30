@@ -5,6 +5,11 @@ import {
 } from "react-router-dom";
 
 import { AuthField } from "@/components/features/Auth/Parent/AuthField";
+import {
+  clearParentSignupDraft,
+  getParentSignupDraft,
+  saveParentSignupDraft,
+} from "@/components/features/Auth/Parent/parentSignupDraft";
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
 import { ParentConsentVideo } from "@/components/features/Auth/Parent/ParentConsentVideo";
 import { ParentDocumentUpload } from "@/components/features/Auth/Parent/ParentDocumentUpload";
@@ -144,38 +149,52 @@ function validateVideoFile(
 
 export function ParentSignupFlow() {
   const [searchParams] = useSearchParams();
+  const [restoredDraft] = useState(() =>
+    getParentSignupDraft(),
+  );
 
   const initialCode =
     searchParams.get("code")?.trim() ?? "";
 
   const [step, setStep] =
-    useState<1 | 2 | 3 | 4>(1);
+    useState<1 | 2 | 3 | 4>(
+      restoredDraft?.step ?? 1,
+    );
   const [code, setCode] = useState(
-    normalizeInvitationCode(initialCode),
+    restoredDraft?.code ??
+      normalizeInvitationCode(initialCode),
   );
   const [invitation, setInvitation] =
     useState<ParentInvitationInfo | null>(
-      null,
+      restoredDraft?.invitation ?? null,
     );
 
   const [relationship, setRelationship] =
-    useState<ParentRelationship | "">("");
+    useState<ParentRelationship | "">(
+      restoredDraft?.relationship ?? "",
+    );
   const [identityDocument, setIdentityDocument] =
-    useState<File | null>(null);
+    useState<File | null>(
+      restoredDraft?.identityDocument ?? null,
+    );
   const [consentVideo, setConsentVideo] =
-    useState<File | null>(null);
+    useState<File | null>(
+      restoredDraft?.consentVideo ?? null,
+    );
 
   const [password, setPassword] =
-    useState("");
+    useState(restoredDraft?.password ?? "");
   const [confirmPassword, setConfirmPassword] =
-    useState("");
+    useState(restoredDraft?.confirmPassword ?? "");
   const [consentAccepted, setConsentAccepted] =
-    useState(false);
+    useState(restoredDraft?.consentAccepted ?? false);
 
   const [errors, setErrors] =
-    useState<FormErrors>({});
+    useState<FormErrors>(restoredDraft?.errors ?? {});
   const [inviteError, setInviteError] =
-    useState<string | null>(null);
+    useState<string | null>(
+      restoredDraft?.inviteError ?? null,
+    );
   const [isCheckingInvite, setIsCheckingInvite] =
     useState(false);
   const [isSubmitting, setIsSubmitting] =
@@ -397,6 +416,7 @@ export function ParentSignupFlow() {
           otp,
         );
 
+      clearParentSignupDraft();
       setResult(response);
       setOtpOpen(false);
       setStep(4);
@@ -802,9 +822,22 @@ export function ParentSignupFlow() {
                 <Link
                   to="/parent/terms"
                   className="font-bold text-action-primary underline decoration-1 underline-offset-4"
-                  onClick={(event) =>
-                    event.stopPropagation()
-                  }
+                  onClick={(event) => {
+                    saveParentSignupDraft({
+                      step,
+                      code,
+                      invitation,
+                      relationship,
+                      identityDocument,
+                      consentVideo,
+                      password,
+                      confirmPassword,
+                      consentAccepted,
+                      errors,
+                      inviteError,
+                    });
+                    event.stopPropagation();
+                  }}
                 >
                   قوانین زدلنسر و حریم خصوصی
                 </Link>{" "}

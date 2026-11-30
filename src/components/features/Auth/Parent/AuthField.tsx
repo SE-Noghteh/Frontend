@@ -19,6 +19,7 @@ interface AuthFieldProps
   label: string;
   error?: string;
   helperText?: string;
+  /** Kept for backwards compatibility; required markers are not displayed. */
   requiredMark?: boolean;
   password?: boolean;
   locked?: boolean;
@@ -28,7 +29,6 @@ export function AuthField({
   label,
   error,
   helperText,
-  requiredMark = false,
   password = false,
   locked = false,
   className,
@@ -59,9 +59,6 @@ export function AuthField({
     <label className="flex w-full flex-col gap-1.5">
       <span className="text-label font-bold text-text-primary">
         {label}
-        {requiredMark ? (
-          <span className="me-1 text-error">*</span>
-        ) : null}
       </span>
 
       <span className="relative block">

@@ -13,6 +13,7 @@ import ParentDashboardPage from "@/pages/ParentDashboardPage";
 import ParentForgotPasswordPage from "@/pages/ParentForgotPasswordPage";
 import ParentLoginPage from "@/pages/ParentLoginPage";
 import ParentSignupPage from "@/pages/ParentSignupPage";
+import ParentTermsPage from "@/pages/ParentTermsPage";
 import SeekerAdDetailPage from "@/pages/SeekerAdDetailPage";
 import SeekerAdsPage from "@/pages/SeekerAdsPage";
 import SeekerCollabDetailPage from "@/pages/SeekerCollabDetailPage";
@@ -50,6 +51,10 @@ export const router = createBrowserRouter([
   {
     path: "/parent/signup",
     element: <ParentSignupPage />,
+  },
+  {
+    path: "/parent/terms",
+    element: <ParentTermsPage />,
   },
   {
     path: "/parent/forgot-password",
