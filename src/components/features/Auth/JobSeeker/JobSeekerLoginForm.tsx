@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -21,10 +21,18 @@ export function JobSeekerLoginForm() {
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
     resolver: yupResolver(loginSchema),
     defaultValues: { mobile: "", password: "" },
-    mode: "onChange", 
+    mode: "onChange",
   });
 
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const onSubmit = async (values: LoginFormValues) => {
+    const success = await login(values, "jobseeker");
+    if (success) {
+      navigate("/seeker/ads", { replace: true });
+    }
+  };
 
   const [showSuccessToast, setShowSuccessToast] = useState(
     location.state?.passwordResetSuccess === true
@@ -32,7 +40,7 @@ export function JobSeekerLoginForm() {
 
   return (
     <>
-      <form onSubmit={handleSubmit((values) => login(values))} className="flex flex-col gap-6 w-full text-right font-vazirmatn" dir="rtl" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 w-full text-right font-vazirmatn" dir="rtl" noValidate>
         <div>
           <h2 className="text-card-title font-bold "
           style={{ color: "var(--color-text-primary)" }}>ورود به زدلنسر</h2>
@@ -48,10 +56,10 @@ export function JobSeekerLoginForm() {
           dir="rtl"
           placeholder="09xx xxx xxxx"
           error={errors.mobile?.message}
-          {...register("mobile")} 
+          {...register("mobile")}
           autoComplete="off"
         />
-        
+
         <PasswordInput
           label="رمز عبور"
           isRequired
@@ -60,7 +68,7 @@ export function JobSeekerLoginForm() {
           {...register("password")}
           autoComplete="new-password"
         />
-        
+
         <div className="flex justify-start">
           <Link to="/jobseekerlogin/forgot-password" className="text-label font-bold text-text-primary hover:underline">
             فراموشی رمز

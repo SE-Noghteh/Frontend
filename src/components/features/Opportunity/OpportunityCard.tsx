@@ -20,6 +20,7 @@ import {
   URGENT_DEADLINE_DAYS,
   WORK_MODE_LABEL,
 } from "@/constants/opportunityOptions";
+import { useIsAuthenticatedJobSeeker } from "@/store/auth/useAuthStore";
 import type { Opportunity } from "@/types/Opportunity/opportunity";
 import { formatBudget } from "@/utils/formatBudget";
 import { toPersianDigits } from "@/utils/toPersianDigits";
@@ -32,6 +33,7 @@ interface OpportunityCardProps {
 }
 
 export function OpportunityCard({ opportunity }: OpportunityCardProps) {
+  const canView = useIsAuthenticatedJobSeeker();
   const [isSaved, setIsSaved] = useState(Boolean(opportunity.saved));
   const isUrgent =
     opportunity.deadlineInDays >= 0 &&
@@ -72,7 +74,7 @@ export function OpportunityCard({ opportunity }: OpportunityCardProps) {
         </div>
 
         {isUrgent ? (
-          <span className="absolute bottom-2 start-2 flex items-center gap-1 rounded-full bg-action-primary px-2 py-0.5 text-caption font-medium text-white sm:bottom-3 sm:start-3 sm:px-2.5 sm:py-1">
+          <span className="absolute bottom-2 start-2 flex items-center gap-1 rounded-full bg-action-primary px-2 py-0.5 text-caption font-medium text-white sm:px-2.5 sm:py-1">
             <Clock className="size-3" />
             {toPersianDigits(opportunity.deadlineInDays)} روز تا مهلت
           </span>
@@ -155,16 +157,18 @@ export function OpportunityCard({ opportunity }: OpportunityCardProps) {
           ) : null}
         </div>
 
-        <ButtonLink
-          to={`/seeker/opportunities/${opportunity.id}`}
-          variant="secondary"
-          size="sm"
-          fullWidth
-          endIcon={<ArrowLeft className="size-4" />}
-          aria-label={`مشاهده جزئیات آگهی ${opportunity.title}`}
-        >
-          مشاهده
-        </ButtonLink>
+        {canView ? (
+          <ButtonLink
+            to={`/seeker/opportunities/${encodeURIComponent(String(opportunity.id))}`}
+            variant="secondary"
+            size="sm"
+            fullWidth
+            endIcon={<ArrowLeft className="size-4" />}
+            aria-label={`مشاهده جزئیات آگهی ${opportunity.title}`}
+          >
+            مشاهده
+          </ButtonLink>
+        ) : null}
       </div>
     </motion.article>
   );

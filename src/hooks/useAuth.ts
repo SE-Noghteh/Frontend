@@ -18,6 +18,7 @@ import {
 } from "@/services/Employer/workDraftApi";
 
 import { useAuthStore } from "@/store/auth/useAuthStore";
+import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
 
 import type {
   LoginFormValues,
@@ -79,6 +80,10 @@ export function useAuth() {
         localStorage.removeItem("accessToken");
         clearEmployerSession();
       }
+
+      // A successful role switch must not leave the previous parent session
+      // active alongside the shared authentication state.
+      useParentAuthStore.getState().clearSession();
 
       setUser({
         ...response.user,

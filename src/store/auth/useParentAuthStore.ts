@@ -1,6 +1,8 @@
 import { create } from "zustand";
 
 import { parentTokenStorageKeys } from "@/services/Auth/Parent/parentToken";
+import { clearEmployerSession } from "@/services/Employer/workDraftApi";
+import { useAuthStore } from "@/store/auth/useAuthStore";
 import type {
   ParentAccount,
   ParentLoginResponse,
@@ -69,6 +71,11 @@ export const useParentAuthStore =
 
     setSession: (response, rememberMe) => {
       clearStoredSession();
+
+      // Parent login switches away from the previous seeker/employer session.
+      useAuthStore.getState().logout();
+      window.localStorage.removeItem("employerAccessToken");
+      clearEmployerSession();
 
       const storage = rememberMe
         ? window.localStorage
