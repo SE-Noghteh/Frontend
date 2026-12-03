@@ -1,4 +1,10 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+
 import { registrationReviewService } from "@/services/Auth/JobSeeker/registrationReviewService";
 import { registrationReviewKeys } from "@/queryKeys/jobSeeker_registrationReviewKeys";
 
@@ -9,20 +15,29 @@ export function useSignupReview() {
   });
 }
 
-export function useParentApprovalRequest(enabled: boolean = false) {
+export function useParentApprovalRequest(
+  enabled: boolean = false
+) {
   return useQuery({
     queryKey: registrationReviewKeys.parentApproval(),
-    queryFn: registrationReviewService.getParentApprovalRequest,
+    queryFn:
+      registrationReviewService.getParentApprovalRequest,
     enabled,
   });
 }
 
 export function useUpdateSignupReview() {
   const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: registrationReviewService.updateSignupReview,
+    mutationFn:
+      registrationReviewService.updateSignupReview,
+
     onSuccess: (data) => {
-      queryClient.setQueryData(registrationReviewKeys.signupReview(), data);
+      queryClient.setQueryData(
+        registrationReviewKeys.signupReview(),
+        data
+      );
     },
   });
 }

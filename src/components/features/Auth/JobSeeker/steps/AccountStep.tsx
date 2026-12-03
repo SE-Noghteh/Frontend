@@ -14,6 +14,11 @@ import { useAuth } from "@/hooks/useAuth";
 import type { RegisterBasicInfo } from "@/types/Auth/jobSeekerRegister";
 import { isAxiosError } from "axios";
 
+interface FieldIssue {
+  field: string;
+  message: string;
+}
+
 interface AccountStepProps {
   onNext: (data: RegisterAccountFormValues) => void;
   onPrev: () => void;
@@ -21,6 +26,7 @@ interface AccountStepProps {
   basicData: Record<string, unknown>;
   isEditing?: boolean;
   originalPhone?: string;
+  fieldIssues?: FieldIssue[];
 }
 
 interface OtpChallenge {
@@ -30,7 +36,6 @@ interface OtpChallenge {
 
 function makeTiming(response: { expires_in: number; resend_after: number }): OtpTiming {
   const now = Date.now();
-  // Fail closed on missing/invalid server timing instead of allowing an early resend.
   const deadline = (seconds: number) =>
     typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 0
       ? now + Math.ceil(seconds * 1000)
@@ -46,15 +51,17 @@ function rawError(error: unknown): string {
   return error instanceof Error ? error.message : "";
 }
 
-export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditing, originalPhone }: AccountStepProps) {
+const EDIT_MODE_PASSWORD_PLACEHOLDER = "EditMode@1234";
+
+export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditing, originalPhone, fieldIssues }: AccountStepProps) {
   const { register, handleSubmit, trigger, getValues, watch, formState: { errors, touchedFields, isValid } } = useForm<RegisterAccountFormValues>({
     resolver: yupResolver(registerAccountSchema),
     mode: "onTouched",
     defaultValues: {
       phone: "",
-      password: "",
-      confirmPassword: "",
-      termsAccepted: false,
+      password: isEditing ? EDIT_MODE_PASSWORD_PLACEHOLDER : "",
+      confirmPassword: isEditing ? EDIT_MODE_PASSWORD_PLACEHOLDER : "",
+      termsAccepted: isEditing ? true : false,
       ...defaultValues
     }
   });
@@ -74,15 +81,22 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
 
   const password = watch("password", "");
   const phone = watch("phone", "");
+  
+  const adminPhoneError = (() => {
+    const issue = (fieldIssues || []).find((i) => i.field === "phone");
+    if (!issue) return undefined;
+    
+    if (phone !== originalPhone && originalPhone !== undefined) return undefined;
+    return issue.message;
+  })();
+
   const isCodeSent = verifiedPhone === phone && verifiedPhone !== null;
   const hasChallenge = challenge?.phone === phone;
   const isSendingCode = isSigningUp || isLoggingIn;
   const busy = isSendingCode || isVerifying || isResending;
 
-  // 👇 چک کردن تغییر شماره
   const isPhoneChanged = isEditing ? phone !== originalPhone : true;
 
-  // اگر در حالت ویرایش هستیم و شماره تغییر نکرده، وضعیت تایید شده است
   useEffect(() => {
     if (isEditing && !isPhoneChanged) {
       setVerifiedPhone(phone);
@@ -96,7 +110,6 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
     requestInFlight.current = true;
     try {
       if (hasChallenge) {
-        // Reopening the dialog never sends another SMS or repeats signup.
         setIsModalOpen(true);
         return;
       }
@@ -106,13 +119,11 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
       setResendError(null);
       setSendCodeToastError(null);
 
-      // POST /job-seekers/signup returns 202 and sends the initial OTP itself.
       const response = await signup({ basicData: basicData as unknown as RegisterBasicInfo, accountData });
       setChallenge({ phone: accountData.phone, timing: makeTiming(response) });
       setVerifiedPhone(null);
       setIsModalOpen(true);
     } catch (error) {
-      // بدون resolveErrorMessage — متن خام خطا نمایش داده می‌شود
       setSendCodeToastError(rawError(error) || "ارسال کد انجام نشد. لطفاً دوباره تلاش کنید.");
     } finally {
       requestInFlight.current = false;
@@ -126,7 +137,6 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
     setVerificationError(null);
     setResendError(null);
     try {
-      // 201 means signup verification succeeded; it is not the login response.
       await verifyOtp({ phone: challenge.phone, code });
       setVerifiedPhone(challenge.phone);
       setIsModalOpen(false);
@@ -143,14 +153,12 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
     if (resendAt === null || Date.now() < resendAt) return;
     requestInFlight.current = true;
     try {
-      // Only a deliberate click after the server cooldown reaches this endpoint.
       const response = await resendOtp(challenge.phone);
       setChallenge({ phone: challenge.phone, timing: makeTiming(response) });
       setVerificationError(null);
       setResendError(null);
       onSuccessCallback();
     } catch (error) {
-      // خطای resend جدا نگه داشته می‌شود تا با خطای verify قاطی نشود
       setResendError(rawError(error) || "ارسال مجدد کد انجام نشد.");
     } finally {
       requestInFlight.current = false;
@@ -166,7 +174,10 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
     if (requestInFlight.current || busy) return;
     requestInFlight.current = true;
     try {
-      // Login maps access_token and data to the existing auth store.
+      if (isEditing) {
+        onNext(data);
+        return;
+      }
       const success = await login({ mobile: data.phone, password: data.password }, "jobseeker");
       if (success) onNext(data);
       else setSendCodeToastError("خطا در ورود به حساب. لطفاً دوباره تلاش کنید.");
@@ -180,7 +191,11 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
       <form onSubmit={handleSubmit(onSubmitHandler)} className="flex flex-col gap-6">
         <div className="text-right mb-2">
           <h2 className="text-card-title font-bold" style={{ color: "var(--color-text-primary)" }}>اطلاعات حساب</h2>
-          <p className="text-label text-text-secondary mt-2">شماره همراه و یک رمز مطمئن، کلید ورود تو به زدلنسر است.</p>
+          <p className="text-label text-text-secondary mt-2">
+            {isEditing
+              ? "شماره همراه خود را بررسی کنید. در صورت نیاز می‌توانید آن را تغییر دهید."
+              : "شماره همراه و یک رمز مطمئن، کلید ورود تو به زدلنسر است."}
+          </p>
         </div>
 
         <PhoneInput
@@ -195,41 +210,54 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
             }
           })}
           value={phone}
-          error={errors.phone?.message}
+          error={errors.phone?.message || adminPhoneError}
           onSendCode={handleSendCode}
           isCodeSent={isCodeSent}
-          helperText={hasChallenge && !isCodeSent ? "برای باز کردن پنجره کد، روی ارسال کد کلیک کنید." : "ابتدا تمام موارد فرم را پر کنید سپس برای تایید شماره، روی ارسال کد کلیک کنید."}
+          helperText={
+            adminPhoneError
+              ? undefined
+              : hasChallenge && !isCodeSent
+              ? "برای باز کردن پنجره کد، روی ارسال کد کلیک کنید."
+              : isEditing && !isPhoneChanged
+              ? "شماره همراه شما تأیید شده است. برای تغییر، شماره جدید را وارد و کد را تأیید کنید."
+              : "ابتدا تمام موارد فرم را پر کنید سپس برای تایید شماره، روی ارسال کد کلیک کنید."
+          }
           autoComplete="off"
           readOnly={busy}
           isSendCodeDisabled={(!isValid && !hasChallenge) || isCodeSent || busy}
           isSendingCode={isSendingCode}
         />
 
-        <PasswordInput
-          label="رمز عبور"
-          isRequired={!isEditing}
-          {...register("password")}
-          readOnly={busy || hasChallenge}
-          error={errors.password?.message}
-          autoComplete="new-password"
-        >
-          {password && <PasswordCriteria password={password} isTouched={touchedFields.password} />}
-        </PasswordInput>
+        {!isEditing && (
+          <>
+            <PasswordInput
+              label="رمز عبور"
+              isRequired
+              {...register("password")}
+              readOnly={busy || hasChallenge}
+              error={errors.password?.message}
+              autoComplete="new-password"
+            >
+              {password && <PasswordCriteria password={password} isTouched={touchedFields.password} />}
+            </PasswordInput>
 
-        <PasswordInput
-          label="تکرار رمز عبور"
-          isRequired={!isEditing}
-          {...register("confirmPassword")}
-          readOnly={busy || hasChallenge}
-          error={errors.confirmPassword?.message}
-          autoComplete="new-password"
-        />
+            <PasswordInput
+              label="تکرار رمز عبور"
+              isRequired
+              {...register("confirmPassword")}
+              readOnly={busy || hasChallenge}
+              error={errors.confirmPassword?.message}
+              autoComplete="new-password"
+            />
+          </>
+        )}
 
         <div className="flex flex-col gap-3 mt-2">
           <Checkbox
             label="قوانین زدلنسر و حریم خصوصی را می‌پذیرم. *"
             hasError={!!errors.termsAccepted}
             {...register("termsAccepted")}
+            disabled={isEditing}
           />
         </div>
 
@@ -237,7 +265,12 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
           <Button type="button" variant="secondary" onClick={onPrev} disabled={busy} className="flex-1 whitespace-nowrap">
             بازگشت
           </Button>
-          <Button type="submit" variant="primary" className="flex-1 whitespace-nowrap" disabled={!isValid || !isCodeSent || busy}>
+          <Button
+            type="submit"
+            variant="primary"
+            className="flex-1 whitespace-nowrap"
+            disabled={isEditing ? busy : (!isValid || !isCodeSent || busy)}
+          >
             {isLoggingIn ? "در حال ورود..." : "ادامه: اطلاعات والد"}
           </Button>
         </div>

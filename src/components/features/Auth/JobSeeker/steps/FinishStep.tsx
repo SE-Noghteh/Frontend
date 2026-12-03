@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/Button";
+import { useNavigate } from "react-router-dom";
 
 interface FinishStepProps {
   onPrev: () => void;
-  onDashboard: () => void;
+  onDashboard?: () => void; 
   parentPhone?: string;
   parentInvitationCode?: string; 
   isUnder18: boolean; 
@@ -15,9 +16,22 @@ export function FinishStep({
   parentInvitationCode,
   isUnder18 
 }: FinishStepProps) {
+  const navigate = useNavigate();
+
   const maskPhone = (phoneStr: string) => {
     if (phoneStr.length !== 11) return phoneStr;
     return `${phoneStr.slice(7)} *** ${phoneStr.slice(0,4)}`;
+  };
+
+  const handleGoToDashboard = () => {
+   
+    localStorage.setItem("hasSeenApprovalToast", "true");
+
+    if (onDashboard) {
+      onDashboard(); 
+    } else {
+      navigate("/seeker"); 
+    }
   };
     
   return (
@@ -29,6 +43,10 @@ export function FinishStep({
         </h2>
         <p className="text-label text-text-secondary mt-2">
           معمولاً تا ۲۴ ساعت کاری طول می‌کشد؛ نتیجه را با پیامک و اعلان خبر می‌دهیم.
+        </p>
+        
+        <p className="text-label font-bold text-action-primary mt-3">
+          از طریق ورود به حساب کاربری می‌توانید اطلاعات و وضعیت خود را پیگیری کنید.
         </p>
       </div>
 
@@ -100,10 +118,7 @@ export function FinishStep({
       </div>
 
       <div className="flex gap-3 mt-4">
-        {/* <Button variant="secondary" onClick={onPrev} className="flex-1">
-          ویرایش اطلاعات
-        </Button> */}
-        <Button variant="primary" onClick={onDashboard} className="flex-1">
+        <Button variant="primary" onClick={handleGoToDashboard} className="flex-1">
           رفتن به داشبورد
         </Button>
       </div>

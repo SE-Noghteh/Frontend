@@ -15,7 +15,12 @@ const MINOR_VARIANT =
 const ADULT_VARIANT =
   "bg-surface-info border-interface-secondary text-action-primary";
 
-export function FormBirthDateInput() {
+interface FormBirthDateInputProps {
+  adminError?: string;
+  initialBirthDate?: DateObject | null; 
+}
+
+export function FormBirthDateInput({ adminError, initialBirthDate }: FormBirthDateInputProps) {
   const {
     control,
     watch,
@@ -31,8 +36,20 @@ export function FormBirthDateInput() {
 
   const [ageMode, setAgeMode] = useState<AgeMode>(null);
 
+  // 👇 تابع کمکی برای مقایسه تاریخ‌ها
+  const isSameDate = (d1: DateObject | null | undefined, d2: DateObject | null | undefined) => {
+    if (!d1 && !d2) return true;
+    if (!d1 || !d2) return false;
+    return d1.year === d2.year && d1.month?.number === d2.month?.number && d1.day === d2.day;
+  };
+
   useEffect(() => {
     if (!year || !month || !day) {
+      setAgeMode(null);
+      return;
+    }
+
+    if (initialBirthDate && isSameDate(birthDateObj, initialBirthDate)) {
       setAgeMode(null);
       return;
     }
@@ -62,7 +79,7 @@ export function FormBirthDateInput() {
     } else {
       setAgeMode("adult");
     }
-  }, [year, month, day]);
+  }, [year, month, day, initialBirthDate, birthDateObj]);
 
   const toastContent =
     ageMode === "minor"
@@ -108,7 +125,7 @@ export function FormBirthDateInput() {
               onChange(date); 
             }}
             maxDate={currentDate}
-            error={errors.birthDateObj?.message as string}
+            error={errors.birthDateObj?.message as string || adminError}
           />
         )}
       />

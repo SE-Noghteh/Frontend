@@ -12,10 +12,7 @@ export function JobSeekerRegistrationReview() {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false); 
   
-  // 👇 اصلاح شد: از (data as any) برای جلوگیری از خطای parent_approval_required استفاده شده است
-  const requiresParent = (data as any)?.parent_approval_required || (data as any)?.data?.parent_approval_required || false;
-
-  const { data: parentData } = useParentApprovalRequest(requiresParent);
+  const { data: parentData } = useParentApprovalRequest(true);
 
   const [showApprovedToast, setShowApprovedToast] = useState(false);
   const [showCancelledToast, setShowCancelledToast] = useState(false);
