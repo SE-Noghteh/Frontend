@@ -4,6 +4,7 @@ import { Navigate, createBrowserRouter } from "react-router-dom";
 import { JobSeekerLoginPage } from "@/pages/JobSeekerLoginPage";
 import { JobSeekerForgotPasswordPage } from "@/pages/JobSeekerForgotPasswordPage";
 import { JobSeekerResetPasswordPage } from "@/pages/JobSeekerResetPasswordPage";
+import { JobSeekerRegistrationReviewPage } from "@/pages/JobSeekerRegistrationReviewPage";
 
 import { EmployerLoginPage } from "@/pages/EmployerLoginPage";
 import { EmployerForgotPasswordPage } from "@/pages/EmployerForgotPasswordPage";
@@ -134,6 +135,11 @@ export const router = createBrowserRouter([
   },
 
   // Job Seeker Dashboard
+  {
+    path: "/jobseekerlogin/review",
+    element: <JobSeekerRegistrationReviewPage />,
+  },
+
   {
     path: "/seeker",
     element: <SeekerDashboardLayout />,

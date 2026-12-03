@@ -19,7 +19,7 @@ export function PasswordInput({
 }: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false);
 
-  const baseStyles = `w-full rounded-md border px-3 py-2 pl-10 text-body text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-1 focus:ring-focus-ring transition-colors bg-surface-card ${
+  const baseStyles = `w-full rounded-md border px-3 py-2 pl-10 text-body text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-1 focus:ring-focus-ring transition-colors bg-surface-card text-right dir-ltr ${
     error ? "border-status-error focus:ring-status-error" : "border-border-decorative"
   }`;
 
@@ -32,6 +32,7 @@ export function PasswordInput({
         <input
           type={showPassword ? "text" : "password"}
           className={`${baseStyles} ${className}`}
+          dir="ltr" 
           {...props}
         />
         

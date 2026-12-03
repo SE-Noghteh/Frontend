@@ -21,6 +21,7 @@ interface PhoneVerificationModalProps {
   simulateError?: ErrorType;
   isLoading?: boolean;
   error?: string | null;
+  resendError?: string | null;
   onResend?: (onSuccess: () => void) => void;
   isResending?: boolean;
   /** Optional for existing password-reset callers. Required by the signup flow. */
@@ -52,6 +53,7 @@ export function PhoneVerificationModal({
   simulateError = null,
   isLoading = false,
   error = null,
+  resendError = null,
   onResend,
   isResending = false,
   otpTiming,
@@ -82,11 +84,12 @@ export function PhoneVerificationModal({
 
   const farsiError = resolveErrorMessage(error);
 
-  const isRateLimitError =
-    !!error &&
-    (error.toLowerCase().includes("wait before requesting") ||
-    error.toLowerCase().includes("rate limit") ||
-    error.toLowerCase().includes("too many requests"));
+  // const isRateLimitError =
+  //   !!error &&
+  //   (error.toLowerCase().includes("wait before requesting") ||
+  //   error.toLowerCase().includes("rate limit") ||
+  //   error.toLowerCase().includes("too many requests"));
+  const isRateLimitError = !!resendError;
 
   const isCodeInvalid =
     hasAttemptedSubmit &&

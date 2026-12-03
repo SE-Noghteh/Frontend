@@ -81,13 +81,17 @@ export function useAuth() {
         clearEmployerSession();
       }
 
+      const token = response.accessToken || (response as any).access_token;
+      if (token) {
+        localStorage.setItem("accessToken", token);
+      }
       // A successful role switch must not leave the previous parent session
       // active alongside the shared authentication state.
       useParentAuthStore.getState().clearSession();
 
       setUser({
         ...response.user,
-        role,
+        role, 
       });
 
       return true;
