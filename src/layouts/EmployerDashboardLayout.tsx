@@ -8,9 +8,10 @@ import { employerSidebarItems, employerBottomBarItems } from "@/data/employerSid
 import { useSidebar } from "@/hooks/useSidebar";
 import { useToastStore } from "@/store/ui/useToastStore";
 
-const employerRoutes: Record<string, string> = { home: "/", ads: "/employer/ads", wallet: "/employer/wallet", support: "/support" };
+const employerRoutes: Record<string, string> = { home: "/", ads: "/employer/ads", collabs: "/employer/collabs", wallet: "/employer/wallet", support: "/support" };
 function getActiveKey(pathname: string): string {
   if (pathname.startsWith("/employer/ads")) return "ads";
+  if (pathname.startsWith("/employer/collabs")) return "collabs";
   if (pathname.startsWith("/employer/wallet")) return "wallet";
   return "home";
 }

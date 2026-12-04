@@ -45,6 +45,7 @@ import EmployerAdDetailPage from "@/pages/EmployerAdDetailPage";
 import EmployerEditAdPage from "@/pages/EmployerEditAdPage";
 import EmployerWalletPage from "@/pages/EmployerWalletPage";
 import EmployerCollaborationPreviewPage from "@/pages/EmployerCollaborationPreviewPage";
+import EmployerCollabsPage from "@/pages/EmployerCollabsPage";
 
 export const router = createBrowserRouter([
   // Public Pages
@@ -179,6 +180,7 @@ export const router = createBrowserRouter([
       { path: "ads", element: <EmployerAdsPage /> },
       { path: "ads/create", element: <EmployerCreateAdPage /> },
       { path: "wallet", element: <EmployerWalletPage /> },
+      { path: "collabs", element: <EmployerCollabsPage /> },
       {
         path: "ads/:adId/published",
         element: <EmployerAdPublishedPage />,
