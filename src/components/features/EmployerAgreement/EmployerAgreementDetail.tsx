@@ -1,5 +1,5 @@
 import { Notice } from "@/components/ui/Notice";
-import { CalendarDays, FileCheck2, ShieldCheck } from "lucide-react";
+import { FileCheck2, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useToastStore } from "@/store/ui/useToastStore";
@@ -15,8 +15,6 @@ import { AgreementTermsCard } from "./AgreementTermsCard";
 import { AgreementVersionList } from "./AgreementVersionList";
 import type { AgreementScenario, EmployerAgreement } from "@/types/Agreement/agreement";
 import { InternshipPaymentPlan } from "./InternshipPaymentPlan";
-import { tehranDay } from "@/services/Employer/internshipPlan";
-import { normalizeAdDeadline } from "@/utils/employerAdStatus";
 import { formatJalaliDate } from "@/utils/formatToman";
 
 import { AgreementDeadlineNotice, AgreementWorkflowPanel, RealWorkPanel, type WorkflowDispatch } from "./AgreementWorkflowPanel";
@@ -61,7 +59,7 @@ function actualMeta(agreement: EmployerAgreement): PageMeta {
 }
 
 export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = { mode: "mock", walletBalance: 4_200_000 }, cancelBusy = false, workflow, onWorkflowAction }: EmployerAgreementDetailProps) {
-  const [editOpen, setEditOpen] = useState(false); const [earlyEdit,setEarlyEdit]=useState(false); const [cancelOpen, setCancelOpen] = useState(false); const [versionsOpen] = useState(agreement.scenario === "revision-history");
+  const [editOpen, setEditOpen] = useState(false); const [cancelOpen, setCancelOpen] = useState(false); const [versionsOpen] = useState(agreement.scenario === "revision-history");
   const real = payment.mode === "checkout";
   const meta = useMemo(() => real ? actualMeta(agreement) : metaFor(agreement.scenario), [agreement, real]);
   const internship=workflow?.internship;
@@ -78,16 +76,13 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
   // Persistent payment notices replace the banner, rather than duplicating it below.
   const banner = scheduled || working ? undefined : internship && ["unpaid","end"].includes(internship.mode) && workflow?.phase==="parent" ? "توافق کارآموزی در انتظار تأیید والد است." : internship && workflow?.phase==="payment" ? "شرایط کارآموزی تأیید شده است. کمک‌هزینه را طبق برنامه پرداخت کنید." : internship && workflow?.phase==="completed" && internship.mode==="unpaid" ? "دوره کارآموزی با موفقیت پایان یافت." : canPay && payment.notice ? payment.notice : meta.banner;
   const showStatusCard=canPay||canCancel||agreement.status==="awaiting_parent_approval"||(!scheduled&&!working&&!workflow&&!banner);
-  const incoming=workflow?.incomingStart;
-  const canEarly=scheduled && !!normalizeAdDeadline(agreement.startDate) && normalizeAdDeadline(agreement.startDate)>tehranDay();
-  const requestEarly=()=>{setEarlyEdit(true);setEditOpen(true);};
   const bannerTone = canPay && payment.notice ? payment.noticeTone ?? "info" : meta.bannerTone;
   const noticeTone = bannerTone === "error" || bannerTone === "warning" || bannerTone === "success" ? bannerTone : "info";
   return <div dir="rtl" className="flex min-w-0 flex-col gap-5">
     <CollaborationStepper steps={meta.steps} labels={["توافق", internship?.mode==="unpaid"?"بدون کمک‌هزینه":internship?.mode==="end"?"برنامه پرداخت":"پرداخت", internship?"دوره کارآموزی":"انجام کار", "تحویل", internship?.mode==="unpaid"?"پایان دوره":"پایان کار و تسویه"]} />
     {banner && <Notice tone={noticeTone}>{banner}</Notice>}
     <AgreementDeadlineNotice agreement={agreement} flow={workflow}/>
-    {canEarly&&<SectionCard title="تغییر تاریخ شروع" icon={<CalendarDays size={16}/>}><div className="flex flex-col gap-3 text-label leading-7"><div>در صورت توافق با کارجو، می‌توانید تاریخ شروع را جلو بیندازید. تاریخ فعلی تا تأیید تغییرات معتبر است.</div>{incoming&&!incoming.decision&&onWorkflowAction&&!agreement.requiresParentApproval&&!internship&&<Notice tone="info">کارجو پیشنهاد داده است همکاری از {formatJalaliDate(incoming.date)} آغاز شود.</Notice>}{incoming&&!incoming.decision&&onWorkflowAction&&!agreement.requiresParentApproval&&!internship?<div className="grid grid-cols-2 gap-2"><Button onClick={()=>onWorkflowAction({type:"decideStart",decision:"approve"})}>تأیید پیشنهاد</Button><Button variant="secondary" color="error" onClick={()=>onWorkflowAction({type:"decideStart",decision:"reject"})}>رد پیشنهاد</Button></div>:<Button fullWidth variant="secondary" onClick={requestEarly}>درخواست شروع زودتر</Button>}<Button variant="text" onClick={()=>navigate(chatUrl)}>گفت‌وگو با کارجو</Button></div></SectionCard>}
+
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="flex min-w-0 flex-col gap-5">
         {showStatusCard && <SectionCard title={canPay ? real ? "پرداخت امن توافق" : "پرداخت امن از کیف پول" : "وضعیت توافق"} icon={canPay ? <ShieldCheck size={16} /> : <FileCheck2 size={16} />}>
@@ -98,14 +93,14 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
         {(versionsOpen || (canEdit && agreement.status === "awaiting_job_seeker_approval")) && agreement.versions.length > 0 ? <AgreementVersionList agreement={agreement} /> : null}
         {workflow && onWorkflowAction ? <AgreementWorkflowPanel agreement={agreement} flow={workflow} dispatch={onWorkflowAction}/> : real && ["scheduled","in_progress"].includes(agreement.status) ? <RealWorkPanel agreement={agreement}/> : null}
       </div>
-      <aside className="flex flex-col gap-5"><CollaborationPartyCard title="کارجو" name={agreement.applicantName} initial={agreement.applicantInitial} meta={agreement.applicantAge ? `${agreement.applicantRole} · ${agreement.applicantAge} ساله` : agreement.applicantRole || (["scheduled", "in_progress", "completed"].includes(agreement.status) ? "همکار پروژه" : "کارجوی منتخب")} onChat={canChat ? () => navigate(chatUrl) : undefined} /><AgreementTermsCard agreement={agreement} changeRequest={changeRequest} proposalDraft={real} internship={internship} onRequestChange={canEdit ? () => {setEarlyEdit(false);setEditOpen(true);} : undefined} /></aside>
+      <aside className="flex flex-col gap-5"><CollaborationPartyCard title="کارجو" name={agreement.applicantName} initial={agreement.applicantInitial} meta={agreement.applicantAge ? `${agreement.applicantRole} · ${agreement.applicantAge} ساله` : agreement.applicantRole || (["scheduled", "in_progress", "completed"].includes(agreement.status) ? "همکار پروژه" : "کارجوی منتخب")} onChat={canChat ? () => navigate(chatUrl) : undefined} /><AgreementTermsCard agreement={agreement} changeRequest={changeRequest} proposalDraft={real} internship={internship} onRequestChange={canEdit ? () => setEditOpen(true) : undefined} /></aside>
     </div>
-    {editOpen && canEdit && <AgreementChangeTermsDialog agreement={agreement} previous={changeRequest} earlyStart={earlyEdit} onClose={() => setEditOpen(false)} onSubmit={(terms, reason) => {
+    {editOpen && canEdit && <AgreementChangeTermsDialog agreement={agreement} previous={changeRequest} onClose={() => setEditOpen(false)} onSubmit={(terms, reason) => {
       setChangeRequest(saveAgreementChangeRequest(agreement, terms, reason));
       setEditOpen(false);
       showToast({ tone: "success", title: real ? "پیشنهاد تغییر ذخیره شد" : "درخواست تغییر شرایط ثبت شد" });
     }} />}
-    <Dialog isOpen={cancelOpen} title="لغو همکاری" onClose={() => setCancelOpen(false)}><p className="text-label leading-7">با لغو توافق، کارجو دیگر نمی‌تواند آن را تأیید کند. آیا مطمئن هستید؟</p><div className="mt-5 flex gap-3"><Button variant="secondary" className="flex-1" onClick={() => setCancelOpen(false)}>انصراف</Button><Button color="error" className="flex-1" onClick={() => { setCancelOpen(false); onCancel(); }}>تأیید لغو</Button></div></Dialog>
+    <Dialog showCloseButton={false} isOpen={cancelOpen} title="لغو همکاری" onClose={() => setCancelOpen(false)}><p className="text-label leading-7">با لغو توافق، کارجو دیگر نمی‌تواند آن را تأیید کند. آیا مطمئن هستید؟</p><div className="mt-5 flex gap-3"><Button variant="secondary" className="flex-1" onClick={() => setCancelOpen(false)}>انصراف</Button><Button color="error" className="flex-1" onClick={() => { setCancelOpen(false); onCancel(); }}>تأیید لغو</Button></div></Dialog>
   </div>;
 }
 

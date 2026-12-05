@@ -119,7 +119,7 @@ function LocalEditAdForm({ ad }: { ad: EmployerAd }) {
         </div>
       </Dialog>
 
-      <Dialog isOpen={cancelOpen} title="انصراف از ویرایش آگهی" onClose={() => setCancelOpen(false)}>
+      <Dialog showCloseButton={false} isOpen={cancelOpen} title="انصراف از ویرایش آگهی" onClose={() => setCancelOpen(false)}>
         <p className="text-label text-text-secondary">تغییرات ذخیره نشده‌اند. آیا از خروج مطمئن هستید؟</p>
         <div className="mt-5 flex flex-col gap-3">
           <Button variant="secondary" fullWidth onClick={() => setCancelOpen(false)}>ادامه ویرایش</Button>
@@ -308,7 +308,7 @@ function ServerEditAdForm({
         </div>
       </Dialog>
 
-      <Dialog isOpen={cancelOpen} title="انصراف از ویرایش آگهی" onClose={() => setCancelOpen(false)}>
+      <Dialog showCloseButton={false} isOpen={cancelOpen} title="انصراف از ویرایش آگهی" onClose={() => setCancelOpen(false)}>
         <p className="text-label text-text-secondary">تغییرات ذخیره نشده‌اند. آیا از خروج مطمئن هستید؟</p>
         <div className="mt-5 flex flex-col gap-3">
           <Button variant="secondary" fullWidth onClick={() => setCancelOpen(false)}>ادامه ویرایش</Button>

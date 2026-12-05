@@ -46,7 +46,7 @@ export function AgreementPaymentPanel({ agreement, payment, onPay }: {
     {payment.error && <Notice tone="error" className="mt-4">{payment.error}</Notice>}
     {insufficient && payment.onMockTopUp && <Button fullWidth variant="secondary" className="mt-4" onClick={payment.onMockTopUp}>شارژ کیف پول</Button>}
     <Button fullWidth className="mt-4" disabled={insufficient || reconciling || payment.disabled || payment.busy} loading={payment.busy} startIcon={<Landmark size={17} />} onClick={() => setConfirmOpen(true)}>{label}</Button>
-    <Dialog isOpen={confirmOpen} title="تأیید پرداخت توافق" onClose={() => setConfirmOpen(false)}>
+    <Dialog showCloseButton={false} isOpen={confirmOpen} title="تأیید پرداخت توافق" onClose={() => setConfirmOpen(false)}>
       <p className="text-label leading-7">مبلغ قابل پرداخت: <b>{formatToman(agreement.amount)}</b></p>
       <p className="mt-2 text-caption leading-6 text-text-secondary">{real ? "پس از تأیید، فرایند پرداخت آغاز می‌شود." : "با تأیید، مبلغ از کیف پول شما پرداخت می‌شود."}</p>
       <div className="mt-5 flex gap-3"><Button variant="secondary" className="flex-1" onClick={() => { setConfirmOpen(false); payment.onMockCancel?.(); }}>انصراف</Button><Button className="flex-1" disabled={payment.busy || payment.disabled || reconciling} onClick={() => { setConfirmOpen(false); onPay(); }}>تأیید و ادامه</Button></div>

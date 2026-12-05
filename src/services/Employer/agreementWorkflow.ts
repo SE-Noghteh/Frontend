@@ -6,15 +6,14 @@ export interface DeliveryAttachment { name: string; size: number; url: string }
 export interface DeliveryVersion { number: number; submittedAt: string; description: string; files: DeliveryAttachment[]; receipt?: { channel: "onsite" | "external"; receivedOn: string }; review?: { decision: "approve" | "revision" | "reject"; comment: string; deadline?: string; at: string } }
 export interface WorkflowRating { stars: number; comment: string; at: string }
 export interface SupportReport { id: string; subject: string; description: string; at: string }
-export interface AgreementWorkflow { internship?: InternshipPlan; startDate?: string; incomingStart?: { date: string; decision?: "approve" | "reject" }; phase: WorkflowPhase; enteredAt: string; versions: DeliveryVersion[]; ratings: Partial<Record<"employer" | "seeker", WorkflowRating>>; reports: SupportReport[]; settledAt?: string; cancelReason?: string; wasFunded?: boolean; requiresParent?: boolean; applicant?: {id: string; name: string; age?: number; title?: string} }
+export interface AgreementWorkflow { internship?: InternshipPlan; startDate?: string; phase: WorkflowPhase; enteredAt: string; versions: DeliveryVersion[]; ratings: Partial<Record<"employer" | "seeker", WorkflowRating>>; reports: SupportReport[]; settledAt?: string; cancelReason?: string; wasFunded?: boolean; requiresParent?: boolean; applicant?: {id: string; name: string; age?: number; title?: string} }
 export type WorkflowAction =
   | { type: "cancelAgreement" | "fund" }
   | { type: "startWhenDue" }
-  | { type: "decideStart"; decision: "approve" | "reject" }
   | { type: "internshipPlan"; mode: InternshipPaymentMode; total: number; months: number }
   | { type: "fundInternship" }
   | { type: "recordReceipt"; channel: "onsite" | "external"; receivedOn: string; description: string }
-  | { type: "review"; decision: "approve" | "revision" | "reject"; comment: string; deadline?: string }
+  | { type: "review"; decision: "approve" | "revision" | "reject"; comment: string }
   | { type: "rate"; stars: number; comment: string }
   | { type: "report"; subject: string; description: string };
 export const RESPONSE_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -36,7 +35,7 @@ export function seedWorkflow(scenario: AgreementScenario, now = new Date().toISO
   const needsVersion = ["review", "revision", "settlement", "completed", "dispute"].includes(phase);
   const exampleFile = { name:"delivery-notes.txt", size:0, url:`data:text/plain;charset=utf-8,${encodeURIComponent("شرح خروجی‌های تحویلی: طرح‌های پست شبکه اجتماعی.")}` };
   const v1: DeliveryVersion = { number:1, submittedAt:at, description:"طرح‌های پست آماده بررسی هستند.", files:[exampleFile] };
-  if (phase === "revision" || scenario === "revision-history") v1.review = { decision:"revision", comment:"اندازه لوگو و هماهنگی رنگ پس‌زمینه اصلاح شود.", at, deadline:new Date(Date.parse(now)+2*86400000).toISOString().slice(0,10) };
+  if (phase === "revision" || scenario === "revision-history") v1.review = { decision:"revision", comment:"اندازه لوگو و هماهنگی رنگ پس‌زمینه اصلاح شود.", at };
   if (phase === "settlement" || phase === "completed") v1.review = {decision:"approve", comment:"خروجی‌ها مطابق توافق هستند.", at};
   if (phase === "dispute") v1.review = {decision:"reject", comment:"خروجی‌ها با شرایط توافق مطابقت ندارند.", at};
   const versions = needsVersion ? [v1] : [];
@@ -52,12 +51,6 @@ export function transitionWorkflow(flow: AgreementWorkflow, action: WorkflowActi
     case "startWhenDue": {
       if(flow.phase!=="scheduled" || !flow.startDate || flow.startDate>tehranDay(at)) return fail();
       return enter("work");
-    }
-    case "decideStart": {
-      const proposal=flow.incomingStart;
-      if(flow.phase!=="scheduled" || !proposal || proposal.decision || flow.requiresParent || flow.internship || !flow.startDate || proposal.date>=flow.startDate || proposal.date<tehranDay(at)) return fail();
-      const updated={incomingStart:{...proposal,decision:action.decision}, ...(action.decision==="approve"?{startDate:proposal.date}:{})};
-      return action.decision==="approve" && proposal.date<=tehranDay(at)?enter("work",updated):{...flow,...updated};
     }
     case "internshipPlan": {
       if(flow.phase!=="agreement" || !flow.internship) return fail();
@@ -79,8 +72,7 @@ export function transitionWorkflow(flow: AgreementWorkflow, action: WorkflowActi
     case "review": {
       if (flow.phase !== "review" || !flow.versions.length || flow.versions.at(-1)?.review) return fail();
       if (action.decision !== "approve" && !action.comment.trim()) return fail("بازخورد خود را وارد کنید.");
-      if (action.decision === "revision" && (!action.deadline || !/^\d{4}-\d{2}-\d{2}$/.test(action.deadline) || !Number.isFinite(Date.parse(action.deadline)) || new Date(action.deadline).toISOString().slice(0,10)!==action.deadline || action.deadline < new Date(Date.parse(at)+3.5*3600000).toISOString().slice(0,10))) return fail("مهلت اصلاح معتبر وارد کنید.");
-      const versions = flow.versions.map((v,i) => i === flow.versions.length-1 ? {...v, review:{decision:action.decision, comment:action.comment.trim(), deadline:action.deadline, at}} : v);
+      const versions = flow.versions.map((v,i) => i === flow.versions.length-1 ? {...v, review:{decision:action.decision, comment:action.comment.trim(), at}} : v);
       return enter(action.decision === "approve" ? flow.internship?.mode === "unpaid" ? "completed" : "settlement" : action.decision === "revision" ? "revision" : "dispute", {versions});
     }
     case "rate": {

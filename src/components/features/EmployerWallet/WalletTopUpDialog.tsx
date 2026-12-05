@@ -70,7 +70,7 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
   }
 
   return (
-    <Dialog isOpen title="شارژ کیف پول" onClose={() => { if (!lock.current) onClose(); }}
+    <Dialog showCloseButton={false} isOpen title="شارژ کیف پول" onClose={() => { if (!lock.current) onClose(); }}
       isDismissible={!loading} className="md:max-w-[480px]! md:p-[26px]! [&>div:first-child>button]:bg-transparent!">
       <form dir="rtl" className="flex min-w-0 flex-col gap-4" onSubmit={submitTopUp}>
         <label className="flex flex-col gap-2 text-label font-medium">

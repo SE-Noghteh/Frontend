@@ -18,7 +18,7 @@ export function ExternalReceiptDialog({ onsite, startDate, onClose, onSubmit }: 
   const [submitted, setSubmitted] = useState(false);
   const errors = submitted ? receiptErrors(receivedOn, description, tehranDay(), startDate) : {};
   return (
-    <Dialog isOpen title="ثبت دریافت خروجی" onClose={onClose}>
+    <Dialog showCloseButton={false} isOpen title="ثبت دریافت خروجی" onClose={onClose}>
       <form noValidate className="flex flex-col gap-4" onSubmit={e => {
         e.preventDefault();
         setSubmitted(true);

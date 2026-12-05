@@ -31,7 +31,7 @@ export default function EmployerCollaborationPreviewPage() {
   const { adId = "" } = useParams();
   const [params] = useSearchParams();
   if (!adId.startsWith("mock-") || params.get("source") === "backend") return <BackendAgreement key={`${adId}:${params.get("contractId")}`} adId={adId} contractId={params.get("contractId") ?? ""} />;
-  return <MockAgreement key={`${adId}:${params.get("flow") === "1" || !params.has("scenario") ? "resume" : params.get("scenario")+":"+(params.get("overdue")??"")+":"+(params.get("internship")??"")+":"+(params.get("early")??"")+":"+(params.get("onsite")??"")+":"+(params.get("months")??"")}`} />;
+  return <MockAgreement key={`${adId}:${params.get("flow") === "1" || !params.has("scenario") ? "resume" : params.get("scenario")+":"+(params.get("overdue")??"")+":"+(params.get("internship")??"")+":"+(params.get("onsite")??"")+":"+(params.get("months")??"")}`} />;
 }
 
 function BackendAgreement({ adId, contractId }: { adId: string; contractId: string }) {
@@ -158,13 +158,13 @@ function MockAgreement() {
       return {...seeded,phase,internship:plan,startDate:start,versions:seeded.versions.map(v=>({...v,description:v.number===1?"گزارش فعالیت‌ها و خروجی‌های دوره برای بررسی آماده است.":"گزارش دوره مطابق بازخورد اصلاح شد."}))};
     }
     const start=seeded.phase==="scheduled"?(normalizeAdDeadline(ad?.startDate)>today?normalizeAdDeadline(ad?.startDate):new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10)):["work","review","revision","settlement","completed","dispute"].includes(seeded.phase)?today:normalizeAdDeadline(ad?.startDate)||today;
-    return {...seeded,startDate:start,...(params.get("early")==="incoming"&&seeded.phase==="scheduled"?{incomingStart:{date:today},requiresParent:false}:{})};
+    return {...seeded,startDate:start};
   });
   const seedRef = useRef(false);
   useEffect(() => {
     if (!seedRef.current) {
       seedRef.current=true;
-      try { writeWorkflow(adId,flow); if(params.get("flow")!=="1" || params.has("view")) setParams(old=>{const next=new URLSearchParams(old);next.set("flow","1");next.delete("view");return next;},{replace:true}); } catch { showToast({tone:"error",title:"ذخیره اطلاعات همکاری انجام نشد"}); }
+      try { writeWorkflow(adId,flow); if(params.get("flow")!=="1" || params.has("view") || params.has("early")) setParams(old=>{const next=new URLSearchParams(old);next.set("flow","1");next.delete("view");next.delete("early");return next;},{replace:true}); } catch { showToast({tone:"error",title:"ذخیره اطلاعات همکاری انجام نشد"}); }
     }
     const sync=()=>{const value=readWorkflow(adId);if(value)setFlow(value);};
     window.addEventListener("storage",sync);window.addEventListener("local-collaboration-changed",sync);
@@ -191,7 +191,7 @@ function MockAgreement() {
       const next=transitionWorkflow(current,action);
       writeWorkflow(adId,next); setFlow(next);
       setParams(old=>{const nextParams=new URLSearchParams(old);nextParams.set("flow","1");nextParams.set("scenario",workflowScenario(next,initial));nextParams.delete("overdue");return nextParams;},{replace:true});
-      showToast({tone:"success",title:action.type==="recordReceipt"?"دریافت خروجی ثبت شد":action.type==="fundInternship"?"پرداخت کمک‌هزینه ثبت شد":action.type==="internshipPlan"?"شرایط کمک‌هزینه ثبت شد":action.type==="decideStart"?action.decision==="approve"?"تاریخ شروع تغییر کرد":"پیشنهاد رد شد":action.type==="review"?action.decision==="revision"?"درخواست اصلاح ثبت شد":action.decision==="approve"?"تحویل تأیید شد":"بازخورد ثبت شد":action.type==="rate"?"امتیاز و نظر ثبت شد":action.type==="report"?"گزارش ثبت شد":action.type==="cancelAgreement"?"همکاری لغو شد":"وضعیت همکاری تغییر کرد"});
+      showToast({tone:"success",title:action.type==="recordReceipt"?"دریافت خروجی ثبت شد":action.type==="fundInternship"?"پرداخت کمک‌هزینه ثبت شد":action.type==="internshipPlan"?"شرایط کمک‌هزینه ثبت شد":action.type==="review"?action.decision==="revision"?"درخواست اصلاح ثبت شد":action.decision==="approve"?"تحویل تأیید شد":"بازخورد ثبت شد":action.type==="rate"?"امتیاز و نظر ثبت شد":action.type==="report"?"گزارش ثبت شد":action.type==="cancelAgreement"?"همکاری لغو شد":"وضعیت همکاری تغییر کرد"});
       return true;
     } catch(err){showToast({tone:"error",title:"عملیات انجام نشد",description:err instanceof Error?err.message:"دوباره تلاش کنید."});return false;}
   };

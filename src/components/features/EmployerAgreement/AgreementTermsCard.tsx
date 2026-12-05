@@ -31,7 +31,7 @@ export function AgreementTermsCard({ agreement, internship, proposalDraft, chang
     {agreement.versions.length > 0 && <div className="mt-4 flex items-center gap-2 border-t border-border-soft pt-3"><StatusChip tone="info" icon={<Info size={12} />}>نسخه {agreement.versions.find((item) => item.isCurrent)?.number ?? 1} فعال</StatusChip></div>}
     {changeRequest && <div className="mt-4 flex flex-col gap-3 rounded-lg border border-border-soft bg-background-page p-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-label">شرایط پیشنهادی</b><StatusChip tone="warning">{proposalDraft?"پیش‌نویس پیشنهاد":"در انتظار تأیید"}</StatusChip></div>
-      <TermsRows rows={[["مبلغ", formatToman(changeRequest.terms.amount)], ["تاریخ شروع", formatJalaliDate(changeRequest.terms.startDate)], ["تحویل", formatJalaliDate(changeRequest.terms.deliveryDate)], ["خروجی‌ها", changeRequest.terms.deliverables], ...(changeRequest.reason ? [["توضیحات", changeRequest.reason]] : [])]} />
+      <TermsRows rows={[["مبلغ", formatToman(changeRequest.terms.amount)], ["تحویل", formatJalaliDate(changeRequest.terms.deliveryDate)], ["خروجی‌ها", changeRequest.terms.deliverables], ...(changeRequest.reason ? [["توضیحات", changeRequest.reason]] : [])]} />
     </div>}
     {onRequestChange && <Button variant="secondary" fullWidth className="mt-4" startIcon={<FilePenLine size={15} />} onClick={onRequestChange}>{changeRequest ? "ویرایش درخواست تغییر" : "درخواست تغییر قرارداد"}</Button>}
   </SectionCard>;

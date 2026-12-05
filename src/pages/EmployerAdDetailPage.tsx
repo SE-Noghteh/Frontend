@@ -11,7 +11,6 @@ import { Dialog } from "@/components/ui/Dialog";
 import { AdDetailHeader, type AdDetailTab } from "@/components/features/EmployerAdDetail/AdDetailHeader";
 import { AdOverview } from "@/components/features/EmployerAdDetail/AdOverview";
 import { AdApplicants, type AdApplicant } from "@/components/features/EmployerAdDetail/AdApplicants";
-import { AdVersions, type AdVersion } from "@/components/features/EmployerAdDetail/AdVersions";
 import { useEmployerStore } from "@/store/employer/useEmployerStore";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { useAdClock } from "@/hooks/useAdClock";
@@ -22,12 +21,6 @@ import { downloadAttachment } from "@/utils/employerAdFields";
 import type { EmployerAd } from "@/types/Employer/employer";
 
 const EMPTY_APPLICANTS: AdApplicant[] = [];
-const EMPTY_VERSIONS: AdVersion[] = [];
-const DEMO_VERSIONS: AdVersion[] = [
-  { id: "v2", version: 2, date: "۱۴۰۵/۰۹/۰۵", description: "شرایط تحویل به‌روزرسانی شد.", changes: ["شرح خروجی‌های مورد انتظار", "مهلت تحویل"], isCurrent: true },
-  { id: "v1", version: 1, date: "۱۴۰۵/۰۹/۰۱", description: "ثبت اولیه آگهی.", changes: ["ایجاد آگهی"], isCurrent: false },
-];
-
 export default function EmployerAdDetailPage() {
   const { adId = "" } = useParams<{ adId: string }>();
   const [params] = useSearchParams();
@@ -84,7 +77,6 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const deleteLock = useRef(false);
-  const [selectedVersion, setSelectedVersion] = useState<AdVersion | null>(null);
   const isBackend = ad.source === "backend";
   const localApplicants = useEmployerStore(state => isBackend ? EMPTY_APPLICANTS : state.applicantsByAd[ad.id] ?? EMPTY_APPLICANTS);
   const token = isBackend ? getEmployerAccessToken() : null;
@@ -114,7 +106,7 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
   const status = backendFunded || localFunded ? "closed" : getEffectiveAdStatus(ad, today);
   const isOpen = status === "published";
   const currentAd = { ...ad, status };
-  const versions = ad.id === "mock-1" && !isBackend ? DEMO_VERSIONS : EMPTY_VERSIONS;
+  const moveManagementActions = activeTab === "overview" && isOpen && !hasActiveAgreement;
   const query = isBackend ? `?source=backend&kind=${ad.kind}` : "";
   const warning = typeof location.state?.attachmentWarning === "string" ? location.state.attachmentWarning : "";
 
@@ -158,13 +150,20 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
     }
   }
 
+  const openEdit = () => navigate(`/employer/ads/${ad.id}/edit${query}`);
+  const openDelete = () => { setDeleteError(""); setDeleteOpen(true); };
+
   return <main dir="rtl" className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-6">
     <AdDetailHeader title={ad.title} kind={ad.kind} status={status} activeTab={activeTab} onTabChange={setActiveTab}
-      onBack={() => navigate("/employer/ads")} onEdit={() => navigate(`/employer/ads/${ad.id}/edit${query}`)} onDelete={() => { setDeleteError(""); setDeleteOpen(true); }}
+      onBack={() => navigate("/employer/ads")} onEdit={openEdit} onDelete={openDelete} moveManagementActions={moveManagementActions}
       canViewCollaboration={isBackend ? !!(activeContract || completedContract) : !!localFlow && localFlow.phase !== "cancelled" || hasActiveAgreement} hasActiveAgreement={hasActiveAgreement}
       republishTo={isBackend ? `${republishPath(ad.id)}&source=backend&kind=${ad.kind}` : republishPath(ad.id)} collaborationTo={(activeContract ?? completedContract)?.contract_id ? collaborationUrl(String((activeContract ?? completedContract)!.contract_id)) : `${collaborationPath(ad.id)}?flow=1`} />
     {warning && <Notice tone="warning">{warning}</Notice>}
-    {activeTab === "overview" && <AdOverview ad={currentAd} applicantsCount={isBackend ? applicants.length : ad.applicantsCount} newApplicantsCount={isBackend ? applicants.filter(item => item.canDecide).length : ad.newApplicantsCount} applicantsAvailable={!isBackend || applicationsQuery.isSuccess} onViewApplicants={() => setActiveTab("applicants")} remoteAttachments={remoteAttachments} onDownloadRemoteAttachment={file => void handleRemoteDownload(file)} />}
+    {activeTab === "overview" && <AdOverview ad={currentAd} applicantsCount={isBackend ? applicants.length : ad.applicantsCount} newApplicantsCount={isBackend ? applicants.filter(item => item.canDecide).length : ad.newApplicantsCount} applicantsAvailable={!isBackend || applicationsQuery.isSuccess} onViewApplicants={() => setActiveTab("applicants")} remoteAttachments={remoteAttachments} onDownloadRemoteAttachment={file => void handleRemoteDownload(file)}
+      managementActions={moveManagementActions ? <div className="grid min-w-0 grid-cols-2 gap-3">
+        <Button variant="secondary" className="min-w-0" fullWidth onClick={openEdit}>ویرایش آگهی</Button>
+        <Button color="error" variant="secondary" className="min-w-0" fullWidth onClick={openDelete}>حذف آگهی</Button>
+      </div> : undefined} />}
     {activeTab === "applicants" && <>
       {hasActiveAgreement && isOpen && <Notice tone="info">آگهی برای دریافت درخواست باز است. تا تعیین تکلیف توافق فعلی، انتخاب متقاضی دیگری امکان‌پذیر نیست.</Notice>}
       {(localFunded || backendFunded) && <Notice tone="info">پذیرش درخواست برای این آگهی بسته شده است.</Notice>}
@@ -194,21 +193,17 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
           return ok;
         }} />}
     </>}
-    {activeTab === "versions" && <AdVersions versions={versions} onViewVersion={id => setSelectedVersion(versions.find(v => v.id === id) ?? null)} />}
-    <Dialog isOpen={selectedVersion !== null} title="جزئیات نسخه" onClose={() => setSelectedVersion(null)}>
-      {selectedVersion && <div className="flex flex-col gap-3"><p>{selectedVersion.description}</p><p>{selectedVersion.date}</p><ul className="list-disc ps-5">{selectedVersion.changes.map(change => <li key={change}>{change}</li>)}</ul><Button onClick={() => setSelectedVersion(null)}>بستن</Button></div>}
-    </Dialog>
-    <Dialog isOpen={deleteOpen} title="حذف آگهی" onClose={() => { if (!deleteLock.current) { setDeleteOpen(false); setDeleteError(""); } }} isDismissible={!deleting}>
+    <Dialog showCloseButton={false} isOpen={deleteOpen} title="حذف آگهی" onClose={() => { if (!deleteLock.current) { setDeleteOpen(false); setDeleteError(""); } }} isDismissible={!deleting}>
       <div dir="rtl" className="flex flex-col gap-4">
-        <div className="rounded-xl border border-error/20 bg-error-soft p-4">
-          <p className="font-bold text-label text-error">آیا از حذف این آگهی مطمئن هستید؟</p>
-          <p className="mt-2 text-label text-text-secondary">{isBackend ? `آگهی «${ad.title}» برای همیشه از حساب شما حذف خواهد شد. این عملیات قابل بازگشت نیست.` : `آگهی «${ad.title}» حذف خواهد شد.`}</p>
-          {isBackend && ad.kind === "work" && <p className="mt-2 text-caption text-text-secondary">پیوست‌های مربوط به این آگهی نیز حذف خواهند شد.</p>}
+        <div className="flex flex-col gap-2 text-label leading-7 text-text-secondary">
+          <p className="font-medium text-text-primary">آیا از حذف آگهی «{ad.title}» مطمئن هستید؟</p>
+          <p>{isBackend ? "این آگهی برای همیشه از حساب شما حذف می‌شود و امکان بازگرداندن آن وجود ندارد." : "این آگهی از حساب شما حذف می‌شود."}</p>
+          {isBackend && ad.kind === "work" && <p>پیوست‌های آگهی نیز حذف خواهند شد.</p>}
         </div>
         {deleteError && <Notice tone="error">{deleteError}</Notice>}
-        <div className="grid min-w-0 grid-cols-2 gap-2">
-          <Button variant="secondary" size="sm" className="min-w-0 w-full" disabled={deleting} onClick={() => { if (!deleteLock.current) { setDeleteOpen(false); setDeleteError(""); } }}>انصراف</Button>
-          <Button color="error" size="sm" className="min-w-0 w-full" loading={deleting} disabled={deleting} onClick={() => void handleDeleteAd()}>تأیید و حذف</Button>
+        <div className="grid min-w-0 grid-cols-2 gap-3">
+          <Button variant="secondary" className="min-w-0 w-full" disabled={deleting} onClick={() => { if (!deleteLock.current) { setDeleteOpen(false); setDeleteError(""); } }}>انصراف</Button>
+          <Button color="error" className="min-w-0 w-full" loading={deleting} disabled={deleting} onClick={() => void handleDeleteAd()}>تأیید و حذف</Button>
         </div>
       </div>
     </Dialog>

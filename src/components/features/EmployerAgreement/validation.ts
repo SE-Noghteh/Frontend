@@ -8,10 +8,9 @@ export function receiptErrors(date: string, description: string, today: string, 
   };
 }
 
-export function reviewErrors(decision: "approve" | "revision" | "reject", comment: string, deadline: string, today: string) {
+export function reviewErrors(decision: "approve" | "revision" | "reject", comment: string) {
   return {
     comment: decision !== "approve" && !comment.trim() ? (decision === "revision" ? "مواردی که کارجو باید اصلاح کند را بنویسید." : "دلیل رد تحویل را وارد کنید.") : comment.length > 2000 ? "بازخورد نباید بیشتر از ۲۰۰۰ نویسه باشد." : undefined,
-    deadline: decision !== "revision" ? undefined : !deadline ? "مهلت اصلاح را انتخاب کنید." : !isValidISODate(deadline) ? "تاریخ مهلت اصلاح معتبر نیست." : deadline < today ? `مهلت اصلاح نمی‌تواند قبل از امروز (${formatJalaliDate(today)}) باشد.` : undefined,
   };
 }
 

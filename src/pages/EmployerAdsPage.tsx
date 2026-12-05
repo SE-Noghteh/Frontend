@@ -17,7 +17,7 @@ export default function EmployerAdsPage() {
     <PageHeader breadcrumb={[{label:"آگهی‌ها",to:"/employer/ads"},{label:"فهرست"}]} title="آگهی‌ها"
       subtitle={`${allAds.length.toLocaleString("fa-IR")} آگهی`}
       action={<ButtonLink to="/employer/ads/create" startIcon={<Plus size={18}/>} fullWidth className="md:w-auto">آگهی جدید</ButtonLink>} />
-    <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><TabPills tabs={TABS} value={tab} onChange={setTab} ariaLabel="وضعیت آگهی‌ها" /></div>
+    <div className="min-w-0"><TabPills variant="filter" tabs={TABS} value={tab} onChange={setTab} ariaLabel="وضعیت آگهی‌ها" /></div>
     <EmployerAdsToolbar query={query} onQueryChange={setQuery} sort={sort} onSortChange={setSort} />
     {loading && <div role="status" className="rounded-xl border border-border-soft bg-white p-5 text-center text-label text-text-secondary">در حال دریافت آگهی‌ها...</div>}
     {!loading && error && <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border border-border-soft bg-white p-6 text-center"><p className="text-label text-error">دریافت فهرست آگهی‌ها ناموفق بود.</p><p className="text-caption text-text-secondary">{error}</p><Button variant="secondary" onClick={refresh}>تلاش مجدد</Button></div>}

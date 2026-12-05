@@ -7,12 +7,12 @@ import {
   Briefcase,
   ShieldCheck,
   Download,
-  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/utils/cn";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { TabPills } from "@/components/ui/TabPills";
 
 export type ApplicantStatus =
   | "new"
@@ -398,31 +398,14 @@ export function AdApplicants({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
 
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={
-                filter === item.value
-              }
-              disabled={busy}
-              onClick={() => {
-                setFilter(item.value);
-                setSelectedId(null);
-                setDetailTab("request");
-                setConfirmOpen(false);
-              }}
-              className={cn(
-                "rounded-lg border px-3 py-2 text-caption transition-colors",
-                filter === item.value
-                  ? "border-blue bg-blue text-white"
-                  : "border-border-soft bg-white",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="w-full min-w-0 sm:flex-1">
+          <TabPills variant="filter" tabs={FILTERS} value={filter} disabled={busy} ariaLabel="فیلتر متقاضیان"
+            onChange={value => {
+              setFilter(value);
+              setSelectedId(null);
+              setDetailTab("request");
+              setConfirmOpen(false);
+            }} />
         </div>
 
         <div className="w-full min-w-0 sm:w-[220px]">
@@ -607,30 +590,7 @@ export function AdApplicants({
 
               {/* Detail tabs */}
 
-              <div className="flex flex-wrap gap-2">
-
-                {TABS.map((tab) => (
-                  <button
-                    key={tab.value}
-                    type="button"
-                    aria-pressed={
-                      detailTab === tab.value
-                    }
-                    onClick={() =>
-                      setDetailTab(tab.value)
-                    }
-                    className={cn(
-                      "rounded-xl border px-4 py-2.5 text-caption font-medium",
-                      detailTab === tab.value
-                        ? "border-blue bg-blue text-white"
-                        : "border-border-soft bg-white",
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-
-              </div>
+              <TabPills variant="underline" tabs={TABS} value={detailTab} onChange={setDetailTab} ariaLabel="جزئیات متقاضی" />
 
               {/* Request */}
 
@@ -780,16 +740,6 @@ export function AdApplicants({
                 تأیید انتخاب
               </h3>
 
-              <button
-                type="button"
-                aria-label="بستن"
-                disabled={busy}
-                onClick={() =>
-                  setConfirmOpen(false)
-                }
-              >
-                <X size={20} />
-              </button>
 
             </div>
 

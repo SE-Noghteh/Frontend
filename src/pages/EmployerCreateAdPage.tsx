@@ -1108,6 +1108,7 @@ function CreateForm({
 
       {/* Cancel Dialog */}
       <Dialog
+        showCloseButton={false}
         isOpen={cancelOpen}
         title="انصراف از انتشار آگهی"
         onClose={() => setCancelOpen(false)}
