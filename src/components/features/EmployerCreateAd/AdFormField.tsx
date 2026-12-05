@@ -1,5 +1,5 @@
 
-import { useId } from "react";
+import { useId, type InputHTMLAttributes } from "react";
 
 import { cn } from "@/utils/cn";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -27,6 +27,10 @@ interface AdFormFieldProps {
   step?: number;
 
   disabled?: boolean;
+  required?: boolean;
+  maxLength?: number;
+  rows?: number;
+  inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
 }
 
 export function AdFormField({
@@ -41,6 +45,10 @@ export function AdFormField({
   max,
   step,
   disabled = false,
+  required = false,
+  maxLength,
+  rows = 5,
+  inputMode,
 }: AdFormFieldProps) {
   const id = useId();
 
@@ -74,7 +82,9 @@ export function AdFormField({
             onChange(event.target.value)
           }
           placeholder={placeholder}
-          rows={5}
+          rows={rows}
+          required={required}
+          maxLength={maxLength}
           aria-invalid={Boolean(error)}
           className={cn(fieldClass, "resize-y")}
         />
@@ -117,6 +127,9 @@ export function AdFormField({
           min={min}
           max={max}
           step={step}
+          required={required}
+          maxLength={maxLength}
+          inputMode={inputMode}
           disabled={disabled}
           onChange={(event) =>
             onChange(event.target.value)

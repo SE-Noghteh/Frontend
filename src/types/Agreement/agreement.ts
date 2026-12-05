@@ -64,6 +64,11 @@ export interface EmployerAgreement {
   amount: number;
   heldAmount: number;
   deliveryDate: string;
+  startDate?: string;
+  workMode?: "online" | "onsite" | "hybrid";
+  employerId?: number;
+  createdAt?: string;
+  updatedAt?: string;
   deliverables: string;
   description: string;
   versions: AgreementVersion[];

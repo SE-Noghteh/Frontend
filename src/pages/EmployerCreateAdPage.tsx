@@ -22,7 +22,7 @@ import { useToastStore } from "@/store/ui/useToastStore";
 
 import { adToForm, } from "@/utils/employerAdEdit";
 import { canRepublishAd } from "@/utils/employerAdStatus";
-import { validateAdDates } from "@/utils/dateValidation";
+import { validateAdDates, validateWorkAdDates } from "@/utils/dateValidation";
 
 import {
   INITIAL_CREATE_AD_FORM,
@@ -265,6 +265,7 @@ function BackendRepublishLoader({
 
           // New publication requires new dates
           deadline: "",
+          startDate: "",
           deliveryDate: "",
 
           // Terms must be accepted again
@@ -304,7 +305,7 @@ function BackendRepublishLoader({
         role="status"
         className="rounded-2xl border border-border-soft bg-white p-8 text-center text-label text-text-secondary"
       >
-        در حال دریافت اطلاعات آگهی قبلی از سرور...
+        در حال بارگذاری اطلاعات آگهی...
       </div>
     );
   }
@@ -401,6 +402,7 @@ function CreateForm({
             ...adToForm(source),
 
             deadline: "",
+            startDate: "",
             deliveryDate: "",
 
             acceptedTerms: false,
@@ -655,7 +657,7 @@ function CreateForm({
     if (!quote) {
       setPublishError(
         quoteError ||
-        "هزینه و موجودی کیف پول از سرور دریافت نشده است.",
+        "امکان بررسی موجودی کیف پول وجود ندارد.",
       );
 
       return;
@@ -672,25 +674,18 @@ function CreateForm({
     const kind = form.kind;
 
     // Validate dates again before publication
-    const dateErrors = validateAdDates(
-      form.deadline,
-      form.deliveryDate,
-      kind === "internship",
-    );
+    const dateErrors = kind === "internship"
+      ? { ...validateAdDates(form.deadline, form.deliveryDate, true), startDate: undefined }
+      : validateWorkAdDates(form.deadline, form.startDate, form.deliveryDate);
+    const dateError = dateErrors.deadline ?? dateErrors.startDate ?? dateErrors.deliveryDate;
 
-    if (
-      dateErrors.deadline ||
-      dateErrors.deliveryDate
-    ) {
+    if (dateError) {
       goToStep(3);
 
       showToast({
         tone: "error",
         title: "تاریخ‌ها را بررسی کنید",
-        description:
-          dateErrors.deadline ??
-          dateErrors.deliveryDate ??
-          "",
+        description: dateError,
       });
 
       return;
@@ -1008,7 +1003,7 @@ function CreateForm({
                 role="status"
                 className="mt-3 text-caption text-text-secondary"
               >
-                در حال دریافت هزینه انتشار و موجودی کیف پول از سرور...
+                در حال بررسی هزینه انتشار و موجودی کیف پول...
               </p>
             )}
 
@@ -1017,7 +1012,7 @@ function CreateForm({
 
                 <p className="text-caption leading-6 text-text-secondary">
                   {quote.can_pay
-                    ? "موجودی و هزینه انتشار از سرور دریافت شده است. با تأیید نهایی، هزینه در همان تراکنش انتشار کسر می‌شود."
+                    ? "با تأیید نهایی، هزینه انتشار از کیف پول شما کسر می‌شود."
                     : `برای انتشار این آگهی به ${(quote.fee_toman - quote.wallet_balance_toman).toLocaleString("fa-IR")} تومان موجودی بیشتر نیاز دارید.`
                   }
                 </p>

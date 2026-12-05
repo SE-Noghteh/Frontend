@@ -36,6 +36,7 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
   if (details.opportunity_type === "work") {
     return {
       ...base,
+      startDate: details.start_date ?? "",
       deliveryDate: details.delivery_deadline ?? "",
       budget: String(details.budget_toman ?? ""),
       deliverables: (details.deliverables ?? []).join("\n"),
@@ -74,6 +75,7 @@ const fieldLabels: Partial<Record<keyof CreateAdForm, string>> = {
   deliverables: "خروجی‌ها یا اهداف یادگیری",
   deliveryFormat: "فرمت تحویل یا پیش‌نیازها",
   deadline: "مهلت درخواست",
+  startDate: "تاریخ شروع همکاری",
   deliveryDate: "تاریخ تحویل یا شروع دوره",
   budget: "بودجه یا کمک‌هزینه",
   collaborationMode: "نحوه همکاری",

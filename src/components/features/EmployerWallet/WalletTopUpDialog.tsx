@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -93,7 +94,7 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
             ? `کسری موجودی: ${formatToman(minimumNeeded)}`
             : "مبلغ نهایی شارژ بر اساس کسری موجودی تعیین می‌شود."}
         </p>
-        {error && <p role="alert" className="rounded-lg bg-error-soft p-3 text-caption text-error">{error}</p>}
+        {error && <Notice tone="error">{error}</Notice>}
         <div className="flex gap-2.5">
           <Button variant="secondary" disabled={loading} onClick={onClose}>انصراف</Button>
           <Button type="submit" className="flex-1" loading={loading} disabled={loading || !valid}>ادامه و شارژ کیف پول</Button>

@@ -7,11 +7,14 @@ import { ToastViewport } from "@/components/ui/ToastViewport";
 import { employerSidebarItems, employerBottomBarItems } from "@/data/employerSidebarItems";
 import { useSidebar } from "@/hooks/useSidebar";
 import { useToastStore } from "@/store/ui/useToastStore";
+import "@/styles/employerDashboard.css";
 
-const employerRoutes: Record<string, string> = { home: "/", ads: "/employer/ads", collabs: "/employer/collabs", wallet: "/employer/wallet", support: "/support" };
+const employerRoutes: Record<string, string> = { home: "/", ads: "/employer/ads", collabs: "/employer/collabs", chat: "/employer/chat", wallet: "/employer/wallet", support: "/support" };
 function getActiveKey(pathname: string): string {
-  if (pathname.startsWith("/employer/ads")) return "ads";
-  if (pathname.startsWith("/employer/collabs")) return "collabs";
+  // Collaboration detail URLs remain compatible with links from the ads page.
+  if (/^\/employer\/(?:collabs(?:\/|$)|ads\/[^/]+\/collaboration(?:\/|$))/.test(pathname)) return "collabs";
+  if (/^\/employer\/ads(?:\/|$)/.test(pathname)) return "ads";
+  if (/^\/employer\/chat(?:\/|$)/.test(pathname)) return "chat";
   if (pathname.startsWith("/employer/wallet")) return "wallet";
   return "home";
 }
@@ -26,7 +29,7 @@ export default function EmployerDashboardLayout() {
     if (target) { navigate(target); return; }
     showToast({tone:"error",title:"این بخش هنوز در حال توسعه است",description:"در نسخه فعلی صفحات آگهی‌ها و کیف پول در دسترس هستند."});
   };
-  return <div className="min-h-svh bg-background-page text-text-primary" dir="rtl">
+  return <div className="employer-dashboard min-h-svh bg-background-page text-text-primary" dir="rtl">
     <Header onMenuToggle={toggle} menuExpanded={expanded} />
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 pb-24 lg:gap-6 lg:p-6">
       <div className="flex items-start gap-6">
@@ -34,6 +37,6 @@ export default function EmployerDashboardLayout() {
         <main className="min-w-0 flex-1"><Outlet /></main>
       </div>
     </div>
-    <ToastViewport />
+    <ToastViewport placement="top" />
   </div>;
 }

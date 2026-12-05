@@ -67,6 +67,7 @@ export function adToForm(ad: EmployerAd): CreateAdForm {
     deliveryFormat: ad.deliveryFormat ?? "",
 
     deadline: normalizeDate(ad.deadline),
+    startDate: ad.kind === "work" ? normalizeDate(ad.startDate) : "",
     deliveryDate: normalizeDate(ad.deliveryDate),
 
     budget: String(ad.budget ?? ""),
@@ -93,6 +94,7 @@ export function formToAdChanges(form: CreateAdForm) {
     deliveryFormat: form.deliveryFormat,
 
     deadline: form.deadline,
+    startDate: form.kind === "work" ? form.startDate : undefined,
     deliveryDate: form.deliveryDate,
 
     budget:
@@ -121,6 +123,7 @@ const FIELD_LABELS: Partial<
   deliverables: "خروجی‌های مورد انتظار",
   deliveryFormat: "فرمت تحویل",
   deadline: "مهلت درخواست",
+  startDate: "تاریخ شروع همکاری",
   deliveryDate: "تاریخ تحویل یا شروع دوره",
   budget: "بودجه یا کمک‌هزینه",
   collaborationMode: "نحوه همکاری",

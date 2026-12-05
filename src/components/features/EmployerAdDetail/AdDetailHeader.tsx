@@ -7,12 +7,12 @@ export type AdDetailTab = "overview" | "applicants" | "versions";
 interface AdDetailHeaderProps {
   title: string; kind: "work" | "internship"; status: AdStatus; activeTab: AdDetailTab;
   onTabChange: (tab: AdDetailTab) => void; onBack: () => void; onEdit: () => void; onDelete: () => void;
-  republishTo: string; collaborationTo: string; canViewCollaboration?: boolean;
+  republishTo: string; collaborationTo: string; canViewCollaboration?: boolean; hasActiveAgreement?: boolean;
 }
 const TABS: { id: AdDetailTab; label: string }[] = [
   { id: "overview", label: "نمای کلی" }, { id: "applicants", label: "متقاضیان" }, { id: "versions", label: "نسخه‌ها" },
 ];
-export function AdDetailHeader({ title, kind, status, activeTab, onTabChange, onBack, onEdit, onDelete, republishTo, collaborationTo, canViewCollaboration = true }: AdDetailHeaderProps) {
+export function AdDetailHeader({ title, kind, status, activeTab, onTabChange, onBack, onEdit, onDelete, republishTo, collaborationTo, canViewCollaboration = true, hasActiveAgreement = false }: AdDetailHeaderProps) {
   const isInternship = kind === "internship";
   return (
     <header dir="rtl" className="flex min-w-0 flex-col gap-6">
@@ -24,7 +24,7 @@ export function AdDetailHeader({ title, kind, status, activeTab, onTabChange, on
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <EmployerAdStatus status={status} />
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-ocean-8 px-3 py-1.5 text-caption text-ocean-3">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-green-7 px-3 py-1.5 text-caption text-green-2">
               {isInternship ? <GraduationCap size={15} /> : <BriefcaseBusiness size={15} />}
               {isInternship ? "کارآموزی" : "کاری"}
             </span>
@@ -32,12 +32,12 @@ export function AdDetailHeader({ title, kind, status, activeTab, onTabChange, on
           <h1 className="break-words text-xl font-bold text-text-primary sm:text-2xl">{title}</h1>
         </div>
         <div className={cn("grid gap-3 lg:flex", status !== "unknown" ? "grid-cols-2" : "grid-cols-1")}>
-          {status === "published" && <>
+          {status === "published" && !hasActiveAgreement && <>
             <Button variant="secondary" className="min-w-0 lg:min-w-36" onClick={onEdit}>ویرایش آگهی</Button>
           </>}
-          {status === "collaboration" && canViewCollaboration && <ButtonLink to={collaborationTo}>مشاهده همکاری</ButtonLink>}
-          {(status === "expired" || status === "closed") && <ButtonLink to={republishTo}>انتشار دوباره</ButtonLink>}
-          <Button color="error" variant="secondary" className="min-w-0 lg:min-w-36" onClick={onDelete}>حذف آگهی</Button>
+          {canViewCollaboration && (hasActiveAgreement || status === "collaboration" || status === "closed") && <ButtonLink to={collaborationTo}>مشاهده همکاری</ButtonLink>}
+          {!hasActiveAgreement && (status === "expired" || status === "closed") && <ButtonLink to={republishTo}>انتشار دوباره</ButtonLink>}
+          {!hasActiveAgreement && <Button color="error" variant="secondary" className="min-w-0 lg:min-w-36" onClick={onDelete}>حذف آگهی</Button>}
         </div>
       </div>
       <nav aria-label="بخش‌های آگهی" className="flex flex-wrap items-center gap-1.5">

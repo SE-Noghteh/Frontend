@@ -69,6 +69,7 @@ export function AdReviewStep({
       "مهلت درخواست",
       formatDate(form.deadline),
     ],
+    ...(!isInternship ? [["تاریخ شروع همکاری", formatDate(form.startDate)]] : []),
     [
       isInternship
         ? "تاریخ شروع دوره"

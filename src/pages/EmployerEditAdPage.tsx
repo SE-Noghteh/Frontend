@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
@@ -173,7 +174,7 @@ function ServerEditAdLoader({ adId, kindHint }: { adId: string; kindHint?: "work
             files = await downloadPostingAttachments(posting.attachments);
           } catch {
             attachmentsEditable = false;
-            attachmentWarning = "پیوست‌های قبلی از سرور دریافت نشدند؛ برای جلوگیری از حذف ناخواسته آن‌ها، بخش پیوست‌ها در این ویرایش غیرفعال است.";
+            attachmentWarning = "پیوست‌های قبلی در دسترس نیستند. امکان ویرایش پیوست‌ها فعلاً وجود ندارد.";
           }
         }
 
@@ -197,7 +198,7 @@ function ServerEditAdLoader({ adId, kindHint }: { adId: string; kindHint?: "work
   }, [adId, kindHint]);
 
   if (loading) {
-    return <div role="status" className="rounded-2xl border border-border-soft bg-white p-8 text-center text-label text-text-secondary">در حال دریافت آگهی از سرور…</div>;
+    return <div role="status" className="rounded-2xl border border-border-soft bg-white p-8 text-center text-label text-text-secondary">در حال بارگذاری آگهی…</div>;
   }
   if (!loaded) {
     return (
@@ -280,7 +281,7 @@ function ServerEditAdForm({
         {step === 1 && <AdKindStep value={form.kind} onChange={() => {}} disabled />}
         {step === 2 && (
           <>
-            {attachmentWarning && <p role="status" className="mb-4 rounded-lg bg-warning-soft p-3 text-caption text-warning">{attachmentWarning}</p>}
+            {attachmentWarning && <Notice tone="warning" className="mb-4">{attachmentWarning}</Notice>}
             <AdDetailsStep form={form} errors={errors} updateField={updateField} hideAttachments={!attachmentsEditable} />
           </>
         )}

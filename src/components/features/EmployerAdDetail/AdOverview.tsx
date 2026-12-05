@@ -9,6 +9,7 @@ import type { PostingAttachment } from "@/services/Employer/postingApi";
 
 interface AdOverviewProps {
   ad: EmployerAd; applicantsCount: number; newApplicantsCount: number; onViewApplicants: () => void;
+  applicantsAvailable?: boolean;
   remoteAttachments?: PostingAttachment[]; onDownloadRemoteAttachment?: (file: PostingAttachment) => void;
 }
 const formatNumber = (value: number) => value.toLocaleString("fa-IR");
@@ -17,7 +18,7 @@ function getRemainingDays(deadline?: string): number | null {
   if (!iso) return null;
   return Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${getTodayISO()}T00:00:00Z`)) / 86400000);
 }
-export function AdOverview({ ad, applicantsCount, newApplicantsCount, onViewApplicants, remoteAttachments = [], onDownloadRemoteAttachment }: AdOverviewProps) {
+export function AdOverview({ ad, applicantsCount, newApplicantsCount, onViewApplicants, applicantsAvailable = ad.source !== "backend", remoteAttachments = [], onDownloadRemoteAttachment }: AdOverviewProps) {
   const isInternship = ad.kind === "internship";
   const isBackend = ad.source === "backend";
   const remainingDays = getRemainingDays(ad.deadline);
@@ -26,6 +27,7 @@ export function AdOverview({ ad, applicantsCount, newApplicantsCount, onViewAppl
   const skills = ad.skills ?? [];
   const dateRows = [
     { label: "مهلت درخواست", value: formatAdDeadline(ad.deadline) },
+    ...(!isInternship ? [{ label: "تاریخ شروع همکاری", value: formatAdDeadline(ad.startDate) }] : []),
     { label: isInternship ? "تاریخ شروع دوره" : "مهلت تحویل", value: formatAdDeadline(ad.deliveryDate) },
     ...(isInternship ? [{ label: "مدت دوره", value: ad.internshipDuration ? `${Number(ad.internshipDuration).toLocaleString("fa-IR")} ماه` : "—" }, {label: "ساعت کار هفتگی", value: formatWeeklyHours(ad.weeklyHours)}] : []),
   ];
@@ -54,10 +56,10 @@ export function AdOverview({ ad, applicantsCount, newApplicantsCount, onViewAppl
     </div>
     <aside className="min-w-0 rounded-2xl border border-border-soft bg-white p-5">
       <div className="grid grid-cols-2 gap-3">
-        <div className="flex items-center justify-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-7"><Bell size={20} className="text-blue"/></span><div className="flex flex-col gap-1"><strong className="text-2xl font-bold">{isBackend ? "—" : formatNumber(newApplicantsCount)}</strong><span className="text-caption text-text-secondary">جدید</span></div></div>
-        <div className="flex items-center justify-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-7"><UserRound size={20} className="text-blue"/></span><div className="flex flex-col gap-1"><strong className="text-2xl font-bold">{isBackend ? "—" : formatNumber(applicantsCount)}</strong><span className="text-caption text-text-secondary">درخواست</span></div></div>
+        <div className="flex items-center justify-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-7"><Bell size={20} className="text-blue"/></span><div className="flex flex-col gap-1"><strong className="text-2xl font-bold">{!applicantsAvailable ? "—" : formatNumber(newApplicantsCount)}</strong><span className="text-caption text-text-secondary">{isBackend ? "در انتظار تصمیم" : "جدید"}</span></div></div>
+        <div className="flex items-center justify-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-7"><UserRound size={20} className="text-blue"/></span><div className="flex flex-col gap-1"><strong className="text-2xl font-bold">{!applicantsAvailable ? "—" : formatNumber(applicantsCount)}</strong><span className="text-caption text-text-secondary">درخواست</span></div></div>
       </div>
-      {isBackend && <p className="mt-3 text-caption text-text-secondary">هنوز متقاضی‌ای برای نمایش وجود ندارد.</p>}
+      {isBackend && !applicantsAvailable && <p className="mt-3 text-caption text-text-secondary">تعداد متقاضیان هنوز دریافت نشده است.</p>}
       <div className="my-5 border-t border-border-soft"/>
       <div className="mb-5"><div className="flex flex-wrap items-center justify-between gap-2 text-caption"><span className="text-text-secondary">مهلت درخواست</span><strong className="text-blue">{deadlineLabel}</strong></div></div>
       <Button fullWidth onClick={onViewApplicants}>مشاهده متقاضیان</Button>

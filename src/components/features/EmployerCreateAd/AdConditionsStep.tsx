@@ -61,40 +61,46 @@ export function AdConditionsStep({
         </div>
       )}
 
-      
-<div className="grid gap-4 md:grid-cols-2">
-
-  <AdFormField
-    label="مهلت درخواست"
-    type="date"
-    value={form.deadline}
-    onChange={(value) =>
-      updateField("deadline", value)
-    }
-    error={errors.deadline}
-    placeholder="انتخاب مهلت درخواست"
-  />
-
-  <AdFormField
-    label={
-      isInternship
-        ? "تاریخ شروع دوره"
-        : "مهلت تحویل"
-    }
-    type="date"
-    value={form.deliveryDate}
-    onChange={(value) =>
-      updateField("deliveryDate", value)
-    }
-    error={errors.deliveryDate}
-    placeholder={
-  isInternship
-    ? "انتخاب تاریخ شروع دوره"
-    : "انتخاب مهلت تحویل"
-}
-  />
-
-</div>
+      <div className={isInternship ? "grid gap-4 md:grid-cols-2" : "grid grid-cols-2 gap-4"}>
+        <AdFormField
+          label="مهلت درخواست"
+          type="date"
+          value={form.deadline}
+          onChange={(value) => updateField("deadline", value)}
+          error={errors.deadline}
+          placeholder="انتخاب مهلت درخواست"
+        />
+        {!isInternship && (
+          <AdFormField
+            label="تاریخ شروع همکاری"
+            type="date"
+            value={form.startDate}
+            onChange={(value) => updateField("startDate", value)}
+            error={errors.startDate}
+            placeholder="انتخاب تاریخ شروع همکاری"
+          />
+        )}
+        <AdFormField
+          label={isInternship ? "تاریخ شروع دوره" : "مهلت تحویل"}
+          type="date"
+          value={form.deliveryDate}
+          onChange={(value) => updateField("deliveryDate", value)}
+          error={errors.deliveryDate}
+          placeholder={isInternship ? "انتخاب تاریخ شروع دوره" : "انتخاب مهلت تحویل"}
+        />
+        {!isInternship && (
+          <AdFormField
+            label="بودجه همکاری (تومان)"
+            type="number"
+            min={0}
+            step={10000}
+            placeholder="مبلغ موردنظر را وارد کنید"
+            value={form.budget}
+            onChange={(value) => updateField("budget", value)}
+            error={errors.budget}
+          />
+        )}
+      </div>
 
 
       
@@ -103,18 +109,16 @@ export function AdConditionsStep({
         <div className="grid gap-4 md:grid-cols-2">
 
           <AdFormField
-  label="مدت دوره (ماه)"
-  type="number"
-  min={1}
-  max={24}
-  step={1}
-  placeholder="مدت دوره را وارد کنید"
-  value={form.internshipDuration}
-  onChange={(value) =>
-    updateField("internshipDuration", value)
-  }
-  error={errors.internshipDuration}
-/>
+            label="مدت دوره (ماه)"
+            type="number"
+            min={1}
+            max={24}
+            step={1}
+            placeholder="مدت دوره را وارد کنید"
+            value={form.internshipDuration}
+            onChange={(value) => updateField("internshipDuration", value)}
+            error={errors.internshipDuration}
+          />
 
           <AdFormField
             label="ساعت کار در هفته"
@@ -133,24 +137,18 @@ export function AdConditionsStep({
         </div>
       )}
 
-      {(!isInternship || form.hasAllowance) && (
-  <AdFormField
-    label={
-      isInternship
-        ? "کمک‌هزینه ماهانه (تومان)"
-        : "بودجه همکاری (تومان)"
-    }
-    type="number"
-    min={0}
-    step={10000}
-    placeholder="مبلغ موردنظر را وارد کنید"
-    value={form.budget}
-    onChange={(value) =>
-      updateField("budget", value)
-    }
-    error={errors.budget}
-  />
-)}
+      {isInternship && form.hasAllowance && (
+        <AdFormField
+          label="کمک‌هزینه ماهانه (تومان)"
+          type="number"
+          min={0}
+          step={10000}
+          placeholder="مبلغ موردنظر را وارد کنید"
+          value={form.budget}
+          onChange={(value) => updateField("budget", value)}
+          error={errors.budget}
+        />
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
 

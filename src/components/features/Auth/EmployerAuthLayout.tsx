@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { AuthHeader } from "./EmployerAuthHeader";
 import { AuthTabs } from "./EmployerAuthTabs";
 import { AuthImagePanel } from "./EmployerAuthImagePanel";
+import "@/styles/employerDashboard.css";
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -12,7 +13,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, activeTab, onTabChange, userType }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen bg-white flex flex-col w-full">
+    <div className={`min-h-screen bg-white flex flex-col w-full${userType === "employer" ? " employer-auth" : ""}`}>
       
       <div className="flex flex-col lg:flex-row-reverse flex-1 w-full relative">
         

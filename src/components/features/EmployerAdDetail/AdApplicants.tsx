@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApplicantResume } from "./ApplicantResume";
 
 import {
@@ -18,7 +18,8 @@ export type ApplicantStatus =
   | "new"
   | "reviewing"
   | "accepted"
-  | "rejected";
+  | "rejected"
+  | "closed";
 
 export interface AdApplicant {
   id: string;
@@ -29,8 +30,12 @@ export interface AdApplicant {
   appliedAt: string;
   status: ApplicantStatus;
 
+  remote?: boolean;
+  canDecide?: boolean;
+  contractId?: string;
   age?: number;
   match?: number;
+  matchSource?: "mock" | "api";
   proposedBudget?: number;
   description?: string;
   education?: string;
@@ -62,7 +67,8 @@ interface AdApplicantsProps {
   onViewApplicant?: (id: string) => void;
   onDownloadResume?: (id: string) => void;
   readOnly?: boolean;
-  onStatusChange?: (id: string, status: ApplicantStatus) => boolean;
+  onStatusChange?: (id: string, status: ApplicantStatus) => boolean | Promise<boolean>;
+  onViewAgreement?: (contractId: string) => void;
 }
 
 type Filter = "all" | "rejected";
@@ -197,13 +203,14 @@ function StatusBadge({
     new: "جدید",
     accepted: "انتخاب‌شده",
     rejected: "کنار گذاشته",
+    closed: "بسته‌شده",
   };
 
   return (
     <span
       className={cn(
         "rounded-lg border px-2 py-1 text-[11px]",
-        status === "rejected"
+        (status === "rejected" || status === "closed")
           ? "border-border-soft bg-background-page text-text-secondary"
           : "border-green-3/30 bg-green-7 text-green-2",
       )}
@@ -250,7 +257,7 @@ function PortfolioItems({
   if (!items.length) {
     return (
       <p className="rounded-xl bg-background-page p-4 text-center text-caption text-text-secondary">
-        نمونه‌کاری ثبت نشده است.
+        نمونه‌کار در دسترس نیست.
       </p>
     );
   }
@@ -295,6 +302,7 @@ export function AdApplicants({
   onDownloadResume,
   readOnly = false,
   onStatusChange,
+  onViewAgreement,
 }: AdApplicantsProps) {
   const [filter, setFilter] =
     useState<Filter>("all");
@@ -314,6 +322,9 @@ export function AdApplicants({
 
   const [confirmOpen, setConfirmOpen] =
     useState(false);
+
+  const [busy, setBusy] = useState(false);
+  const decisionLock = useRef(false);
 
   const items = applicants.map((applicant) => ({
     ...applicant,
@@ -347,19 +358,26 @@ export function AdApplicants({
     null;
 
   function selectApplicant(id: string) {
+    if (decisionLock.current) return;
     setSelectedId(id);
     setDetailTab("request");
     setConfirmOpen(false);
   }
 
-  function changeStatus(
+  async function changeStatus(
     id: string,
     status: ApplicantStatus,
   ) {
-    if (readOnly) return;
+    if (readOnly || decisionLock.current) return;
     if (onStatusChange) {
-      onStatusChange(id, status);
-      setConfirmOpen(false);
+      decisionLock.current = true;
+      setBusy(true);
+      try {
+        if (await onStatusChange(id, status)) setConfirmOpen(false);
+      } finally {
+        decisionLock.current = false;
+        setBusy(false);
+      }
       return;
     }
     setStatuses((previous) => ({
@@ -388,6 +406,7 @@ export function AdApplicants({
               aria-pressed={
                 filter === item.value
               }
+              disabled={busy}
               onClick={() => {
                 setFilter(item.value);
                 setSelectedId(null);
@@ -631,6 +650,7 @@ export function AdApplicants({
       </div>
     </section>
 
+    {!selected.remote && <>
     {/* Related portfolio */}
 
     <section className="flex flex-col gap-4 border-t border-border-soft pt-5">
@@ -662,33 +682,31 @@ export function AdApplicants({
       <SkillTags skills={selected.skills} />
 
     </section>
+    </>}
 
   </div>
 )}
 
               {/* Resume */}
 
-              {detailTab === "resume" && (
-  <ApplicantResume applicant={selected} />
-)}
+              {detailTab === "resume" && (selected.remote ? <p className="text-caption text-text-secondary">رزومه در دسترس نیست.</p> : <ApplicantResume applicant={selected} />)}
 
               {/* Portfolio */}
 
               {detailTab === "portfolio" && (
-                <PortfolioItems
-                  applicant={selected}
-                />
+                selected.remote ? <p className="text-caption text-text-secondary">نمونه‌کار در دسترس نیست.</p> : <PortfolioItems applicant={selected} />
               )}
 
               {/* Applicant actions */}
 
+              {selected.contractId && onViewAgreement && <Button variant="secondary" fullWidth onClick={() => onViewAgreement(selected.contractId!)}>مشاهده توافق</Button>}
               {selected.status === "accepted" ? (
 
                 <div className="rounded-xl bg-green-7 p-4 text-center font-bold text-green-2">
                   این متقاضی برای همکاری انتخاب شده است.
                 </div>
 
-              ) : readOnly ? null : selected.status === "rejected" ? (
+              ) : readOnly || selected.status === "closed" || (selected.remote && !selected.canDecide) ? null : selected.status === "rejected" ? (
 
                 <Button
                   variant="secondary"
@@ -710,6 +728,7 @@ export function AdApplicants({
   <Button
     fullWidth
     className="h-12 w-full min-w-0"
+    disabled={busy}
     onClick={() => setConfirmOpen(true)}
   >
     انتخاب برای همکاری
@@ -719,8 +738,9 @@ export function AdApplicants({
     variant="secondary"
     fullWidth
     className="h-12 w-full min-w-0"
+    disabled={busy}
     onClick={() =>
-      changeStatus(selected.id, "rejected")
+      void changeStatus(selected.id, "rejected")
     }
   >
     کنار گذاشتن
@@ -742,7 +762,7 @@ export function AdApplicants({
       {!readOnly && confirmOpen && selected && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setConfirmOpen(false)}
+          onClick={() => { if (!busy) setConfirmOpen(false); }}
         >
           <div
             role="dialog"
@@ -763,6 +783,7 @@ export function AdApplicants({
               <button
                 type="button"
                 aria-label="بستن"
+                disabled={busy}
                 onClick={() =>
                   setConfirmOpen(false)
                 }
@@ -780,8 +801,10 @@ export function AdApplicants({
 
               <Button
                 fullWidth
+                loading={busy}
+                disabled={busy}
                 onClick={() =>
-                  changeStatus(
+                  void changeStatus(
                     selected.id,
                     "accepted",
                   )
@@ -793,6 +816,7 @@ export function AdApplicants({
               <Button
                 variant="secondary"
                 fullWidth
+                disabled={busy}
                 onClick={() =>
                   setConfirmOpen(false)
                 }

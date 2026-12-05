@@ -21,6 +21,7 @@ export interface EmployerAd {
   attachments?: File[];
   deliverables?: string;
   deliveryFormat?: string;
+  startDate?: string;
   deliveryDate?: string;
   budget?: number;
   collaborationMode?: string;
@@ -29,5 +30,7 @@ export interface EmployerAd {
   weeklyHours?: string;
   hasAllowance?: boolean;
   source?: "backend" | "mock";
+  activeAgreementId?: string;
+  collaborationId?: string;
   overallSkillLevel?: EmployerSkillLevel;
 }

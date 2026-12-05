@@ -1,5 +1,10 @@
+import { readWorkflow, activePhase, workflowFunded } from "@/services/Employer/agreementWorkflow";
+import { useLocalWorkflowRevision } from "@/hooks/useLocalAgreementWorkflow";
+import { Notice } from "@/components/ui/Notice";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applicationToApplicant, decideEmployerApplication, getEmployerApplications } from "@/services/Employer/applicationApi";
 import { FileSearch } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -66,7 +71,7 @@ function BackendDetail({ adId, kindHint }: {adId: string; kindHint?: PostingKind
     void load();
     return () => { active = false; };
   }, [adId, kindHint, token, reload]);
-  if (loading) return <p role="status" className="rounded-xl border border-border-soft bg-white p-8 text-center text-label text-text-secondary">در حال دریافت اطلاعات آگهی...</p>;
+  if (loading) return <div role="status" className="rounded-xl border border-border-soft bg-white p-8 text-center text-label text-text-secondary">در حال دریافت اطلاعات آگهی...</div>;
   if (!posting) return <NotFound message={error || "آگهی پیدا نشد."} retry={() => setReload(v => v + 1)} />;
   return <AdDetailView key={`${posting.details.opportunity_type}:${posting.id}`} ad={reviewToAd(posting)} remoteAttachments={posting.attachments} />;
 }
@@ -81,11 +86,32 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
   const deleteLock = useRef(false);
   const [selectedVersion, setSelectedVersion] = useState<AdVersion | null>(null);
   const isBackend = ad.source === "backend";
-  const applicants = useEmployerStore(state => isBackend ? EMPTY_APPLICANTS : state.applicantsByAd[ad.id] ?? EMPTY_APPLICANTS);
+  const localApplicants = useEmployerStore(state => isBackend ? EMPTY_APPLICANTS : state.applicantsByAd[ad.id] ?? EMPTY_APPLICANTS);
+  const token = isBackend ? getEmployerAccessToken() : null;
+  const queryClient = useQueryClient();
+  const applicationKey = ["employer-applications", ad.id, token] as const;
+  const applicationsQuery = useQuery({ queryKey: applicationKey, enabled: isBackend, queryFn: ({signal}) => getEmployerApplications(Number(ad.id), token, signal), retry: false, refetchOnMount: "always", refetchOnWindowFocus: "always", refetchInterval:8000 });
+  useLocalWorkflowRevision();
+  const localFlow = isBackend ? null : readWorkflow(ad.id);
+  const localLock = !!localFlow && activePhase(localFlow.phase);
+  const localFunded = !!localFlow && workflowFunded(localFlow);
+  const applicants: AdApplicant[] = isBackend ? (applicationsQuery.data ?? []).map(applicationToApplicant) : localApplicants.map(item=>localFlow?.applicant?.id===item.id ? {...item,status:localFlow.phase==="cancelled"?"rejected":"accepted"} : localFlow && item.status==="accepted" ? {...item,status:"rejected"} : item);
+  const activeContract = applicationsQuery.data?.find(item => item.contract_id && item.contract_status && ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment", "scheduled", "in_progress"].includes(item.contract_status));
+  const collaborationUrl = (id: string) => `${collaborationPath(ad.id)}?source=backend&kind=${ad.kind}&contractId=${encodeURIComponent(id)}`;
   const setApplicantStatus = useEmployerStore(state => state.setApplicantStatus);
   const showToast = useToastStore(state => state.showToast);
+  const publicationToastKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (isBackend && location.state?.publicationSucceeded === true && publicationToastKey.current !== location.key) {
+      publicationToastKey.current = location.key;
+      showToast({tone:"success", title:"آگهی با موفقیت منتشر شد"});
+    }
+  }, [isBackend, location.key, location.state?.publicationSucceeded, showToast]);
   const today = useAdClock();
-  const status = getEffectiveAdStatus(ad, today);
+  const completedContract = applicationsQuery.data?.find(item=>item.contract_id && item.contract_status==="completed");
+  const backendFunded = !!completedContract || activeContract?.contract_status === "scheduled" || activeContract?.contract_status === "in_progress";
+  const hasActiveAgreement = isBackend ? !!activeContract : localLock || (!localFlow && localApplicants.some(item=>item.status==="accepted"));
+  const status = backendFunded || localFunded ? "closed" : getEffectiveAdStatus(ad, today);
   const isOpen = status === "published";
   const currentAd = { ...ad, status };
   const versions = ad.id === "mock-1" && !isBackend ? DEMO_VERSIONS : EMPTY_VERSIONS;
@@ -135,20 +161,38 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
   return <main dir="rtl" className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-6">
     <AdDetailHeader title={ad.title} kind={ad.kind} status={status} activeTab={activeTab} onTabChange={setActiveTab}
       onBack={() => navigate("/employer/ads")} onEdit={() => navigate(`/employer/ads/${ad.id}/edit${query}`)} onDelete={() => { setDeleteError(""); setDeleteOpen(true); }}
-      canViewCollaboration={!isBackend}
-      republishTo={isBackend ? `${republishPath(ad.id)}&source=backend&kind=${ad.kind}` : republishPath(ad.id)} collaborationTo={collaborationPath(ad.id)} />
-    {isBackend && location.state?.publicationSucceeded === true && <p role="status" className="rounded-xl bg-success-soft p-4 text-label text-success">آگهی با موفقیت منتشر شد.</p>}
-    {warning && <p role="alert" className="rounded-xl bg-warning-soft p-3 text-caption text-warning">{warning}</p>}
-    {activeTab === "overview" && <AdOverview ad={currentAd} applicantsCount={ad.applicantsCount} newApplicantsCount={ad.newApplicantsCount} onViewApplicants={() => setActiveTab("applicants")} remoteAttachments={remoteAttachments} onDownloadRemoteAttachment={file => void handleRemoteDownload(file)} />}
+      canViewCollaboration={isBackend ? !!(activeContract || completedContract) : !!localFlow && localFlow.phase !== "cancelled" || hasActiveAgreement} hasActiveAgreement={hasActiveAgreement}
+      republishTo={isBackend ? `${republishPath(ad.id)}&source=backend&kind=${ad.kind}` : republishPath(ad.id)} collaborationTo={(activeContract ?? completedContract)?.contract_id ? collaborationUrl(String((activeContract ?? completedContract)!.contract_id)) : `${collaborationPath(ad.id)}?flow=1`} />
+    {warning && <Notice tone="warning">{warning}</Notice>}
+    {activeTab === "overview" && <AdOverview ad={currentAd} applicantsCount={isBackend ? applicants.length : ad.applicantsCount} newApplicantsCount={isBackend ? applicants.filter(item => item.canDecide).length : ad.newApplicantsCount} applicantsAvailable={!isBackend || applicationsQuery.isSuccess} onViewApplicants={() => setActiveTab("applicants")} remoteAttachments={remoteAttachments} onDownloadRemoteAttachment={file => void handleRemoteDownload(file)} />}
     {activeTab === "applicants" && <>
-      <AdApplicants key={ad.id} applicants={applicants} readOnly={isBackend || !isOpen}
-        onStatusChange={(id, nextStatus) => {
-          if (isBackend) return false;
+      {hasActiveAgreement && isOpen && <Notice tone="info">آگهی برای دریافت درخواست باز است. تا تعیین تکلیف توافق فعلی، انتخاب متقاضی دیگری امکان‌پذیر نیست.</Notice>}
+      {(localFunded || backendFunded) && <Notice tone="info">پذیرش درخواست برای این آگهی بسته شده است.</Notice>}
+      {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} readOnly={hasActiveAgreement || !isOpen || (isBackend && applicationsQuery.isFetching)}
+        onViewAgreement={isBackend ? id => navigate(collaborationUrl(id)) : undefined}
+        onStatusChange={async (id, nextStatus) => {
+          if (hasActiveAgreement || !isOpen) return false;
+          if (isBackend) {
+            if (nextStatus !== "accepted" && nextStatus !== "rejected") return false;
+            try {
+              const result = await decideEmployerApplication(Number(id), nextStatus === "accepted" ? "approve" : "reject", token);
+              // Decision response omits names; preserve the list's display fields until refetch.
+              queryClient.setQueryData<Awaited<ReturnType<typeof getEmployerApplications>>>(applicationKey, previous => previous?.map(item => item.id === result.id ? { ...item, ...result } : item));
+              void queryClient.invalidateQueries({ queryKey: applicationKey });
+              showToast({tone:"success",title:nextStatus === "accepted" ? "متقاضی انتخاب شد" : "متقاضی کنار گذاشته شد"});
+              if (nextStatus === "accepted" && result.contract_id && result.contract_id > 0) navigate(collaborationUrl(String(result.contract_id)));
+              return true;
+            } catch (reason) {
+              showToast({tone:"error",title:"عملیات انجام نشد",description:reason instanceof Error ? reason.message : "ارتباط با سرور ناموفق بود."});
+              void queryClient.invalidateQueries({ queryKey: applicationKey });
+              return false;
+            }
+          }
           const ok = setApplicantStatus(ad.id, id, nextStatus);
           if (!ok) showToast({tone:"error",title:"عملیات انجام نشد",description:"آگهی دیگر امکان تغییر وضعیت متقاضیان را ندارد."});
-          else if (nextStatus === "accepted") showToast({tone:"success",title:"متقاضی انتخاب شد",description:"آگهی وارد مرحله همکاری شد و پذیرش درخواست متوقف شد."});
+          else if (nextStatus === "accepted") { showToast({tone:"success",title:"متقاضی انتخاب شد"}); navigate(`${collaborationPath(ad.id)}?flow=1`); }
           return ok;
-        }} />
+        }} />}
     </>}
     {activeTab === "versions" && <AdVersions versions={versions} onViewVersion={id => setSelectedVersion(versions.find(v => v.id === id) ?? null)} />}
     <Dialog isOpen={selectedVersion !== null} title="جزئیات نسخه" onClose={() => setSelectedVersion(null)}>
@@ -161,7 +205,7 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
           <p className="mt-2 text-label text-text-secondary">{isBackend ? `آگهی «${ad.title}» برای همیشه از حساب شما حذف خواهد شد. این عملیات قابل بازگشت نیست.` : `آگهی «${ad.title}» حذف خواهد شد.`}</p>
           {isBackend && ad.kind === "work" && <p className="mt-2 text-caption text-text-secondary">پیوست‌های مربوط به این آگهی نیز حذف خواهند شد.</p>}
         </div>
-        {deleteError && <p role="alert" className="rounded-lg bg-error-soft p-3 text-caption text-error">{deleteError}</p>}
+        {deleteError && <Notice tone="error">{deleteError}</Notice>}
         <div className="grid min-w-0 grid-cols-2 gap-2">
           <Button variant="secondary" size="sm" className="min-w-0 w-full" disabled={deleting} onClick={() => { if (!deleteLock.current) { setDeleteOpen(false); setDeleteError(""); } }}>انصراف</Button>
           <Button color="error" size="sm" className="min-w-0 w-full" loading={deleting} disabled={deleting} onClick={() => void handleDeleteAd()}>تأیید و حذف</Button>

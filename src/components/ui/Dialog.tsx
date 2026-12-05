@@ -68,6 +68,7 @@ export function Dialog({ isOpen, title, onClose, children, isDismissible = true,
             onClick={onClose}
             disabled={!isDismissible}
             aria-label="بستن پنجره"
+            data-dialog-close
             className="grid size-8 shrink-0 place-items-center rounded-full bg-background-page text-text-secondary transition hover:bg-brand-peach-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-50"
           >
             <X size={16} aria-hidden="true" />

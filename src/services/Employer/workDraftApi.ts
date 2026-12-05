@@ -1,5 +1,5 @@
 import type { CreateAdForm } from "@/types/Employer/createAd";
-import { validateAdDates } from "@/utils/dateValidation";
+import { validateAdDates, validateWorkAdDates } from "@/utils/dateValidation";
 import { validateAttachments, normalizeWeeklyHours, validWeeklyHours } from "@/utils/employerAdFields";
 
 // Existing Vite proxy forwards /v1 to the backend. Keep employer auth separate
@@ -26,6 +26,7 @@ export interface WorkDraftInput {
     accept_under_18: boolean;
     requires_parent_approval: boolean;
     apply_deadline: string;
+    start_date: string;
     delivery_deadline: string;
     budget_toman: number;
     deliverables: string[];
@@ -37,7 +38,7 @@ export interface WorkDraftInput {
 export interface InternshipDraftInput {
   title: string;
   description: string;
-  details: Omit<WorkDraftInput["details"], "opportunity_type" | "delivery_deadline" | "budget_toman" | "deliverables" | "delivery_formats" | "duration_days"> & {
+  details: Omit<WorkDraftInput["details"], "opportunity_type" | "start_date" | "delivery_deadline" | "budget_toman" | "deliverables" | "delivery_formats" | "duration_days"> & {
     opportunity_type: "internship";
     internship: {
       duration_months: number;
@@ -126,16 +127,14 @@ export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): Wor
   if (!/^\d+$/.test(budget) || !Number.isSafeInteger(Number(budget)) || Number(budget) < 1) throw new Error("بودجه باید عدد صحیح مثبت به تومان باشد.");
   const age = ages[form.ageRange], mode = modes[form.collaborationMode];
   if (!age || !mode) throw new Error("بازه سنی و نحوه همکاری را بررسی کنید.");
-  const dateErrors = validateAdDates(form.deadline, form.deliveryDate, false);
-  if (original && form.deadline === original.deadline && dateErrors.deadline?.includes("قبل از امروز")) delete dateErrors.deadline;
-  if (original && form.deliveryDate === original.deliveryDate && dateErrors.deliveryDate?.includes("قبل از امروز")) delete dateErrors.deliveryDate;
-  if (original && form.deliveryDate && form.deadline && form.deliveryDate <= form.deadline) throw new Error("تاریخ تحویل یا شروع دوره باید بعد از مهلت درخواست باشد.");
-  if (dateErrors.deadline || dateErrors.deliveryDate) throw new Error(dateErrors.deadline ?? dateErrors.deliveryDate);
+  const dateErrors = validateWorkAdDates(form.deadline, form.startDate, form.deliveryDate, original);
+  const dateError = dateErrors.deadline ?? dateErrors.startDate ?? dateErrors.deliveryDate;
+  if (dateError) throw new Error(dateError);
   const attachmentError = validateAttachments(form.attachments);
   if (attachmentError) throw new Error(attachmentError);
   if (!form.acceptedTerms) throw new Error("اطلاعات آگهی را تأیید کنید.");
   // Per-skill levels have no corresponding field; do not collapse them into skill_level.
-  return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
+  return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, start_date:form.startDate, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
 }
 export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm): InternshipDraftInput {
   if (form.kind !== "internship") throw new Error("نوع آگهی کارآموزی نیست.");

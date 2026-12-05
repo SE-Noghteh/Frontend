@@ -14,6 +14,7 @@ export interface CreateAdForm {
   deliveryFormat: string;
 
   deadline: string;
+  startDate: string;
   deliveryDate: string;
   budget: string;
   collaborationMode: string;
@@ -45,6 +46,7 @@ export const INITIAL_CREATE_AD_FORM: CreateAdForm = {
   deliveryFormat: "",
 
   deadline: "",
+  startDate: "",
   deliveryDate: "",
   budget: "",
   collaborationMode: "",
