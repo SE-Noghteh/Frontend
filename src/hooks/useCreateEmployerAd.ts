@@ -14,6 +14,7 @@ import type {
 
 import {
   validateAdDates,
+  validateWorkAdDates,
   isValidISODate,
 } from "@/utils/dateValidation";
 
@@ -54,7 +55,16 @@ export function useCreateEmployerAd(
     const isInternship =
       currentForm.kind === "internship";
 
-    const dateErrors = validateAdDates(
+    if (!isInternship) {
+      return validateWorkAdDates(
+        currentForm.deadline,
+        currentForm.startDate,
+        currentForm.deliveryDate,
+        isEdit ? originalForm : undefined,
+      );
+    }
+
+    const dateErrors: Pick<CreateAdErrors, "deadline" | "startDate" | "deliveryDate"> = validateAdDates(
       currentForm.deadline,
       currentForm.deliveryDate,
       isInternship,
@@ -123,16 +133,21 @@ export function useCreateEmployerAd(
         [key]: undefined,
       };
 
-      // Revalidate both dates when either changes
+      // Revalidate all relevant dates when any of them changes
 
       if (
         key === "deadline" ||
+        key === "startDate" ||
         key === "deliveryDate"
       ) {
         const dateErrors = validateFormDates(nextForm);
 
         nextErrors.deadline = nextForm.deadline
           ? dateErrors.deadline
+          : undefined;
+
+        nextErrors.startDate = nextForm.kind === "work" && nextForm.startDate
+          ? dateErrors.startDate
           : undefined;
 
         nextErrors.deliveryDate = nextForm.deliveryDate

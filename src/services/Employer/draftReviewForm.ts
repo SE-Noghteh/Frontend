@@ -1,3 +1,4 @@
+import { paidInternshipMode } from "./internshipPlan";
 import { INITIAL_CREATE_AD_FORM, type CreateAdForm } from "@/types/Employer/createAd";
 import { draftInput, type DraftInput, type DraftReview } from "./workDraftApi";
 import type { DraftHint } from "./draftRegistry";
@@ -13,9 +14,9 @@ export function reviewToForm(r: DraftReview, levels?: DraftHint["skillLevels"]):
   const d = r.details;
   const skills = Array.isArray(d.skills) ? [...d.skills] : [];
   const base: CreateAdForm = {...INITIAL_CREATE_AD_FORM, kind:d.opportunity_type, title:r.title, description:r.description, category:d.category ?? "", skills, skillLevels:selectedSkillLevels(skills, levels ?? {}), attachments:[], deadline:d.apply_deadline ?? "", collaborationMode:modeLabels[d.work_mode] ?? "", ageRange:ageLabel(d.minimum_age, d.maximum_age)};
-  if (d.opportunity_type === "work") return {...base, deliveryDate:d.delivery_deadline, budget:String(d.budget_toman), deliverables:(d.deliverables ?? []).join("\n"), deliveryFormat:(d.delivery_formats ?? []).join("، ")};
+  if (d.opportunity_type === "work") return {...base, startDate:d.start_date ?? "", deliveryDate:d.delivery_deadline, budget:String(d.budget_toman), deliverables:(d.deliverables ?? []).join("\n"), deliveryFormat:(d.delivery_formats ?? []).join("، ")};
   const i = d.internship;
-  return {...base, deliveryDate:i.start_date, budget:String(i.monthly_stipend_toman ?? 0), hasAllowance:Boolean(i.has_monthly_stipend), internshipDuration:String(i.duration_months), weeklyHours:String(i.hours_per_week), deliverables:i.learning_outcomes, deliveryFormat:i.prerequisites ?? ""};
+  return {...base, deliveryDate:i.start_date, budget:String(i.monthly_stipend_toman ?? 0), hasAllowance:Boolean(i.has_monthly_stipend),internshipPaymentMode:i.has_monthly_stipend?paidInternshipMode(i.payment_mode):"unpaid", internshipDuration:String(i.duration_months), weeklyHours:String(i.hours_per_week), deliverables:i.learning_outcomes, deliveryFormat:i.prerequisites ?? ""};
 }
 // Preserve documented server-side fields not editable in the existing form.
 export function editDraftInput(form: CreateAdForm, original: DraftReview, initial: CreateAdForm): DraftInput {
@@ -26,7 +27,7 @@ export function editDraftInput(form: CreateAdForm, original: DraftReview, initia
   if (input.details.opportunity_type === "work" && old.opportunity_type === "work") {
     if (form.deliverables === initial.deliverables) input.details.deliverables = [...(old.deliverables ?? [])];
     if (form.deliveryFormat === initial.deliveryFormat) input.details.delivery_formats = [...(old.delivery_formats ?? [])];
-    if (old.duration_days !== undefined && form.deadline === initial.deadline && form.deliveryDate === initial.deliveryDate) input.details.duration_days = old.duration_days;
+    if (old.duration_days !== undefined && form.deadline === initial.deadline && form.startDate === initial.startDate && form.deliveryDate === initial.deliveryDate) input.details.duration_days = old.duration_days;
   } else if (input.details.opportunity_type === "internship" && old.opportunity_type === "internship") {
     if (old.internship.issues_certificate !== undefined) input.details.internship.issues_certificate = old.internship.issues_certificate;
     if (old.internship.responsibilities && old.internship.responsibilities !== original.description) input.details.internship.responsibilities = old.internship.responsibilities;

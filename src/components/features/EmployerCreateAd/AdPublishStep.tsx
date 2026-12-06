@@ -1,5 +1,5 @@
 
-import { CheckCircle, AlertCircle } from "lucide-react";
+import { Notice } from "@/components/ui/Notice";
 
 interface AdPublishStepProps {
   fee: number;
@@ -55,35 +55,12 @@ export function AdPublishStep({
 
       </div>
 
-      <div
-        role="status"
-        className={`flex items-center gap-2 rounded-lg p-3 text-label ${
-          sufficient
-            ? "bg-success-soft text-success"
-            : "bg-error-soft text-error"
-        }`}
-      >
-
-        {sufficient ? (
-          <CheckCircle size={18} />
-        ) : (
-          <AlertCircle size={18} />
-        )}
-
+      <Notice tone={sufficient ? "success" : "error"}>
         {sufficient
           ? "موجودی کیف پول برای انتشار آگهی کافی است."
           : "موجودی کیف پول کافی نیست."}
-
-      </div>
-
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg bg-error-soft p-3 text-label text-error"
-        >
-          {error}
-        </p>
-      )}
+      </Notice>
+      {error && <Notice tone="error">{error}</Notice>}
 
     </div>
   );

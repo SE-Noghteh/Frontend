@@ -17,7 +17,7 @@ export function SectionCard({ title, icon, children, className }: SectionCardPro
       {title ? (
         <header className="mb-3 flex items-center gap-2.5">
           {icon ? (
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-peach-soft text-error">
+            <span data-section-card-icon className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-peach-soft text-error">
               {icon}
             </span>
           ) : null}

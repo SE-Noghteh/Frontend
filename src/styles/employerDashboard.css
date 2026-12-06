@@ -1,0 +1,26 @@
+/* Only the employer dashboard uses the roomier, rectangular info labels. */
+.employer-dashboard [data-status-tone="info"] {
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: normal;
+  border: 1px solid color-mix(in srgb, var(--color-info) 16%, transparent);
+}
+
+/* Employer decorative accents use the existing olive palette.
+   Semantic error/success/warning colors are deliberately not overridden. */
+:is(.employer-dashboard, .employer-auth) [data-section-card-icon],
+:is(.employer-dashboard, .employer-auth) [data-collaboration-party-avatar] {
+  background-color: var(--color-green-7);
+  color: var(--color-green-2);
+}
+
+:is(.employer-dashboard, .employer-auth) [data-dialog-close]:hover {
+  background-color: var(--color-green-7);
+}
+
+:is(.employer-dashboard, .employer-auth) {
+  --color-surface-selected: var(--color-green-7);
+  --color-surface-hover: var(--color-green-8);
+}
