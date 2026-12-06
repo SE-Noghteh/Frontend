@@ -1,3 +1,4 @@
+import { checkSessionToken, clearRoleSession, expireSession } from "@/services/api/session";
 import type { CreateAdForm } from "@/types/Employer/createAd";
 import { validateAdDates } from "@/utils/dateValidation";
 import { validateAttachments, normalizeWeeklyHours, validWeeklyHours } from "@/utils/employerAdFields";
@@ -62,7 +63,6 @@ export function readEmployerSession(): EmployerSession | null {
   try {
     const s = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as EmployerSession | null;
     if (!s || !["individual", "legal"].includes(s.type) || !Number.isSafeInteger(s.id) || s.id < 1 || typeof s.token !== "string" || !s.token) return null;
-    if (s.expiresAt && Date.parse(s.expiresAt) <= Date.now()) { clearEmployerSession(); return null; }
     return s;
   } catch { return null; }
 }
@@ -70,11 +70,13 @@ export function clearEmployerSession() { sessionStorage.removeItem(KEY); }
 export function ownerKey(s: EmployerSession) { return `${s.type}:${s.id}`; }
 function authPath(type: EmployerType) { return type === "individual" ? "/individual-employers" : "/legal-employers"; }
 async function request<T>(path: string, init: RequestInit = {}, session?: EmployerSession): Promise<T> {
+  if (session && !checkSessionToken("employer", session.token)) throw new DraftApiError(401, "نشست ورود معتبر نیست؛ دوباره وارد شوید.");
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (session) headers.set("Authorization", `Bearer ${session.token}`);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const response = await fetch(`/v1${path}`, { ...init, headers, credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(30000) });
+  if (response.status === 401 && session && !path.endsWith("/logout")) expireSession("employer", session.token);
   if (!response.ok) {
     const data = await response.json().catch(() => null) as { message?: unknown } | null;
     throw new DraftApiError(response.status, typeof data?.message === "string" ? data.message : `HTTP ${response.status}`);
@@ -98,6 +100,7 @@ export async function loginEmployer(type: EmployerType, phone: string, password:
   if (!result?.access_token || !Number.isSafeInteger(result.data?.id) || result.data.id < 1 || result.data.employer_type !== type) throw new Error("پاسخ ورود معتبر نیست.");
   const session = {type, id:result.data.id, token:result.access_token, expiresAt:result.expires_at};
   if (result.data.review_status !== "approved") throw new Error("حساب کارفرما هنوز مورد تأیید مدیر نیست.");
+  clearRoleSession("employer");
   sessionStorage.setItem(KEY, JSON.stringify(session));
   return session;
 }

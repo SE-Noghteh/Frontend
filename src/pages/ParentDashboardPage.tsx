@@ -1,5 +1,5 @@
+import { loginDestination } from "@/services/api/session";
 
-import axios from "axios";
 
 import {
   FileCheck2,
@@ -34,7 +34,6 @@ export default function ParentDashboardPage() {
     isPending,
     isFetching,
     isError,
-    error,
     refetch,
   } = useParentProfile();
 
@@ -54,15 +53,6 @@ export default function ParentDashboardPage() {
       setParent(parent);
     }
   }, [parent, setParent]);
-
-  useEffect(() => {
-    if (
-      axios.isAxiosError(error) &&
-      error.response?.status === 401
-    ) {
-      clearSession();
-    }
-  }, [clearSession, error]);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -86,7 +76,7 @@ export default function ParentDashboardPage() {
 
   // Authentication check
   if (!getParentAccessToken()) {
-    return <Navigate to="/parent/login" replace />;
+    return <Navigate to={loginDestination("parent")} replace />;
   }
 
   // Loading state
@@ -109,13 +99,6 @@ export default function ParentDashboardPage() {
 
   // Error state
   if (isError) {
-    if (
-      axios.isAxiosError(error) &&
-      error.response?.status === 401
-    ) {
-      return <Navigate to="/parent/login" replace />;
-    }
-
     return (
       <div
         dir="rtl"
@@ -149,7 +132,7 @@ export default function ParentDashboardPage() {
   }
 
   if (!parent) {
-    return <Navigate to="/parent/login" replace />;
+    return <Navigate to={loginDestination("parent")} replace />;
   }
 
   // Approval check

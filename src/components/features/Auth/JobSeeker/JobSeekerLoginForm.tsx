@@ -1,3 +1,5 @@
+import { SessionExpiredNotice } from "@/components/features/Auth/SessionExpiredNotice";
+import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -37,7 +39,8 @@ export function JobSeekerLoginForm() {
         const isSuccess = await login(values, "jobseeker"); 
         
         if (isSuccess) {
-          navigate("/jobseekerlogin/review"); 
+          const target = safeReturnTo("jobseeker", new URLSearchParams(location.search).get("returnTo"));
+          navigate(target?.startsWith("/seeker") ? `/jobseekerlogin/review?${new URLSearchParams({ returnTo: target })}` : "/jobseekerlogin/review", { replace: true }); 
         }
       })} className="flex flex-col gap-6 w-full text-right font-vazirmatn" dir="rtl" noValidate>
         <div>
@@ -47,6 +50,8 @@ export function JobSeekerLoginForm() {
             با شماره موبایل وارد شو و فرصت‌های مناسب با مهارتت را ببین.
           </p>
         </div>
+
+        <SessionExpiredNotice />
 
         <Input
           label="شماره موبایل"

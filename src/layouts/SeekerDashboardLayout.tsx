@@ -1,3 +1,4 @@
+import { loginDestination } from "@/services/api/session";
 /**
  * Layout of the job-seeker dashboard: top bar + sidebar (bottom bar and drawer on phones) + page content.
  */
@@ -52,7 +53,7 @@ export default function SeekerDashboardLayout() {
   }
 
   if (!canAccess || !user) {
-    return <Navigate to="/jobseekerlogin" replace />;
+    return <Navigate to={loginDestination("jobseeker")} replace />;
   }
 
   const activeKey = getActiveKey(pathname);
