@@ -1,10 +1,8 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Link, useLocation, useNavigate  } from "react-router-dom";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { PasswordInput } from "@/components/ui/PasswordInput";
+import { useLocation, useNavigate  } from "react-router-dom";
+import { SharedLoginForm } from "../Shared/SharedLoginForm";
 import { Toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { loginSchema } from "@/schemas/loginSchema";
@@ -33,56 +31,19 @@ export function JobSeekerLoginForm() {
 
   return (
     <>
-      <form onSubmit={handleSubmit(async (values) => {
-        const isSuccess = await login(values, "jobseeker"); 
-        
-        if (isSuccess) {
-          navigate("/jobseekerlogin/review"); 
-        }
-      })} className="flex flex-col gap-6 w-full text-right font-vazirmatn" dir="rtl" noValidate>
-        <div>
-          <h2 className="text-card-title font-bold "
-          style={{ color: "var(--color-text-primary)" }}>ورود به زدلنسر</h2>
-          <p className="text-label text-text-secondary leading-relaxed">
-            با شماره موبایل وارد شو و فرصت‌های مناسب با مهارتت را ببین.
-          </p>
-        </div>
-
-        <Input
-          label="شماره موبایل"
-          isRequired
-          type="tel"
-          dir="rtl"
-          placeholder="09xx xxx xxxx"
-          error={errors.mobile?.message}
-          {...register("mobile")}
-          autoComplete="off"
-        />
-
-        <PasswordInput
-          label="رمز عبور"
-          isRequired
-          placeholder="••••••••"
-          error={errors.password?.message}
-          {...register("password")}
-          autoComplete="new-password"
-        />
-
-        <div className="flex justify-start">
-          <Link to="/jobseekerlogin/forgot-password" className="text-label font-bold text-text-primary hover:underline">
-            فراموشی رمز
-          </Link>
-        </div>
-
-        <Button
-          type="submit"
-          fullWidth
-          disabled={isLoading}
-          className="mt-2 w-full bg-action-primary hover:bg-action-hover text-white py-3 rounded-lg font-bold transition-colors disabled:opacity-50"
-        >
-          {isLoading ? "در حال ورود..." : "ورود"}
-        </Button>
-      </form>
+      <SharedLoginForm
+        title="ورود به زدلنسر"
+        description="با شماره موبایل وارد شو و فرصت‌های مناسب با مهارتت را ببین."
+        mobile={{ ...register("mobile"), error: errors.mobile?.message }}
+        password={{ ...register("password"), error: errors.password?.message }}
+        forgotPasswordTo="/jobseekerlogin/forgot-password"
+        signupTo="/jobseekerlogin?mode=signup"
+        isLoading={isLoading}
+        onSubmit={handleSubmit(async (values) => {
+          const isSuccess = await login(values, "jobseeker");
+          if (isSuccess) navigate("/jobseekerlogin/review");
+        })}
+      />
 
       {showToast && (
         <Toast

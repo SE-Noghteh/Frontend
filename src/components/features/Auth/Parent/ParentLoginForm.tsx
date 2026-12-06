@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
-import { AuthField } from "@/components/features/Auth/Parent/AuthField";
+import { SharedLoginForm } from "../Shared/SharedLoginForm";
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
-import { Button } from "@/components/ui/Button";
 import { loginParent } from "@/services/Auth/Parent/parentAuthService";
 import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
 import { useToastStore } from "@/store/ui/useToastStore";
@@ -90,87 +89,24 @@ export function ParentLoginForm() {
   };
 
   return (
-    <form
+    <SharedLoginForm
+      title="ورود والد"
+      description="با شماره موبایل و رمز عبوری که هنگام ساخت حساب ثبت کرده‌ای وارد شو."
+      mobile={{ value: phone, error: errors.phone, onChange: (event) => {
+        setPhone(normalizePhone(event.target.value));
+        setErrors((current) => ({ ...current, phone: undefined }));
+      } }}
+      password={{ value: password, error: errors.password, onChange: (event) => {
+        setPassword(event.target.value);
+        setErrors((current) => ({ ...current, password: undefined }));
+      } }}
+      forgotPasswordTo="/parent/forgot-password"
+      signupTo="/parent/signup"
+      signupPrompt="هنوز حساب والد نداری؟"
+      isLoading={isLoading}
       onSubmit={handleSubmit}
-      className="mx-auto flex w-full max-w-[620px] flex-col gap-4"
     >
-      <div>
-        <h1 className="text-page-title font-black text-text-primary">
-          ورود والد
-        </h1>
-        <p className="mt-1 text-label leading-7 text-text-secondary">
-          با شماره موبایل و رمز عبوری که هنگام ساخت حساب
-          ثبت کرده‌ای وارد شو.
-        </p>
-      </div>
-
-      <AuthField
-        label="شماره موبایل"
-        requiredMark
-        type="tel"
-        inputMode="tel"
-        dir="ltr"
-        placeholder="0912 123 4567"
-        value={phone}
-        error={errors.phone}
-        onChange={(event) => {
-          setPhone(normalizePhone(event.target.value));
-          setErrors((current) => ({
-            ...current,
-            phone: undefined,
-          }));
-        }}
-      />
-
-      <AuthField
-        label="رمز عبور"
-        requiredMark
-        password
-        dir="ltr"
-        placeholder="••••••••"
-        value={password}
-        error={errors.password}
-        onChange={(event) => {
-          setPassword(event.target.value);
-          setErrors((current) => ({
-            ...current,
-            password: undefined,
-          }));
-        }}
-      />
-
-      <div className="flex items-center justify-start">
-  <Link
-    to="/parent/forgot-password"
-    className="text-caption font-bold text-action-primary hover:underline"
-  >
-    رمز را فراموش کرده‌ای؟
-  </Link>
-</div>
-
-      <Button
-        type="submit"
-        fullWidth
-        loading={isLoading}
-        className="mt-1"
-      >
-        ورود
-      </Button>
-
-      <p className="text-center text-caption text-text-secondary">
-        هنوز حساب والد نداری؟{" "}
-        <Link
-          to="/parent/signup"
-          className="font-bold text-action-primary hover:underline"
-        >
-          ساخت حساب
-        </Link>
-      </p>
-
-      <AuthNotice>
-        ثبت‌نام والد فقط با کد دعوت معتبر فرزند امکان‌پذیر
-        است.
-      </AuthNotice>
-    </form>
+      <AuthNotice>ثبت‌نام والد فقط با کد دعوت معتبر فرزند امکان‌پذیر است.</AuthNotice>
+    </SharedLoginForm>
   );
 }

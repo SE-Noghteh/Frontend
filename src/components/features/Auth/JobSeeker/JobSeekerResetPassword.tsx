@@ -5,6 +5,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { PasswordCriteria } from "@/components/ui/PasswordCriteria";
 import { Button } from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
 
@@ -122,7 +123,9 @@ export function JobSeekerResetPassword() {
           {...register("password")}
           error={errors.password?.message}
           autoComplete="new-password"
-        />
+        >
+          <PasswordCriteria password={password} />
+        </PasswordInput>
 
         <PasswordInput
           label="تکرار رمز عبور جدید"

@@ -4,10 +4,8 @@ import { Link } from "react-router-dom";
 import { AuthField } from "@/components/features/Auth/Parent/AuthField";
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
 import { ParentOtpDialog } from "@/components/features/Auth/Parent/ParentOtpDialog";
-import {
-  isValidParentPassword,
-  ParentPasswordCriteria,
-} from "@/components/features/Auth/Parent/ParentPasswordCriteria";
+import { ParentPasswordCriteria } from "@/components/features/Auth/Parent/ParentPasswordCriteria";
+import { getParentPasswordError } from "@/utils/passwordValidation";
 import { Button } from "@/components/ui/Button";
 import {
   getParentAuthErrorMessage,
@@ -140,10 +138,9 @@ export function ParentForgotPasswordFlow() {
 
     let valid = true;
 
-    if (!isValidParentPassword(password)) {
-      setPasswordError(
-        "رمز عبور باید بین ۸ تا ۷۲ بایت باشد.",
-      );
+    const validationError = getParentPasswordError(password);
+    if (validationError) {
+      setPasswordError(validationError);
       valid = false;
     } else {
       setPasswordError(null);
@@ -235,6 +232,8 @@ export function ParentForgotPasswordFlow() {
             }}
           />
 
+          <ParentPasswordCriteria password={password} />
+
           <AuthField
             label="تکرار رمز عبور جدید"
             requiredMark
@@ -249,12 +248,11 @@ export function ParentForgotPasswordFlow() {
               setConfirmError(null);
             }}
           />
-
-          <ParentPasswordCriteria
-            password={password}
-            confirmPassword={confirmPassword}
-            showMatch
-          />
+          {confirmPassword && (
+            <p className={`text-caption ${confirmPassword === password ? "text-status-success" : "text-text-secondary"}`}>
+              {confirmPassword === password ? "تکرار رمز عبور یکسان است" : "تکرار رمز عبور هنوز یکسان نیست"}
+            </p>
+          )}
         </div>
 
         {globalError ? (

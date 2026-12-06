@@ -1,8 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { PasswordInput } from "@/components/ui/PasswordInput";
+import { SharedLoginForm } from "../Shared/SharedLoginForm";
 import { Toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useToastStore } from "@/store/ui/useToastStore";
@@ -87,53 +85,16 @@ export function EmployerLoginForm() {
   };
 
   return (
-    <form
+    <SharedLoginForm
+      title="ورود کارفرما"
+      description="با شمارهٔ موبایل و رمز عبور وارد پنل کارفرما شو و آگهی‌ها و همکاری‌هایت را مدیریت کن."
+      mobile={{ value: formData.mobile, error: fieldErrors.mobile, onChange: (e) => handleChange("mobile", e.target.value) }}
+      password={{ value: formData.password, error: fieldErrors.password, onChange: (e) => handleChange("password", e.target.value) }}
+      forgotPasswordTo="/employer/forgot-password"
+      signupTo="/employerlogin?mode=signup"
+      isLoading={isLoading}
       onSubmit={handleSubmit}
-      className="flex flex-col gap-6 w-full text-right font-vazirmatn pb-12 relative"
-      dir="rtl"
     >
-      <div className="text-right mb-3">
-        <h1 style={{ fontFamily: "Vazirmatn", fontSize: "32px", fontWeight: "bold", color: "#262321" }}>
-          ورود کارفرما
-        </h1>
-        <p className="text-label text-text-secondary leading-relaxed">
-          با شمارهٔ موبایل و رمز عبور وارد پنل کارفرما شو و آگهی‌ها و همکاری‌هایت را مدیریت کن.
-        </p>
-      </div>
-
-      <Input
-        label="شماره موبایل"
-        isRequired
-        type="tel"
-        dir="rtl"
-        placeholder="09xx xxx xxxx"
-        helperText="شماره موبایل خود را وارد کنید."
-        value={formData.mobile}
-        onChange={(e) => handleChange("mobile", e.target.value)}
-        error={fieldErrors.mobile}
-      />
-
-      <PasswordInput
-        label="رمز عبور"
-        isRequired
-        placeholder="••••••••"
-        helperText="رمز عبور خود را وارد کنید."
-        value={formData.password}
-        onChange={(e) => handleChange("password", e.target.value)}
-        error={fieldErrors.password}
-      >
-        <a
-          href="/employer/forgot-password"
-          className="text-label font-bold text-action-primary hover:underline mt-2 inline-block"
-        >
-          فراموشی رمز
-        </a>
-      </PasswordInput>
-
-      <Button type="submit" loading={isLoading} fullWidth className="mt-2">
-        {isLoading ? "در حال ورود..." : "ورود"}
-      </Button>
-
       {showToast && (
         <Toast
           type="error"
@@ -143,7 +104,7 @@ export function EmployerLoginForm() {
         />
       )}
 
-      {localError && <div className="text-red-500 text-sm mt-2">{localError}</div>}
-    </form>
+      {localError && <div className="text-error text-sm mt-2">{localError}</div>}
+    </SharedLoginForm>
   );
 }

@@ -1,7 +1,12 @@
+import { AuthActions } from "../Shared/AuthActions";
+import { scrollAuthForm } from "../Shared/scrollAuthForm";
+import { EmployerStepper } from "./EmployerStepper";
+import { AuthHeading } from "../Shared/AuthHeading";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { PasswordInput } from "@/components/ui/PasswordInput";
+import { Input, PasswordInput } from "../Shared/AuthInputs";
+import { PasswordCriteria } from "@/components/ui/PasswordCriteria";
+import { getPasswordError } from "@/utils/passwordValidation";
 import { EmployerSuccessPage } from "./EmployerSuccessPage";
 import { useEmployerSignup } from "@/providers/EmployerSignupProvider";
 import { signupIndividual, signupLegal, verifyOtp, resendOtp, getBackendFieldErrors } from "@/services/Auth/employerAuthService";
@@ -33,7 +38,7 @@ export function EmployerAccountForm({ onBack }: { onBack: () => void }) {
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollAuthForm();
   }, []);
 
   useEffect(() => {
@@ -140,13 +145,6 @@ export function EmployerAccountForm({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const passwordChecks = {
-    length: password.length >= 12,
-    upperLower: (/[a-z]/.test(password) && /[A-Z]/.test(password)) || (/[آ-ی]/.test(password) && /[ا-ی]/.test(password)),
-    number: /\d/.test(password),
-    special: /[!@#$%^&*(),.?":{}|<>]/.test(password),
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setGlobalError(null);
@@ -154,10 +152,8 @@ export function EmployerAccountForm({ onBack }: { onBack: () => void }) {
     const newErrors: Record<string, string> = {};
     if (!/^09\d{9}$/.test(mobile)) newErrors.mobile = "شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود";
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) newErrors.email = "ایمیل معتبر نیست";
-    if (!passwordChecks.length) newErrors.password = "رمز عبور باید حداقل ۱۲ نویسه باشد";
-    else if (!passwordChecks.upperLower) newErrors.password = "رمز باید شامل حرف بزرگ و کوچک باشد";
-    else if (!passwordChecks.number) newErrors.password = "رمز باید شامل عدد باشد";
-    else if (!passwordChecks.special) newErrors.password = "رمز باید شامل یک نشانه باشد";
+    const passwordError = getPasswordError(password);
+    if (passwordError) newErrors.password = passwordError;
     if (password !== confirmPassword) newErrors.confirmPassword = "تکرار رمز عبور مطابقت ندارد";
 
     if (!documents.nationalCard) newErrors.nationalCard = "شناسنامه الزامی است";
@@ -208,95 +204,41 @@ export function EmployerAccountForm({ onBack }: { onBack: () => void }) {
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-6 w-full text-right font-vazirmatn pb-12 mt-2" dir="rtl">
-        <div className="flex items-center justify-between w-full border-b border-border-decorative pb-3 mb-2 text-[13px] font-medium text-text-secondary">
-          <div>نوع کارفرما</div>
-          <div>اطلاعات هویتی</div>
-          <div>مدارک</div>
-          <div className="text-text-primary border-b-2 border-action-primary pb-3 -mb-3.5">حساب کاربری</div>
-          <div>پایان</div>
+      <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4 text-right" dir="rtl">
+        <EmployerStepper step={4} />
+
+        <div className="text-right">
+          <AuthHeading>کلید ورودتان را بسازید</AuthHeading>
         </div>
 
-        <div className="text-right -mb-4 -mt-4">
-          <h1 style={{ fontFamily: "Vazirmatn", fontSize: "28px", fontWeight: "bold", color: "#000000" }}>
-            کلید ورودتان را بسازید
-          </h1>
-        </div>
-
-        <div className="flex flex-col gap-2 w-full">
-          <label className="text-label font-medium text-text-primary">شماره همراه</label>
-          <input
-            type="tel"
-            value={mobile}
-            onChange={(e) => {
-              setMobile(e.target.value);
-              if (errors.mobile) setErrors((prev) => ({ ...prev, mobile: "" }));
-            }}
-            disabled={isMobileVerified}
-            className={`w-full h-[42px] rounded-md border px-3 py-2 text-body text-text-primary focus:outline-none focus:ring-1 transition-colors bg-surface-card ${
-              isMobileVerified ? "border-green-500 text-green-600"
-              : errors.mobile ? "border-status-error"
-              : "border-[#457b9d]"
-            }`}
-            dir="rtl"
-          />
-          {isMobileVerified ? (
-            <p className="text-caption text-green-600">شماره‌ی همراه تایید شد.</p>
-          ) : errors.mobile ? (
-            <p className="text-caption text-status-error">{errors.mobile}</p>
-          ) : (
-            <p className="text-caption text-text-secondary">شماره با ۰۹ شروع شود و ۱۱ رقم باشد.</p>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2 w-full">
-          <label className="text-label font-medium text-text-primary">
-            ایمیل <span className="text-caption text-text-secondary">(اختیاری)</span>
-          </label>
-          <Input label="" type="email" dir="ltr" placeholder="employer@example.com" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
-        </div>
-
-        <div className="flex flex-col gap-2 w-full">
-          <label className="text-label font-medium text-text-primary">رمز عبور</label>
-          <PasswordInput label="" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
-          <div className="flex flex-col gap-1.5 mt-2 w-full">
-            {[
-              { key: "length", text: "حداقل ۱۲ نویسه" },
-              { key: "upperLower", text: "حرف بزرگ و کوچک لاتین" },
-              { key: "number", text: "حداقل یک عدد" },
-              { key: "special", text: "حداقل یک نشانه" },
-            ].map((item) => (
-              <div key={item.key} className="flex items-center justify-start gap-2 text-caption w-full">
-                <div className={`w-4 h-4 rounded-full border flex-shrink-0 ${passwordChecks[item.key as keyof typeof passwordChecks] ? "bg-green-500 border-green-500" : "border-gray-400"} flex items-center justify-center`}>
-                  {passwordChecks[item.key as keyof typeof passwordChecks] && (
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                  )}
-                </div>
-                <span className={passwordChecks[item.key as keyof typeof passwordChecks] ? "text-green-600" : "text-text-secondary"}>
-                  {item.text}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2 w-full">
-          <label className="text-label font-medium text-text-primary">تکرار رمز عبور</label>
-          <PasswordInput label="" placeholder="••••••••" value={confirmPassword} onChange={(e) => handleConfirmPasswordChange(e.target.value)} error={errors.confirmPassword} />
-        </div>
+        <Input label="شماره همراه" type="tel" inputMode="tel" value={mobile}
+          onChange={(e) => {
+            setMobile(e.target.value);
+            if (errors.mobile) setErrors((prev) => ({ ...prev, mobile: "" }));
+          }}
+          disabled={isMobileVerified} locked={isMobileVerified}
+          error={isMobileVerified ? undefined : errors.mobile}
+          helperText={isMobileVerified ? "شماره‌ی همراه تایید شد." : "شماره با ۰۹ شروع شود و ۱۱ رقم باشد."}
+        />
+        <Input label="ایمیل (اختیاری)" type="email" dir="ltr" placeholder="employer@example.com" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
+        <PasswordInput label="رمز عبور" placeholder="••••••••" value={password} onChange={(e) => {
+          setPassword(e.target.value);
+          setErrors((prev) => ({ ...prev, password: "", confirmPassword: "" }));
+        }} error={errors.password} autoComplete="new-password">
+          <PasswordCriteria password={password} />
+        </PasswordInput>
+        <PasswordInput label="تکرار رمز عبور" placeholder="••••••••" value={confirmPassword} onChange={(e) => handleConfirmPasswordChange(e.target.value)} error={errors.confirmPassword} autoComplete="new-password" />
 
         {globalError && (
           <p className="text-status-error text-label mt-1 font-medium">{globalError}</p>
         )}
 
-        <div className="flex items-center gap-3 mt-6">
-          <Button type="button" onClick={onBack} className="w-24 border border-action-primary !text-action-primary bg-transparent hover:bg-surface-hover py-2.5 rounded-lg font-bold">قبلی</Button>
-          <Button type="submit" disabled={isSubmitting} className="flex-1 bg-action-primary hover:bg-action-hover text-white py-2.5 rounded-lg font-bold disabled:opacity-50">
+        <AuthActions>
+          <Button type="button" onClick={onBack} variant="secondary" fullWidth>بازگشت</Button>
+          <Button type="submit" disabled={isSubmitting} fullWidth>
             {isSubmitting ? "در حال ارسال..." : "ثبت و ارسال برای بررسی"}
           </Button>
-        </div>
+        </AuthActions>
       </form>
 
       <Modal isOpen={isOtpModalOpen} onClose={() => { setIsOtpModalOpen(false); setOtp(["", "", "", "", "", ""]); setOtpError(null); setResendMessage(null); }}>

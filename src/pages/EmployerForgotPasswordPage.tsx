@@ -1,19 +1,12 @@
-import { useState } from "react";
-import { AuthLayout } from "@/components/features/Auth/EmployerAuthLayout";
+import { SharedAuthLayout } from "@/components/features/Auth/Shared/SharedAuthLayout";
 import { EmployerForgotPasswordForm } from "@/components/features/Auth/Employer/EmployerForgotPasswordForm";
 
 export function EmployerForgotPasswordPage() {
-  const [activeTab, setActiveTab] = useState<"login" | "signup">("login");
-
   return (
-    <AuthLayout
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      userType="employer"
-    >
+    <SharedAuthLayout role="employer" activeTab="login">
       <div className="w-full">
         <EmployerForgotPasswordForm />
       </div>
-    </AuthLayout>
+    </SharedAuthLayout>
   );
 }

@@ -86,7 +86,7 @@ export function FormBirthDateInput({ adminError, initialBirthDate }: FormBirthDa
       ? {
           title: "برای شروع کار، تأیید والد لازم است",
           description:
-            "در گروه سنی ۱۵ تا ۱۷ سال هستی. می‌توانی ثبت‌نام را ادامه بدهی؛ ارسال درخواست کار به تکمیل اطلاعات والد و تأیید او نیاز دارد.",
+            "در گروه سنی ۱۵ تا ۱۷ سال هستی. برای پایان ثبت‌نام، وارد کردن اطلاعات والد الزامی است؛ ارسال درخواست کار نیز به تأیید او نیاز دارد.",
           variantClass: MINOR_VARIANT,
           icon: (
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

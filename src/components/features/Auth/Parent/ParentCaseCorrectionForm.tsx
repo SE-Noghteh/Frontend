@@ -7,7 +7,8 @@ import { AuthField } from "@/components/features/Auth/Parent/AuthField";
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
 import { ParentConsentVideo } from "@/components/features/Auth/Parent/ParentConsentVideo";
 import { ParentDocumentUpload } from "@/components/features/Auth/Parent/ParentDocumentUpload";
-import { ParentPasswordCriteria, isValidParentPassword } from "@/components/features/Auth/Parent/ParentPasswordCriteria";
+import { ParentPasswordCriteria } from "@/components/features/Auth/Parent/ParentPasswordCriteria";
+import { getParentPasswordError } from "@/utils/passwordValidation";
 import { ParentReviewStatus } from "@/components/features/Auth/Parent/ParentReviewStatus";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -235,8 +236,9 @@ export function ParentCaseCorrectionForm({
     }
 
     if (passwordChanged) {
-      if (!isValidParentPassword(password)) {
-        setError("رمز عبور باید بین ۸ تا ۷۲ بایت باشد.");
+      const passwordError = getParentPasswordError(password);
+      if (passwordError) {
+        setError(passwordError);
         return;
       }
       if (password !== confirmPassword) {

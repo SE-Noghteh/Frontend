@@ -1,8 +1,9 @@
+import { AuthHeading } from "../../Shared/AuthHeading";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { Input } from "@/components/ui/Input";
+import { Input } from "../../Shared/AuthInputs";
 import { Button } from "@/components/ui/Button";
 import { normalizeDigits } from "@/utils/normalizeDigits";
 import { parentService } from "@/services/Auth/JobSeeker/parentInfoStepService";
@@ -114,17 +115,13 @@ export function ParentInfoStep({
     }
   };
 
-  const handleSkip = () => {
-    onNext({});
-  };
-
   return (
     <>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <div className="text-right mb-2">
-          <h2 className="text-card-title font-bold" style={{ color: "var(--color-text-primary)" }}>
+          <AuthHeading>
             اطلاعات والد
-          </h2>
+          </AuthHeading>
           <p className="text-label text-text-secondary mt-2">
             برای شروع تجربه کاری، به همراهی و تایید یکی از والدین نیاز داری.
           </p>
@@ -178,9 +175,6 @@ export function ParentInfoStep({
               {isSubmitting ? "در حال ارسال..." : "ثبت اطلاعات والد و ادامه"}
             </Button>
           </div>
-          <Button type="button" variant="secondary" fullWidth onClick={handleSkip} disabled={isSubmitting}>
-            بعداً در پروفایل تکمیل می‌کنم
-          </Button>
         </div>
       </form>
 

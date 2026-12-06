@@ -1,15 +1,11 @@
-import { useState } from "react";
-import { AuthLayout } from "@/components/features/Auth/AuthLayout";
+import { SharedAuthLayout } from "@/components/features/Auth/Shared/SharedAuthLayout";
+import { SignupFrame } from "@/components/features/Auth/Shared/SignupFrame";
 import { JobSeekerRegisterForm } from "@/components/features/Auth/JobSeeker/JobSeekerRegisterForm";
 
 export function JobSeekerRegisterPage() {
-  const [activeTab, setActiveTab] = useState<"login" | "signup">("signup");
-
   return (
-    <AuthLayout activeTab={activeTab} onTabChange={setActiveTab}>
-      <div className="w-full">
-        <JobSeekerRegisterForm />
-      </div>
-    </AuthLayout>
+    <SharedAuthLayout role="jobseeker" activeTab="signup">
+      <SignupFrame><JobSeekerRegisterForm /></SignupFrame>
+    </SharedAuthLayout>
   );
 }
