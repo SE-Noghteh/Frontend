@@ -1,3 +1,4 @@
+
 import { type ReactNode } from "react";
 import { AuthHeader } from "./EmployerAuthHeader";
 import { AuthTabs } from "./EmployerAuthTabs";
@@ -12,12 +13,15 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, activeTab, onTabChange, userType }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen bg-white flex flex-col w-full">
+    <div className="h-screen bg-white flex flex-col w-full overflow-hidden">
       
-      <div className="flex flex-col lg:flex-row-reverse flex-1 w-full relative">
+      <div className="flex flex-col lg:flex-row-reverse flex-1 w-full relative min-h-0">
         
         {/* ستون فرم (در موبایل میاد پایین) */}
-        <div className="w-full lg:w-[59.375%] flex flex-col bg-white z-10 order-last lg:order-none">
+        <div
+          id="auth-form-scroll"
+          className="w-full lg:w-[59.375%] flex flex-col bg-white z-10 order-last lg:order-none overflow-y-auto"
+        >
           
           {/* هدر دسکتاپ: توی ستون فرم */}
           <div className="hidden lg:block px-0 pt-4 pb-2">
@@ -45,8 +49,8 @@ export function AuthLayout({ children, activeTab, onTabChange, userType }: AuthL
             <AuthHeader onLoginClick={() => onTabChange("login")} />
           </div>
 
-          {/* عکس */}
-          <div className="w-full h-45 lg:h-[calc(137vh-0px)] relative overflow-hidden">
+          {/* عکس - ثابت */}
+          <div className="w-full h-45 lg:flex-1 relative overflow-hidden">
             <AuthImagePanel userType={userType} />
           </div>
 
