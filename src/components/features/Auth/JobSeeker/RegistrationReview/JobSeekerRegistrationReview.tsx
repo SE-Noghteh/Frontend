@@ -1,3 +1,4 @@
+import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { RegistrationReviewStatusCard } from "./RegistrationReviewStatusCard";
 import { RegistrationReviewCorrectionList } from "./RegistrationReviewCorrectionList";
@@ -5,11 +6,14 @@ import { RegistrationReviewActions } from "./RegistrationReviewActions";
 import { RegistrationReviewEditForm } from "./RegistrationReviewEditForm";
 import { useSignupReview, useParentApprovalRequest } from "@/hooks/JobSeeker/useRegistrationReview";
 import { Toast } from "@/components/ui/Toast";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 export function JobSeekerRegistrationReview() {
   const { data, isLoading, isError } = useSignupReview();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const returnTo = safeReturnTo("jobseeker", params.get("returnTo"));
+  const approvedTarget = returnTo?.startsWith("/seeker") ? returnTo : "/seeker";
   const [isEditing, setIsEditing] = useState(false); 
   
   const { data: parentData } = useParentApprovalRequest(true);
@@ -21,8 +25,8 @@ export function JobSeekerRegistrationReview() {
     const status = data?.status;
     if (status === "approved") {
       const hasSeenApproval = localStorage.getItem("hasSeenApprovalToast");
-      if (hasSeenApproval) {
-        navigate("/seeker", { replace: true });
+      if (hasSeenApproval || approvedTarget !== "/seeker") {
+        navigate(approvedTarget, { replace: true });
       } else {
         setShowApprovedToast(true);
         localStorage.setItem("hasSeenApprovalToast", "true");
@@ -38,7 +42,7 @@ export function JobSeekerRegistrationReview() {
         return () => clearTimeout(timer);
       }
     }
-  }, [data, navigate]);
+  }, [data, navigate, approvedTarget]);
 
   if (isLoading) return <div className="text-center p-10">در حال دریافت وضعیت...</div>;
   if (isError || !data) return <div className="text-center p-10 text-status-error">خطا در دریافت اطلاعات.</div>;

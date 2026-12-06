@@ -1,5 +1,7 @@
+import { SessionExpiredNotice } from "@/components/features/Auth/SessionExpiredNotice";
+import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -10,6 +12,7 @@ import type { LoginFormValues } from "@/types/Auth/authTypes";
 
 export function EmployerLoginForm() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { login, isLoading, globalError } = useAuth();
   const showGlobalToast = useToastStore((state) => state.showToast);
 
@@ -83,7 +86,7 @@ export function EmployerLoginForm() {
       title: "ورود موفقیت‌آمیز",
       description: "خوش آمدید! در حال ورود به داشبورد کارفرما هستید.",
     });
-    navigate("/employer/ads", { replace: true });
+    navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/ads", { replace: true });
   };
 
   return (
@@ -100,6 +103,8 @@ export function EmployerLoginForm() {
           با شمارهٔ موبایل و رمز عبور وارد پنل کارفرما شو و آگهی‌ها و همکاری‌هایت را مدیریت کن.
         </p>
       </div>
+
+      <SessionExpiredNotice />
 
       <Input
         label="شماره موبایل"

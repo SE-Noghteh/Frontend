@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { getAccessToken } from "@/services/api/authToken";
+import { attachSessionInterceptors } from "./sessionInterceptors";
 
 const DEFAULT_API_BASE_URL = "https://senoghteh.fpna.ir/v1";
 
@@ -19,12 +19,4 @@ export const httpClient = axios.create({
   },
 });
 
-httpClient.interceptors.request.use((config) => {
-  const token = getAccessToken();
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-
-  return config;
-});
+attachSessionInterceptors(httpClient, "jobseeker");

@@ -1,3 +1,4 @@
+import { useAuthStore } from "@/store/auth/useAuthStore";
 import { Button } from "@/components/ui/Button";
 import { useNavigate } from "react-router-dom";
 import type { AdminApprovalStatus } from "@/types/Auth/jobSeeker_registrationReview";
@@ -43,7 +44,7 @@ export function RegistrationReviewActions({ status, onEdit }: Props) {
       <Button variant="secondary" fullWidth onClick={() => {
         localStorage.removeItem("hasSeenApprovalToast");
         localStorage.removeItem("hasSeenCancelledToast");
-        localStorage.removeItem("accessToken"); 
+        useAuthStore.getState().logout(); 
         navigate("/jobseekerlogin");
       }}>
         خروج از پرونده

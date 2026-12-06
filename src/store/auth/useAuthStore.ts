@@ -1,3 +1,4 @@
+import { getRoleToken, clearRoleSession } from "@/services/api/session";
 import { create } from "zustand";
 
 import { getCurrentUser } from "@/services/Auth/JobSeeker/jobSeekerAuthService";
@@ -17,9 +18,7 @@ interface AuthState {
 }
 
 function getSeekerToken(): string | null {
-  return typeof window === "undefined"
-    ? null
-    : window.localStorage.getItem("accessToken")?.trim() || null;
+  return getRoleToken("jobseeker");
 }
 
 function hasOtherRoleSession(): boolean {
@@ -72,8 +71,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const status = (error as { response?: { status?: number } } | null)
         ?.response?.status;
       // Do not discard a valid token solely because the network is down.
-      if (status === 401 || status === 403) {
-        localStorage.removeItem("accessToken");
+      if (status === 401) {
+        clearRoleSession("jobseeker", token);
       }
       set({ user: null, isAuthenticated: false, isRestoringJobSeeker: false });
     } finally {
@@ -83,7 +82,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: () => {
-    localStorage.removeItem("accessToken");
+    clearRoleSession("jobseeker");
     set({
       user: null,
       isAuthenticated: false,

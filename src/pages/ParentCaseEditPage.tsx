@@ -1,9 +1,6 @@
-import axios from "axios";
-import { useEffect } from "react";
 import {
   Link,
   Navigate,
-  useNavigate,
 } from "react-router-dom";
 
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
@@ -14,29 +11,15 @@ import {
   useParentProfile,
   useParentSignupForm,
 } from "@/hooks/useParentProfile";
-import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
+import { getRoleToken, loginDestination } from "@/services/api/session";
 
 export default function ParentCaseEditPage() {
-  const navigate = useNavigate();
-  const clearSession = useParentAuthStore((state) => state.clearSession);
   const parentQuery = useParentProfile();
   const signupQuery = useParentSignupForm();
   const parent = parentQuery.data;
   const signupForm = signupQuery.data;
 
-  useEffect(() => {
-    const profileUnauthorized =
-      axios.isAxiosError(parentQuery.error) &&
-      parentQuery.error.response?.status === 401;
-    const formUnauthorized =
-      axios.isAxiosError(signupQuery.error) &&
-      signupQuery.error.response?.status === 401;
-
-    if (profileUnauthorized || formUnauthorized) {
-      clearSession();
-      navigate("/parent/login", { replace: true });
-    }
-  }, [clearSession, navigate, parentQuery.error, signupQuery.error]);
+  if (!getRoleToken("parent")) return <Navigate to={loginDestination("parent")} replace />;
 
   const isPending = parentQuery.isPending || signupQuery.isPending;
   const isError = parentQuery.isError || signupQuery.isError;
