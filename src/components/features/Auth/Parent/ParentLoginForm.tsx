@@ -1,10 +1,13 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { SessionExpiredNotice } from "@/components/features/Auth/SessionExpiredNotice";
+import { safeReturnTo } from "@/services/api/session";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { AuthField } from "@/components/features/Auth/Parent/AuthField";
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
 import { Button } from "@/components/ui/Button";
-import { loginParent } from "@/services/Auth/Parent/parentAuthService";
+import { getStoredParentSignupTrackingCode, loginParent } from "@/services/Auth/Parent/parentAuthService";
 import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { normalizePhone } from "@/utils/normalizeDigits";
@@ -13,6 +16,8 @@ const PHONE_PATTERN = /^09\d{9}$/;
 
 export function ParentLoginForm() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [params] = useSearchParams();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   
@@ -62,6 +67,7 @@ export function ParentLoginForm() {
         password,
       );
 
+      queryClient.clear();
       setSession(response, false);
 
       const reviewStatus =
@@ -78,8 +84,9 @@ export function ParentLoginForm() {
             : "پرونده والد در انتظار بررسی مدیر سامانه است.",
       });
 
+      const target = safeReturnTo("parent", params.get("returnTo"));
       navigate(
-        isApproved ? "/parent/dashboard" : "/parent/case",
+        isApproved ? (target ?? "/parent/dashboard") : "/parent/case",
         { replace: true },
       );
     } catch {
@@ -103,6 +110,11 @@ export function ParentLoginForm() {
           ثبت کرده‌ای وارد شو.
         </p>
       </div>
+
+      <SessionExpiredNotice />
+      {params.get("session") === "expired" && getStoredParentSignupTrackingCode() && (
+        <Link to="/parent/case" className="text-caption font-bold text-action-primary hover:underline">پیگیری نتیجه پرونده با کد پیگیری ذخیره‌شده</Link>
+      )}
 
       <AuthField
         label="شماره موبایل"

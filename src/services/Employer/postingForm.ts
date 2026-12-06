@@ -1,3 +1,4 @@
+import { paidInternshipMode } from "./internshipPlan";
 import type { CreateAdForm } from "@/types/Employer/createAd";
 import { INITIAL_CREATE_AD_FORM } from "@/types/Employer/createAd";
 import { normalizeWeeklyHours, selectedSkillLevels } from "@/utils/employerAdFields";
@@ -36,6 +37,7 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
   if (details.opportunity_type === "work") {
     return {
       ...base,
+      startDate: details.start_date ?? "",
       deliveryDate: details.delivery_deadline ?? "",
       budget: String(details.budget_toman ?? ""),
       deliverables: (details.deliverables ?? []).join("\n"),
@@ -49,6 +51,7 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
     deliveryDate: terms.start_date ?? "",
     budget: String(terms.monthly_stipend_toman ?? 0),
     hasAllowance: Boolean(terms.has_monthly_stipend),
+    internshipPaymentMode: terms.has_monthly_stipend ? paidInternshipMode(terms.payment_mode) : "unpaid",
     internshipDuration: String(terms.duration_months ?? ""),
     weeklyHours: normalizeWeeklyHours(String(terms.hours_per_week ?? "")),
     deliverables: terms.learning_outcomes ?? "",
@@ -74,6 +77,7 @@ const fieldLabels: Partial<Record<keyof CreateAdForm, string>> = {
   deliverables: "خروجی‌ها یا اهداف یادگیری",
   deliveryFormat: "فرمت تحویل یا پیش‌نیازها",
   deadline: "مهلت درخواست",
+  startDate: "تاریخ شروع همکاری",
   deliveryDate: "تاریخ تحویل یا شروع دوره",
   budget: "بودجه یا کمک‌هزینه",
   collaborationMode: "نحوه همکاری",
@@ -81,6 +85,7 @@ const fieldLabels: Partial<Record<keyof CreateAdForm, string>> = {
   internshipDuration: "مدت دوره",
   weeklyHours: "ساعت کار هفتگی",
   hasAllowance: "شرایط کمک‌هزینه",
+  internshipPaymentMode: "روش پرداخت کمک‌هزینه",
 };
 
 export function changedPostingFields(before: CreateAdForm, after: CreateAdForm): string[] {

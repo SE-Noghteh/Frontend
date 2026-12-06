@@ -14,7 +14,7 @@
     --dd-menu-bg: var(--color-white);
     --dd-menu-border: var(--color-border-soft);
     --dd-option-text: var(--color-text-primary);
-    --dd-hover-bg: var(--color-green-7);
+    --dd-hover-bg: color-mix(in srgb, var(--dd-selected-bg) 25%, var(--dd-menu-bg) 75%);
     --dd-hover-text: var(--dd-option-text);
     --dd-selected-bg: var(--color-green-7);
     --dd-selected-text: var(--dd-option-text);

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearRoleSession } from "@/services/api/session";
 import { isAxiosError } from "axios";
 
 import {
@@ -25,6 +27,7 @@ import type {
 } from "@/types/Auth/authTypes";
 
 export function useAuth() {
+  const queryClient = useQueryClient();
   const user = useAuthStore(state => state.user);
 
   const isAuthenticated = useAuthStore(
@@ -62,8 +65,7 @@ export function useAuth() {
       if (role === "jobseeker") {
         response = await loginJobSeekerService(values);
 
-        localStorage.removeItem("employerAccessToken");
-        clearEmployerSession();
+        clearRoleSession("employer");
 
       } else {
         if (
@@ -77,9 +79,13 @@ export function useAuth() {
 
         response = await loginEmployerService(values);
 
-        localStorage.removeItem("accessToken");
+        clearRoleSession("jobseeker");
         clearEmployerSession();
       }
+
+      // A successful role switch must not leave the previous parent session
+      // active alongside the shared authentication state.
+      useParentAuthStore.getState().clearSession();
 
       const token = response.accessToken || (response as any).access_token;
       if (token) {
@@ -88,11 +94,11 @@ export function useAuth() {
           localStorage.setItem("employerAccessToken", token);
         }
       }
-      useParentAuthStore.getState().clearSession();
 
+      queryClient.clear();
       setUser({
         ...response.user,
-        role, 
+        role,
       });
 
       // 🔥 ذخیره نوع کارفرما برای استفاده در صفحه وضعیت
@@ -135,8 +141,11 @@ export function useAuth() {
     localStorage.removeItem("employerAccountType");
 
     clearEmployerSession();
+    clearRoleSession("employer");
+    clearRoleSession("jobseeker");
 
     logoutStore();
+    queryClient.clear();
 
     setGlobalError(null);
   };

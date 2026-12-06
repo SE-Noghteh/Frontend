@@ -24,7 +24,7 @@ export function EmployerSuccessPage() {
 
       {/* برچسب در حال بررسی */}
       <div className="flex justify-start -mt-4 -mb-4">
-        <span className="inline-flex items-center gap-1.5 bg-[#eef3f8] text-[#315f86] text-[13px] font-medium px-4 py-1.5 rounded-full">
+        <span className="inline-flex items-center gap-1.5 bg-[#eef3f8] text-[#315f86] text-[13px] font-medium px-4 py-2 rounded-md border border-info/15 leading-5">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
           </svg>

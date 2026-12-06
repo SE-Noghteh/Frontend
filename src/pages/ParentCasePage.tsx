@@ -1,4 +1,4 @@
-import axios from "axios";
+import { getRoleToken, loginDestination } from "@/services/api/session";
 import {
   ArrowLeft,
   LogOut,
@@ -7,6 +7,7 @@ import {
 import { useEffect, useState } from "react";
 import {
   Link,
+  Navigate,
   useNavigate,
 } from "react-router-dom";
 
@@ -90,32 +91,6 @@ export default function ParentCasePage() {
   useEffect(() => {
     if (parent) setParent(parent);
   }, [parent, setParent]);
-
-  useEffect(() => {
-    const profileUnauthorized =
-      axios.isAxiosError(parentQuery.error) &&
-      parentQuery.error.response?.status === 401;
-    const formUnauthorized =
-      axios.isAxiosError(signupQuery.error) &&
-      signupQuery.error.response?.status === 401;
-
-    if (profileUnauthorized || formUnauthorized) {
-      clearSession();
-
-      if (hasFinalTrackingResult) return;
-      if (hasTrackingCode && trackingStatusQuery.isPending && !trackingStatusQuery.isError) return;
-
-      navigate("/parent/login", { replace: true });
-    }
-  }, [
-    clearSession,
-    hasFinalTrackingResult,
-    hasTrackingCode,
-    navigate,
-    parentQuery.error,
-    signupQuery.error,
-    trackingStatusQuery.isFetching,
-  ]);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -256,6 +231,8 @@ export default function ParentCasePage() {
       </AuthNotice>
     );
   };
+
+  if (!getRoleToken("parent") && !hasTrackingCode) return <Navigate to={loginDestination("parent")} replace />;
 
   if (!parent && hasFinalTrackingResult && trackingStatus) {
     return (

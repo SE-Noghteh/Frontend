@@ -1,3 +1,4 @@
+import type { ServerPaymentMode } from "@/services/Employer/agreementWorkflowApi";
 export type EmployerSkillLevel = "beginner" | "intermediate" | "advanced";
 export type EmployerAdKind = "work" | "internship";
 export type EmployerAdStatus = "published" | "collaboration" | "expired" | "closed" | "unknown";
@@ -21,6 +22,7 @@ export interface EmployerAd {
   attachments?: File[];
   deliverables?: string;
   deliveryFormat?: string;
+  startDate?: string;
   deliveryDate?: string;
   budget?: number;
   collaborationMode?: string;
@@ -28,6 +30,9 @@ export interface EmployerAd {
   internshipDuration?: string;
   weeklyHours?: string;
   hasAllowance?: boolean;
+  internshipPaymentMode?: ServerPaymentMode;
   source?: "backend" | "mock";
+  activeAgreementId?: string;
+  collaborationId?: string;
   overallSkillLevel?: EmployerSkillLevel;
 }

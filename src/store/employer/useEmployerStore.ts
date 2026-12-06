@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { readWorkflow, writeWorkflow, seedWorkflow, activePhase, workflowFunded } from "@/services/Employer/agreementWorkflow";
 import { mockWalletBalance, mockWalletTransactions, mockBankCards, mockBankAccounts } from "@/data/mockEmployerFinance";
 import type { WalletTransaction, MockBankCard, MockBankAccount } from "@/types/Employer/finance";
 export type { WalletTransaction } from "@/types/Employer/finance";
@@ -8,7 +9,7 @@ import { mockEmployerApplicants } from "@/data/mockEmployerApplicants";
 import type { AdApplicant, ApplicantStatus } from "@/components/features/EmployerAdDetail/AdApplicants";
 import type { EmployerAd, EmployerAdStatus } from "@/types/Employer/employer";
 import { canEditAd, canReceiveApplicants, canRepublishAd, normalizeAdDeadline } from "@/utils/employerAdStatus";
-import { validateAdDates } from "@/utils/dateValidation";
+import { validateAdDates, validateWorkAdDates } from "@/utils/dateValidation";
 
 export interface AdUpdateNotification {
   id: string;
@@ -117,8 +118,10 @@ export const useEmployerStore = create<EmployerState>((set, get) => ({
     const source = sourceId ? state.ads.find(item => item.id === sourceId) : undefined;
     if (!ad.id.startsWith("mock-") || ad.source === "backend" || (sourceId && (!sourceId.startsWith("mock-") || !source || !canRepublishAd(source)))) return false;
     if (state.walletBalance < PUBLISH_FEE || state.ads.some(item => item.id === ad.id) || ad.status !== "published") return false;
-    const dateErrors = validateAdDates(normalizeAdDeadline(ad.deadline), normalizeAdDeadline(ad.deliveryDate), ad.kind === "internship");
-    if (dateErrors.deadline || dateErrors.deliveryDate) return false;
+    const dateErrors = ad.kind === "internship"
+      ? validateAdDates(normalizeAdDeadline(ad.deadline), normalizeAdDeadline(ad.deliveryDate), true)
+      : validateWorkAdDates(normalizeAdDeadline(ad.deadline), normalizeAdDeadline(ad.startDate), normalizeAdDeadline(ad.deliveryDate));
+    if (Object.keys(dateErrors).length) return false;
     const transaction: WalletTransaction = { id: crypto.randomUUID(), kind: sourceId ? "republication" : "publication", amount: -PUBLISH_FEE, balanceAfter: state.walletBalance - PUBLISH_FEE, description: `${sourceId ? "انتشار دوباره" : "انتشار"} آگهی «${ad.title}»`, createdAt: new Date().toISOString(), adId: ad.id };
     set(current => ({ walletBalance: transaction.balanceAfter, walletTransactions: [transaction, ...current.walletTransactions], ads: [{ ...ad, source: "mock", applicants: [], applicantsCount: 0, newApplicantsCount: 0 }, ...current.ads], applicantsByAd: { ...current.applicantsByAd, [ad.id]: [] } }));
     return true;
@@ -140,17 +143,22 @@ export const useEmployerStore = create<EmployerState>((set, get) => ({
     const ad = state.ads.find(item => item.id === adId);
     const list = state.applicantsByAd[adId] ?? [];
     const applicant = list.find(item => item.id === applicantId);
-    if (!ad || !canReceiveApplicants(ad) || !applicant || applicant.status === "accepted") return false;
-    if (status === "accepted" && (applicant.status === "rejected" || list.some(item => item.status === "accepted"))) return false;
-    const next = list.map(item => item.id === applicantId ? { ...item, status } : item);
-    set(current => ({ applicantsByAd: { ...current.applicantsByAd, [adId]: next }, ads: current.ads.map(item => item.id === adId ? { ...item, status: status === "accepted" ? "collaboration" : item.status, newApplicantsCount: next.filter(a => a.status === "new").length } : item) }));
+    const flow=readWorkflow(adId);
+    if (!ad || !canReceiveApplicants(ad) || !applicant || (flow && (activePhase(flow.phase) || workflowFunded(flow))) || applicant.status === "accepted") return false;
+    if (status === "accepted" && (applicant.status === "rejected" || (!flow && list.some(item => item.status === "accepted")))) return false;
+    if (status === "accepted") {
+      try { writeWorkflow(adId,{...seedWorkflow("awaiting-jobseeker"),applicant:{id:applicant.id,name:applicant.name,age:applicant.age,title:applicant.title}}); } catch {return false;}
+    }
+    const next: AdApplicant[] = list.map(item => item.id === applicantId ? { ...item, status } : item.status === "accepted" && flow?.phase === "cancelled" ? {...item,status:"rejected"} : item);
+    set(current => ({ applicantsByAd: { ...current.applicantsByAd, [adId]: next }, ads: current.ads.map(item => item.id === adId ? { ...item, newApplicantsCount: next.filter(a => a.status === "new").length } : item) }));
     return true;
   },
   registerApplicant: (adId, applicant) => {
     const state = get();
     const ad = state.ads.find(item => item.id === adId);
     const list = state.applicantsByAd[adId] ?? [];
-    if (!ad || !canReceiveApplicants(ad) || list.some(item => item.id === applicant.id)) return false;
+    const flow=readWorkflow(adId);
+    if (!ad || !canReceiveApplicants(ad) || (flow && workflowFunded(flow)) || list.some(item => item.id === applicant.id)) return false;
     const next: AdApplicant[] = [...list, { ...applicant, status: "new" }];
     set(current => ({ applicantsByAd: { ...current.applicantsByAd, [adId]: next }, ads: current.ads.map(item => item.id === adId ? { ...item, applicants: next.map(({id, name}) => ({id, name})), applicantsCount: next.length, newApplicantsCount: next.filter(a => a.status === "new").length } : item) }));
     return true;

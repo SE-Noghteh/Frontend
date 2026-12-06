@@ -1,8 +1,8 @@
-
 import { type ReactNode } from "react";
 import { AuthHeader } from "./EmployerAuthHeader";
 import { AuthTabs } from "./EmployerAuthTabs";
 import { AuthImagePanel } from "./EmployerAuthImagePanel";
+import "@/styles/employerDashboard.css";
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -13,7 +13,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, activeTab, onTabChange, userType }: AuthLayoutProps) {
   return (
-    <div className="h-screen bg-white flex flex-col w-full overflow-hidden">
+    <div className={`h-screen overflow-hidden bg-white flex flex-col w-full${userType === "employer" ? " employer-auth" : ""}`}>
       
       <div className="flex flex-col lg:flex-row-reverse flex-1 w-full relative min-h-0">
         
@@ -42,7 +42,7 @@ export function AuthLayout({ children, activeTab, onTabChange, userType }: AuthL
         </div>
 
         {/* ستون عکس و هدر موبایل */}
-        <div className="w-full lg:w-[40.625%] relative flex flex-col order-first lg:order-none">
+        <div className="w-full lg:w-[40.625%] relative flex flex-col order-first lg:order-none overflow-hidden">
           
           {/* هدر موبایل: فضای سفید بالای عکس */}
           <div className="block lg:hidden w-full px-0 pt-4 pb-2 bg-white z-10 relative">
@@ -58,8 +58,8 @@ export function AuthLayout({ children, activeTab, onTabChange, userType }: AuthL
 
       </div>
 
-      {/* فوتر */}
-      <footer className="w-full bg-action-primary text-white py-3 px-8 flex justify-between items-center text-caption z-20 relative">
+      {/* فوتر - نوار آبی */}
+      <footer className="w-full bg-action-primary text-white py-3 px-8 flex justify-between items-center text-caption z-20 relative shrink-0">
         <span>زدلنسر؛ شروع راه تو</span>
         <span><a href="#" className="text-white hover:underline mr-1">نیاز به راهنمایی داری؟ </a></span>
       </footer>

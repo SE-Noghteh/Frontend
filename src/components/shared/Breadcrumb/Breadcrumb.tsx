@@ -16,7 +16,7 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
   const navigate = useNavigate();
 
   return (
-    <nav aria-label="مسیر صفحه" className="flex items-center gap-2 text-caption text-text-secondary">
+    <nav aria-label="مسیر صفحه" className="flex min-w-0 items-start gap-2 text-caption text-text-secondary">
       <button
         type="button"
         aria-label="بازگشت"
@@ -27,13 +27,13 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
         <ChevronLeft size={14} aria-hidden="true" className="rotate-180" />
       </button>
 
-      <ol className="flex items-center gap-1.5">
+      <ol className="flex min-w-0 flex-wrap items-center gap-1.5">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
-            <li key={item.label} className="flex items-center gap-1.5">
+            <li key={item.label} className="flex min-w-0 flex-wrap items-center gap-1.5">
               {item.to && !isLast ? (
-                <Link to={item.to} className="hover:text-text-primary">
+                <Link to={item.to} className="break-words hover:text-text-primary hover:underline focus-visible:underline">
                   {item.label}
                 </Link>
               ) : (

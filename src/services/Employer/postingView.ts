@@ -26,9 +26,10 @@ export function reviewToAd(posting: PostingReview): EmployerAd {
     // Swagger stores one overall skill level, not an individual level per skill.
     skillLevels: {}, overallSkillLevel: posting.details.skill_level,
     deliverables: form.deliverables, deliveryFormat: form.deliveryFormat,
+    startDate: form.kind === "work" ? form.startDate : undefined,
     deliveryDate: form.deliveryDate, budget: form.budget.trim() ? Number(form.budget) : undefined,
     collaborationMode: form.collaborationMode, ageRange: form.ageRange || (Number.isFinite(posting.details.minimum_age) && Number.isFinite(posting.details.maximum_age) ? `${posting.details.minimum_age.toLocaleString("fa-IR")} تا ${posting.details.maximum_age.toLocaleString("fa-IR")} سال` : undefined),
     internshipDuration: form.internshipDuration, weeklyHours: form.weeklyHours,
-    hasAllowance: form.hasAllowance, source: "backend",
+    hasAllowance: form.hasAllowance, internshipPaymentMode: form.internshipPaymentMode, source: "backend",
   };
 }

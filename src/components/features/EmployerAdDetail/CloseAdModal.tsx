@@ -2,7 +2,6 @@
 import { useEffect, useRef } from "react";
 
 import {
-  X,
   AlertTriangle,
 } from "lucide-react";
 
@@ -58,14 +57,6 @@ export function CloseAdModal({
           بستن آگهی
         </h2>
 
-        <button
-          type="button"
-          aria-label="بستن پنجره"
-          onClick={onCancel}
-          className="rounded-lg p-1 hover:bg-background-page"
-        >
-          <X size={20} />
-        </button>
 
       </div>
 

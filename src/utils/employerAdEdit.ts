@@ -1,3 +1,4 @@
+import { paidInternshipMode } from "@/services/Employer/internshipPlan";
 import { normalizeWeeklyHours, selectedSkillLevels } from "@/utils/employerAdFields";
 import type { EmployerAd } from "@/types/Employer/employer";
 
@@ -67,6 +68,7 @@ export function adToForm(ad: EmployerAd): CreateAdForm {
     deliveryFormat: ad.deliveryFormat ?? "",
 
     deadline: normalizeDate(ad.deadline),
+    startDate: ad.kind === "work" ? normalizeDate(ad.startDate) : "",
     deliveryDate: normalizeDate(ad.deliveryDate),
 
     budget: String(ad.budget ?? ""),
@@ -76,6 +78,7 @@ export function adToForm(ad: EmployerAd): CreateAdForm {
     internshipDuration: ad.internshipDuration ?? "",
     weeklyHours: normalizeWeeklyHours(ad.weeklyHours),
     hasAllowance: ad.hasAllowance ?? false,
+    internshipPaymentMode: ad.internshipPaymentMode ?? (ad.hasAllowance?"monthly":"unpaid"),
 
     acceptedTerms: false,
   };
@@ -93,6 +96,7 @@ export function formToAdChanges(form: CreateAdForm) {
     deliveryFormat: form.deliveryFormat,
 
     deadline: form.deadline,
+    startDate: form.kind === "work" ? form.startDate : undefined,
     deliveryDate: form.deliveryDate,
 
     budget:
@@ -106,6 +110,7 @@ export function formToAdChanges(form: CreateAdForm) {
     internshipDuration: form.internshipDuration,
     weeklyHours: normalizeWeeklyHours(form.weeklyHours),
     hasAllowance: form.hasAllowance,
+    internshipPaymentMode:form.kind==="internship"?(form.hasAllowance?paidInternshipMode(form.internshipPaymentMode):"unpaid" as const):undefined,
   };
 }
 
@@ -121,6 +126,7 @@ const FIELD_LABELS: Partial<
   deliverables: "خروجی‌های مورد انتظار",
   deliveryFormat: "فرمت تحویل",
   deadline: "مهلت درخواست",
+  startDate: "تاریخ شروع همکاری",
   deliveryDate: "تاریخ تحویل یا شروع دوره",
   budget: "بودجه یا کمک‌هزینه",
   collaborationMode: "نحوه همکاری",
@@ -128,6 +134,7 @@ const FIELD_LABELS: Partial<
   internshipDuration: "مدت دوره",
   weeklyHours: "ساعت کار هفتگی",
   hasAllowance: "شرایط کمک‌هزینه",
+  internshipPaymentMode: "روش پرداخت کمک‌هزینه",
 };
 
 function comparable(value: unknown): string {

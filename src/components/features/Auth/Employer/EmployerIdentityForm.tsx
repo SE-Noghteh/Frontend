@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Dropdown } from "@/components/ui/Dropdown";
 import { EmployerDocumentsForm } from "./EmployerDocumentsForm";
 import { useEmployerSignup } from "@/providers/EmployerSignupProvider";
 import { useSignupOptions } from "@/hooks/useSignupOptions";
@@ -259,50 +260,28 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-label text-text-primary font-medium">استان <span className="text-status-error">*</span></label>
-            <select
-              className="w-full rounded-md border border-[#457b9d] px-3 py-2 text-body text-text-primary focus:outline-none bg-surface-card cursor-pointer disabled:opacity-50"
-              style={{
-                appearance: "none",
-                backgroundImage: "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23457b9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",
-                backgroundRepeat: "no-repeat",
-                backgroundPosition: "left 12px center",
-                backgroundSize: "16px",
-                paddingLeft: "2.5rem"
-              }}
+            <label htmlFor="individual-province" className="text-label text-text-primary font-medium">استان <span className="text-status-error">*</span></label>
+            <Dropdown
+              id="individual-province"
               value={formData.province}
-              onChange={(e) => { handleChange("province", e.target.value); handleChange("city", ""); }}
+              options={Array.isArray(options?.provinces) ? options.provinces : []}
+              onChange={value => { handleChange("province", value); handleChange("city", ""); }}
               disabled={isLoadingOptions}
-            >
-              <option value="" disabled>انتخاب کنید</option>
-              {Array.isArray(options?.provinces) && options.provinces.map((province) => (
-                <option key={province} value={province}>{province}</option>
-              ))}
-            </select>
+              error={Boolean(errors.province)}
+            />
             {errors.province && <p className="text-red-500 text-caption mt-1">{errors.province}</p>}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-label text-text-primary font-medium">شهر <span className="text-status-error">*</span></label>
-            <select
-              className="w-full rounded-md border border-[#457b9d] px-3 py-2 text-body text-text-primary focus:outline-none bg-surface-card cursor-pointer disabled:opacity-50"
-              style={{
-                appearance: "none",
-                backgroundImage: "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23457b9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",
-                backgroundRepeat: "no-repeat",
-                backgroundPosition: "left 12px center",
-                backgroundSize: "16px",
-                paddingLeft: "2.5rem"
-              }}
+            <label htmlFor="individual-city" className="text-label text-text-primary font-medium">شهر <span className="text-status-error">*</span></label>
+            <Dropdown
+              id="individual-city"
               value={formData.city}
-              onChange={(e) => handleChange("city", e.target.value)}
+              options={formData.province ? options?.cities_by_province?.[formData.province] ?? [] : []}
+              onChange={value => handleChange("city", value)}
               disabled={!formData.province || isLoadingOptions}
-            >
-              <option value="" disabled>انتخاب کنید</option>
-              {formData.province && options?.cities_by_province && Array.isArray(options.cities_by_province[formData.province]) && options.cities_by_province[formData.province].map((city) => (
-                <option key={city} value={city}>{city}</option>
-              ))}
-            </select>
+              error={Boolean(errors.city)}
+            />
             {errors.city && <p className="text-red-500 text-caption mt-1">{errors.city}</p>}
           </div>
         </div>

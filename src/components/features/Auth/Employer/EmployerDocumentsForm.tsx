@@ -171,7 +171,7 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
         <div className={`relative p-4 rounded-xl border bg-white ${errors.establishmentDocument ? "border-status-error" : "border-[#b5c98a]"}`}>
           <div className="flex justify-between items-start mb-2">
             <h2 className="text-label font-bold" style={{ color: "#000000", fontFamily: "Vazirmatn, sans-serif" }}>آگهی تاسیس یا روزنامه رسمی</h2>
-            <span className="bg-[#eef3f8] text-[#315f86] text-[12px] font-medium px-3 py-1 rounded-full whitespace-nowrap">الزامی</span>
+            <span className="bg-[#eef3f8] text-[#315f86] text-[12px] font-medium px-3 py-1.5 rounded-md border border-info/15 leading-5 whitespace-nowrap">الزامی</span>
           </div>
           <p className="text-sm text-text-secondary mb-4">شناسه ملی و نام شرکت از روزنامه رسمی و ثبت شرکت‌ها استعلام می‌شود.</p>
 
@@ -203,7 +203,7 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
           <h2 className="text-label font-bold" style={{ color: "#000000", fontFamily: "Vazirmatn, sans-serif" }}>
             {accountType === "legal" ? "صفحه اول شناسنامه نماینده" : "صفحه اول شناسنامه"}
           </h2>
-          <span className="bg-[#eef3f8] text-[#315f86] text-[12px] font-medium px-3 py-1 rounded-full whitespace-nowrap">الزامی</span>
+          <span className="bg-[#eef3f8] text-[#315f86] text-[12px] font-medium px-3 py-1.5 rounded-md border border-info/15 leading-5 whitespace-nowrap">الزامی</span>
         </div>
         <p className="text-sm text-text-secondary mb-4">
           {accountType === "legal" 

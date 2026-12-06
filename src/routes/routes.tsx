@@ -8,7 +8,7 @@ import { JobSeekerRegistrationReviewPage } from "@/pages/JobSeekerRegistrationRe
 import { EmployerLoginPage } from "@/pages/EmployerLoginPage";
 import { EmployerForgotPasswordPage } from "@/pages/EmployerForgotPasswordPage";
 import { EmployerStatusPage } from "@/pages/EmployerStatusPage";
-import { EmployerEditPage } from "@/pages/EmployerEditPage"; // 🔥 اضافه شد
+import { EmployerEditPage } from "@/pages/EmployerEditPage";
 import { RoleSelectionPage } from "@/pages/RoleSelectionPage";
 
 import PublicLayout from "@/layouts/PublicLayout";
@@ -45,6 +45,8 @@ import EmployerAdDetailPage from "@/pages/EmployerAdDetailPage";
 import EmployerEditAdPage from "@/pages/EmployerEditAdPage";
 import EmployerWalletPage from "@/pages/EmployerWalletPage";
 import EmployerCollaborationPreviewPage from "@/pages/EmployerCollaborationPreviewPage";
+import EmployerCollabsPage from "@/pages/EmployerCollabsPage";
+import EmployerChatPage from "@/pages/EmployerChatPage";
 
 export const router = createBrowserRouter([
   {
@@ -74,7 +76,7 @@ export const router = createBrowserRouter([
   { path: "/employerlogin", element: <EmployerLoginPage /> },
   { path: "/employer/forgot-password", element: <EmployerForgotPasswordPage /> },
   { path: "/employer/status", element: <EmployerStatusPage /> },
-  { path: "/employer/edit-info", element: <EmployerEditPage /> }, // 🔥
+  { path: "/employer/edit-info", element: <EmployerEditPage /> },
   { path: "/jobseekerlogin/review", element: <JobSeekerRegistrationReviewPage /> },
   {
     path: "/seeker",
@@ -98,6 +100,8 @@ export const router = createBrowserRouter([
       { path: "ads", element: <EmployerAdsPage /> },
       { path: "ads/create", element: <EmployerCreateAdPage /> },
       { path: "wallet", element: <EmployerWalletPage /> },
+      { path: "collabs", element: <EmployerCollabsPage /> },
+      { path: "chat", element: <EmployerChatPage /> },
       { path: "ads/:adId/published", element: <EmployerAdPublishedPage /> },
       { path: "ads/:adId", element: <EmployerAdDetailPage /> },
       { path: "ads/:adId/edit", element: <EmployerEditAdPage /> },

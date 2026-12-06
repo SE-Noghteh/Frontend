@@ -396,3 +396,10 @@ export const mockEmployerApplicants: Record<
   "4": [],
   "5": createApplicants("5", 6, 0),
 };
+
+// MVP-only display score. Replace this fallback when the matching API is available.
+// Use existing mock scores and keep the value stable for a seeker/posting pair.
+export function getMockApplicantMatch(jobSeekerId: number, postingId: number): number {
+  const index = ((jobSeekerId + postingId) % APPLICANTS.length + APPLICANTS.length) % APPLICANTS.length;
+  return APPLICANTS[index].match ?? 80;
+}
