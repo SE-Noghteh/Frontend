@@ -63,6 +63,8 @@ export interface AdApplicant {
 }
 
 interface AdApplicantsProps {
+  serverSort?: "match"|"newest";
+  onSortChange?: (sort: "match"|"newest")=>void;
   applicants: AdApplicant[];
   onViewApplicant?: (id: string) => void;
   onDownloadResume?: (id: string) => void;
@@ -303,12 +305,14 @@ export function AdApplicants({
   readOnly = false,
   onStatusChange,
   onViewAgreement,
+  serverSort, onSortChange,
 }: AdApplicantsProps) {
   const [filter, setFilter] =
     useState<Filter>("all");
 
-  const [sort, setSort] =
+  const [localSort, setSort] =
     useState<Sort>("match");
+  const sort=serverSort??localSort;
 
   const [selectedId, setSelectedId] =
     useState<string | null>(null);
@@ -340,6 +344,7 @@ export function AdApplicants({
         applicant.status === filter,
     )
     .sort((a, b) => {
+      if(serverSort) return 0;
       if (sort === "match") {
         return (b.match ?? -1) - (a.match ?? -1);
       }
@@ -421,7 +426,7 @@ export function AdApplicants({
       );
 
       if (selectedSort) {
-        setSort(selectedSort);
+        if(onSortChange)onSortChange(selectedSort);else setSort(selectedSort);
       }
     }}
     placeholder="مرتب‌سازی متقاضیان"

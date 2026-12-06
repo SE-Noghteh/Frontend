@@ -25,10 +25,12 @@ function TermsRows({ rows }: { rows: string[][] }) {
 }
 
 export function AgreementTermsCard({ agreement, internship, proposalDraft, changeRequest, onRequestChange }: AgreementTermsCardProps) {
-  const rows = [[internship?"کمک‌هزینه":"مبلغ", internship?.mode==="unpaid"?"بدون کمک‌هزینه":formatToman(agreement.amount)], ...(internship?[["روش پرداخت",internshipModeLabels[internship.mode]]]:[]), ...(internship || agreement.paymentStatus === "simulated" ? [] : [["مبلغ در امانت", formatToman(agreement.heldAmount)]]), ...(agreement.startDate ? [["تاریخ شروع", formatJalaliDate(agreement.startDate)]] : []), [internship?"پایان دوره":"تحویل", formatJalaliDate(agreement.deliveryDate)], ["خروجی‌ها", agreement.deliverables], ["توضیحات", agreement.description || "—"]];
+  const isInternship=!!internship||agreement.opportunityType==="internship";
+  const mode=internship?.mode??(agreement.paymentMode==="funded_monthly"?"upfront-monthly":agreement.paymentMode);
+  const rows = [[isInternship?"کمک‌هزینه":"مبلغ", mode==="unpaid"?"بدون کمک‌هزینه":formatToman(agreement.amount)], ...(mode?[["روش پرداخت",internshipModeLabels[mode]]]:[]), ...(isInternship || agreement.paymentStatus === "simulated" ? [] : [["مبلغ در امانت", formatToman(agreement.heldAmount)]]), ...(agreement.startDate ? [["تاریخ شروع", formatJalaliDate(agreement.startDate)]] : []), [isInternship?"پایان دوره":"تحویل", formatJalaliDate(agreement.deliveryDate)], ["خروجی‌ها", agreement.deliverables], ["توضیحات", agreement.description || "—"]];
   return <SectionCard title="شرایط توافق‌شده" icon={<FileText size={15} aria-hidden="true" />}>
     <TermsRows rows={rows} />
-    {agreement.versions.length > 0 && <div className="mt-4 flex items-center gap-2 border-t border-border-soft pt-3"><StatusChip tone="info" icon={<Info size={12} />}>نسخه {agreement.versions.find((item) => item.isCurrent)?.number ?? 1} فعال</StatusChip></div>}
+    {agreement.versions.length > 0 && <div className="mt-4 flex items-center gap-2 border-t border-border-soft pt-3"><StatusChip tone="info" icon={<Info size={12} />}>نسخه {agreement.versions.find((item) => item.isCurrent)?.number ?? "—"} فعال</StatusChip></div>}
     {changeRequest && <div className="mt-4 flex flex-col gap-3 rounded-lg border border-border-soft bg-background-page p-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-label">شرایط پیشنهادی</b><StatusChip tone="warning">{proposalDraft?"پیش‌نویس پیشنهاد":"در انتظار تأیید"}</StatusChip></div>
       <TermsRows rows={[["مبلغ", formatToman(changeRequest.terms.amount)], ["تحویل", formatJalaliDate(changeRequest.terms.deliveryDate)], ["خروجی‌ها", changeRequest.terms.deliverables], ...(changeRequest.reason ? [["توضیحات", changeRequest.reason]] : [])]} />

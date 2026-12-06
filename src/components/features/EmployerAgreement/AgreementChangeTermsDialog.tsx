@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { AdFormField } from "@/components/features/EmployerCreateAd/AdFormField";
-import { Notice } from "@/components/ui/Notice";
+import { useToastStore } from "@/store/ui/useToastStore";
 import type { EmployerAgreement } from "@/types/Agreement/agreement";
 import type { AgreementChangeRequest, AgreementChangeTerms } from "@/services/Employer/agreementChangeRequests";
 import { isValidISODate } from "@/utils/dateValidation";
@@ -18,7 +18,7 @@ interface Props {
   agreement: EmployerAgreement;
   previous: AgreementChangeRequest | null;
   onClose: () => void;
-  onSubmit: (terms: AgreementChangeTerms, reason: string) => void;
+  onSubmit: (terms: AgreementChangeTerms, reason: string) => void | boolean | Promise<void | boolean>;
 }
 
 // Mounted only while open, so a new request starts from the current active terms.
@@ -30,7 +30,7 @@ export function AgreementChangeTermsDialog({ agreement, previous, onClose, onSub
   const [deliveryDate, setDeliveryDate] = useState(initial.deliveryDate);
   const [deliverables, setDeliverables] = useState(initial.deliverables);
   const [reason, setReason] = useState(previous?.reason ?? "");
-  const [error, setError] = useState("");
+  const showToast = useToastStore(state => state.showToast);
 
   const [submitted, setSubmitted] = useState(false);
   function validate() {
@@ -43,18 +43,22 @@ export function AgreementChangeTermsDialog({ agreement, previous, onClose, onSub
   }
   const errors = submitted ? validate() : {};
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [busy,setBusy]=useState(false);
+  const lock=useRef(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(lock.current)return;
     setSubmitted(true);
-    setError("");
     if (Object.values(validate()).some(Boolean)) return;
     const terms = { amount: Number(normalizeAmount(amount)), deliveryDate, deliverables: deliverables.trim() };
-    if (Object.keys(terms).every(key => terms[key as keyof AgreementChangeTerms] === original[key as keyof AgreementChangeTerms])) { setError("حداقل یکی از شرایط توافق را تغییر دهید."); return; }
-    try { onSubmit(terms, reason.trim()); }
-    catch { setError("ثبت درخواست انجام نشد. لطفاً دوباره تلاش کنید."); }
+    if (Object.keys(terms).every(key => terms[key as keyof AgreementChangeTerms] === original[key as keyof AgreementChangeTerms])) { showToast({tone:"error",title:"حداقل یکی از شرایط توافق را تغییر دهید."}); return; }
+    lock.current=true;setBusy(true);
+    try { await onSubmit(terms, reason.trim()); }
+    catch(e) { showToast({tone:"error",title:e instanceof Error?e.message:"ثبت درخواست انجام نشد. لطفاً دوباره تلاش کنید."}); }
+    finally {lock.current=false;setBusy(false);}
   }
 
-  return <Dialog showCloseButton={false} isOpen title="درخواست تغییر شرایط توافق" onClose={onClose}>
+  return <Dialog showCloseButton={false} isOpen title="درخواست تغییر شرایط توافق" onClose={onClose} isDismissible={!busy}>
     <form noValidate dir="rtl" className="flex flex-col gap-4" onSubmit={submit}>
       <div className="text-label leading-7 text-text-secondary">شرایط پیشنهادی را وارد کنید. تا زمان تأیید تغییرات، شرایط فعلی توافق برقرار می‌ماند.</div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -62,8 +66,8 @@ export function AgreementChangeTermsDialog({ agreement, previous, onClose, onSub
           label="مبلغ توافق (تومان)"
           type="number"
           inputMode="numeric"
-          min={agreement.amount === 0 ? 0 : 1}
-          step={1}
+          min={0}
+          step={10000}
           value={amount}
           onChange={setAmount}
           error={errors.amount}
@@ -73,8 +77,7 @@ export function AgreementChangeTermsDialog({ agreement, previous, onClose, onSub
       </div>
       <AdFormField label="خروجی‌های مورد انتظار" type="textarea" rows={2} value={deliverables} onChange={setDeliverables} error={errors.deliverables} required />
       <AdFormField label="توضیحات تغییر (اختیاری)" type="textarea" rows={3} maxLength={1000} value={reason} onChange={setReason} error={errors.reason} />
-      {error && <Notice tone="error">{error}</Notice>}
-      <div className="flex gap-3"><Button variant="secondary" className="flex-1" onClick={onClose}>انصراف</Button><Button type="submit" className="flex-1">{previous ? "ذخیره تغییرات" : "ثبت درخواست تغییر"}</Button></div>
+      <div className="flex gap-3"><Button variant="secondary" className="flex-1" disabled={busy} onClick={onClose}>انصراف</Button><Button type="submit" className="flex-1" disabled={busy} loading={busy}>{previous ? "ذخیره تغییرات" : "ثبت درخواست تغییر"}</Button></div>
     </form>
   </Dialog>;
 }

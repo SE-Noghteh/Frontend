@@ -1,3 +1,4 @@
+import { serverInternshipModeLabels } from "@/services/Employer/internshipPlan";
 import type { ReactNode } from "react";
 import { Bell, Check, UserRound } from "lucide-react";
 import { SKILL_LEVEL_LABELS, formatWeeklyHours, downloadAttachment } from "@/utils/employerAdFields";
@@ -34,6 +35,7 @@ export function AdOverview({ ad, applicantsCount, newApplicantsCount, onViewAppl
     ...(isInternship ? [{ label: "مدت دوره", value: ad.internshipDuration ? `${Number(ad.internshipDuration).toLocaleString("fa-IR")} ماه` : "—" }, {label: "ساعت کار هفتگی", value: formatWeeklyHours(ad.weeklyHours)}] : []),
   ];
   const conditionRows = [
+    ...(isInternship && ad.hasAllowance && ad.internshipPaymentMode ? [{label:"روش پرداخت کمک‌هزینه",value:serverInternshipModeLabels[ad.internshipPaymentMode]}] : []),
     {label: isInternship ? "کمک‌هزینه ماهانه" : "بودجه", value: isInternship && ad.hasAllowance === false ? "بدون کمک‌هزینه" : ad.budget != null ? `${formatNumber(Number(ad.budget))} تومان` : "—"},
     {label: "نحوه همکاری", value: ad.collaborationMode}, {label: "بازه سنی", value: ad.ageRange},
   ];

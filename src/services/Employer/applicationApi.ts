@@ -1,5 +1,3 @@
-import { presentationEnabled } from "./agreementPresentation";
-import { getMockApplicantMatch } from "@/data/mockEmployerApplicants";
 import { getEmployerAccessToken, PostingApiError } from "./postingApi";
 import type { AdApplicant, ApplicantStatus } from "@/components/features/EmployerAdDetail/AdApplicants";
 import type { AgreementStatus } from "@/types/Agreement/agreement";
@@ -12,6 +10,7 @@ export interface EmployerApplication {
   first_name?: string;
   last_name?: string;
   message?: string;
+  match_percent?: number;
   created_at: string;
   updated_at?: string;
   status: ApplicationStatus;
@@ -24,10 +23,11 @@ const statuses: Record<ApplicationStatus, ApplicantStatus> = {
   pending: "new", negotiating: "reviewing", rejected: "rejected", closed: "closed", selected: "accepted",
 };
 export function applicationToApplicant(item: EmployerApplication): AdApplicant {
+  const match=typeof item.match_percent==="number"&&Number.isFinite(item.match_percent)&&item.match_percent>=0&&item.match_percent<=100?item.match_percent:undefined;
   return {
     id: String(item.id), name: [item.first_name, item.last_name].filter(Boolean).join(" ") || `کارجوی ${item.job_seeker_id}`,
     title: "متقاضی همکاری", skills: [],
-    match: presentationEnabled() ? getMockApplicantMatch(item.job_seeker_id, item.job_posting_id) : undefined, matchSource: presentationEnabled() ? "mock" : undefined,
+    match, matchSource: match===undefined?undefined:"api",
     appliedAt: item.created_at, status: statuses[item.status],
     description: item.message, contractId: item.contract_id && item.contract_id > 0 ? String(item.contract_id) : undefined,
     canDecide: item.status === "pending", remote: true,
@@ -48,13 +48,13 @@ async function request<T>(path: string, token: string | null, init: RequestInit 
 function validApplication(item: EmployerApplication, postingId: number): boolean {
   return !!item && Number.isSafeInteger(item.id) && item.id > 0 && item.job_posting_id === postingId && Object.hasOwn(statuses, item.status);
 }
-export async function getEmployerApplications(postingId: number, token = getEmployerAccessToken(), signal?: AbortSignal): Promise<EmployerApplication[]> {
+export async function getEmployerApplications(postingId: number, token = getEmployerAccessToken(), signal?: AbortSignal, sort: "newest" | "best_match" = "newest"): Promise<EmployerApplication[]> {
   if (!Number.isSafeInteger(postingId) || postingId < 1) throw new Error("شناسه آگهی معتبر نیست.");
   const all: EmployerApplication[] = [];
   const limit = 100;
   let offset = 0;
   while (true) {
-    const page = await request<ApplicationPage>(`/employer/applications?job_posting_id=${postingId}&limit=${limit}&offset=${offset}`, token, { signal });
+    const page = await request<ApplicationPage>(`/employer/applications?job_posting_id=${postingId}&sort=${sort}&limit=${limit}&offset=${offset}`, token, { signal });
     if (!Array.isArray(page.data) || !Number.isSafeInteger(page.total) || page.total < 0 || !page.data.every(item => validApplication(item, postingId))) throw new Error("ساختار فهرست متقاضیان معتبر نیست.");
     all.push(...page.data);
     offset += page.data.length;

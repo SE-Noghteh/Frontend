@@ -37,6 +37,6 @@ export default function EmployerDashboardLayout() {
         <main className="min-w-0 flex-1"><Outlet /></main>
       </div>
     </div>
-    <ToastViewport placement="top" />
+    <ToastViewport placement="bottom-right" />
   </div>;
 }

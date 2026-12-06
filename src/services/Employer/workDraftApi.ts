@@ -1,3 +1,5 @@
+import { paidInternshipMode } from "./internshipPlan";
+import type { ServerPaymentMode } from "./agreementWorkflowApi";
 import type { CreateAdForm } from "@/types/Employer/createAd";
 import { validateAdDates, validateWorkAdDates } from "@/utils/dateValidation";
 import { validateAttachments, normalizeWeeklyHours, validWeeklyHours } from "@/utils/employerAdFields";
@@ -49,6 +51,7 @@ export interface InternshipDraftInput {
       start_date: string;
       has_monthly_stipend: boolean;
       monthly_stipend_toman: number;
+      payment_mode?: ServerPaymentMode;
       issues_certificate?: boolean;
     };
   };
@@ -157,7 +160,7 @@ export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm
   if (!/^\d+$/.test(stipend) || !Number.isSafeInteger(Number(stipend)) || (form.hasAllowance && Number(stipend) < 1)) throw new Error("کمک‌هزینه ماهانه باید عدد صحیح مثبت به تومان باشد.");
   if (!form.deliverables.trim()) throw new Error("اهداف یادگیری را در مرحله مشخصات کارآموزی وارد کنید.");
   if (!form.acceptedTerms) throw new Error("اطلاعات آگهی را تأیید کنید.");
-  return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:description, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:Number(stipend)}}};
+  return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:description, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:Number(stipend),payment_mode:form.hasAllowance?paidInternshipMode(form.internshipPaymentMode):"unpaid"}}};
 }
 export function draftInput(form: CreateAdForm, original?: CreateAdForm): DraftInput {
   if (form.kind === "work") return workDraftInput(form, original);

@@ -36,3 +36,8 @@ export function nextInternshipFunding(plan: InternshipPlan, phase: string, today
   if(!["scheduled","work","review","revision"].includes(phase)) return [];
   return pending[0].due<=today?(plan.mode==="upfront-monthly"?pending:pending.slice(0,1)):[];
 }
+
+// API naming is deliberately separate from the existing local presentation model.
+export const serverInternshipModes = ["monthly", "funded_monthly", "upfront", "end"] as const;
+export const serverInternshipModeLabels = {unpaid:internshipModeLabels.unpaid, monthly:internshipModeLabels.monthly, funded_monthly:internshipModeLabels["upfront-monthly"], upfront:internshipModeLabels.upfront, end:internshipModeLabels.end};
+export function paidInternshipMode(mode?: string): typeof serverInternshipModes[number] {return serverInternshipModes.find(m=>m===mode)??"monthly";}

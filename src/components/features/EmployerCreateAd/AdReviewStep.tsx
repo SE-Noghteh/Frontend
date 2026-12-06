@@ -1,3 +1,4 @@
+import { paidInternshipMode, serverInternshipModeLabels } from "@/services/Employer/internshipPlan";
 
 import { SKILL_LEVEL_LABELS, formatWeeklyHours } from "@/utils/employerAdFields";
 import { Button } from "@/components/ui/Button";
@@ -93,6 +94,7 @@ export function AdReviewStep({
       form.ageRange,
     ],
     
+    ...(isInternship && form.hasAllowance ? [["روش پرداخت کمک‌هزینه",serverInternshipModeLabels[paidInternshipMode(form.internshipPaymentMode)]]] : []),
     ...(isInternship
       ? [
           [

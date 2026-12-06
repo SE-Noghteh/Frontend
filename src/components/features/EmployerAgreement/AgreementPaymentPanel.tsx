@@ -12,7 +12,6 @@ export interface AgreementPaymentView {
   walletLoading?: boolean;
   busy?: boolean;
   disabled?: boolean;
-  error?: string;
   notice?: string;
   noticeTone?: "info" | "warning";
   onMockTopUp?: () => void;
@@ -42,8 +41,7 @@ export function AgreementPaymentPanel({ agreement, payment, onPay }: {
     {insufficient && <Notice tone="error" className="mt-4">موجودی کیف پول برای پرداخت این توافق کافی نیست.</Notice>}
     {!real && agreement.scenario === "payment-failed" && <Notice tone="error" className="mt-4">پرداخت ناموفق بود. دوباره تلاش کنید.</Notice>}
     {!real && agreement.scenario === "payment-cancelled" && <Notice tone="warning" className="mt-4">پرداخت لغو شد.</Notice>}
-    {real && agreement.paymentStatus === "failed" && !payment.error && <Notice tone="error" className="mt-4">آخرین پرداخت ناموفق بوده است.</Notice>}
-    {payment.error && <Notice tone="error" className="mt-4">{payment.error}</Notice>}
+    {real && agreement.paymentStatus === "failed" && <Notice tone="error" className="mt-4">آخرین پرداخت ناموفق بوده است.</Notice>}
     {insufficient && payment.onMockTopUp && <Button fullWidth variant="secondary" className="mt-4" onClick={payment.onMockTopUp}>شارژ کیف پول</Button>}
     <Button fullWidth className="mt-4" disabled={insufficient || reconciling || payment.disabled || payment.busy} loading={payment.busy} startIcon={<Landmark size={17} />} onClick={() => setConfirmOpen(true)}>{label}</Button>
     <Dialog showCloseButton={false} isOpen={confirmOpen} title="تأیید پرداخت توافق" onClose={() => setConfirmOpen(false)}>

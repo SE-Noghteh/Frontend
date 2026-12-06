@@ -1,3 +1,4 @@
+import { paidInternshipMode } from "@/services/Employer/internshipPlan";
 import { normalizeWeeklyHours, selectedSkillLevels } from "@/utils/employerAdFields";
 import type { EmployerAd } from "@/types/Employer/employer";
 
@@ -77,6 +78,7 @@ export function adToForm(ad: EmployerAd): CreateAdForm {
     internshipDuration: ad.internshipDuration ?? "",
     weeklyHours: normalizeWeeklyHours(ad.weeklyHours),
     hasAllowance: ad.hasAllowance ?? false,
+    internshipPaymentMode: ad.internshipPaymentMode ?? (ad.hasAllowance?"monthly":"unpaid"),
 
     acceptedTerms: false,
   };
@@ -108,6 +110,7 @@ export function formToAdChanges(form: CreateAdForm) {
     internshipDuration: form.internshipDuration,
     weeklyHours: normalizeWeeklyHours(form.weeklyHours),
     hasAllowance: form.hasAllowance,
+    internshipPaymentMode:form.kind==="internship"?(form.hasAllowance?paidInternshipMode(form.internshipPaymentMode):"unpaid" as const):undefined,
   };
 }
 
@@ -131,6 +134,7 @@ const FIELD_LABELS: Partial<
   internshipDuration: "مدت دوره",
   weeklyHours: "ساعت کار هفتگی",
   hasAllowance: "شرایط کمک‌هزینه",
+  internshipPaymentMode: "روش پرداخت کمک‌هزینه",
 };
 
 function comparable(value: unknown): string {

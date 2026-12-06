@@ -81,13 +81,14 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
   const localApplicants = useEmployerStore(state => isBackend ? EMPTY_APPLICANTS : state.applicantsByAd[ad.id] ?? EMPTY_APPLICANTS);
   const token = isBackend ? getEmployerAccessToken() : null;
   const queryClient = useQueryClient();
-  const applicationKey = ["employer-applications", ad.id, token] as const;
-  const applicationsQuery = useQuery({ queryKey: applicationKey, enabled: isBackend, queryFn: ({signal}) => getEmployerApplications(Number(ad.id), token, signal), retry: false, refetchOnMount: "always", refetchOnWindowFocus: "always", refetchInterval:8000 });
+  const [applicantSort,setApplicantSort]=useState<"match"|"newest">("match");
+  const applicationKey = ["employer-applications", ad.id, token, applicantSort] as const;
+  const applicationsQuery = useQuery({ queryKey: applicationKey, enabled: isBackend, queryFn: ({signal}) => getEmployerApplications(Number(ad.id), token, signal, applicantSort==="match"?"best_match":"newest"), retry: false, placeholderData: previous=>previous, refetchOnMount: "always", refetchOnWindowFocus: "always", refetchInterval:8000 });
   useLocalWorkflowRevision();
   const localFlow = isBackend ? null : readWorkflow(ad.id);
   const localLock = !!localFlow && activePhase(localFlow.phase);
   const localFunded = !!localFlow && workflowFunded(localFlow);
-  const applicants: AdApplicant[] = isBackend ? (applicationsQuery.data ?? []).map(applicationToApplicant) : localApplicants.map(item=>localFlow?.applicant?.id===item.id ? {...item,status:localFlow.phase==="cancelled"?"rejected":"accepted"} : localFlow && item.status==="accepted" ? {...item,status:"rejected"} : item);
+  const applicants: AdApplicant[] = isBackend ? (applicationsQuery.data ?? []).map(applicationToApplicant) : localApplicants.map(item=>localFlow && localFlow.applicant?.id===item.id ? {...item,status:localFlow.phase==="cancelled"?"rejected":"accepted"} : localFlow && item.status==="accepted" ? {...item,status:"rejected"} : item);
   const activeContract = applicationsQuery.data?.find(item => item.contract_id && item.contract_status && ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment", "scheduled", "in_progress"].includes(item.contract_status));
   const collaborationUrl = (id: string) => `${collaborationPath(ad.id)}?source=backend&kind=${ad.kind}&contractId=${encodeURIComponent(id)}`;
   const setApplicantStatus = useEmployerStore(state => state.setApplicantStatus);
@@ -101,7 +102,7 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
   }, [isBackend, location.key, location.state?.publicationSucceeded, showToast]);
   const today = useAdClock();
   const completedContract = applicationsQuery.data?.find(item=>item.contract_id && item.contract_status==="completed");
-  const backendFunded = !!completedContract || activeContract?.contract_status === "scheduled" || activeContract?.contract_status === "in_progress";
+  const backendFunded = ad.kind==="internship" ? ["closed","collaboration"].includes(ad.status) : !!completedContract || activeContract?.contract_status === "scheduled" || activeContract?.contract_status === "in_progress";
   const hasActiveAgreement = isBackend ? !!activeContract : localLock || (!localFlow && localApplicants.some(item=>item.status==="accepted"));
   const status = backendFunded || localFunded ? "closed" : getEffectiveAdStatus(ad, today);
   const isOpen = status === "published";
@@ -167,7 +168,7 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
     {activeTab === "applicants" && <>
       {hasActiveAgreement && isOpen && <Notice tone="info">آگهی برای دریافت درخواست باز است. تا تعیین تکلیف توافق فعلی، انتخاب متقاضی دیگری امکان‌پذیر نیست.</Notice>}
       {(localFunded || backendFunded) && <Notice tone="info">پذیرش درخواست برای این آگهی بسته شده است.</Notice>}
-      {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} readOnly={hasActiveAgreement || !isOpen || (isBackend && applicationsQuery.isFetching)}
+      {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} serverSort={isBackend?applicantSort:undefined} onSortChange={isBackend?setApplicantSort:undefined} readOnly={hasActiveAgreement || !isOpen || (isBackend && applicationsQuery.isFetching)}
         onViewAgreement={isBackend ? id => navigate(collaborationUrl(id)) : undefined}
         onStatusChange={async (id, nextStatus) => {
           if (hasActiveAgreement || !isOpen) return false;
@@ -177,13 +178,13 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
               const result = await decideEmployerApplication(Number(id), nextStatus === "accepted" ? "approve" : "reject", token);
               // Decision response omits names; preserve the list's display fields until refetch.
               queryClient.setQueryData<Awaited<ReturnType<typeof getEmployerApplications>>>(applicationKey, previous => previous?.map(item => item.id === result.id ? { ...item, ...result } : item));
-              void queryClient.invalidateQueries({ queryKey: applicationKey });
+              void queryClient.invalidateQueries({ queryKey: ["employer-applications",ad.id,token] });
               showToast({tone:"success",title:nextStatus === "accepted" ? "متقاضی انتخاب شد" : "متقاضی کنار گذاشته شد"});
               if (nextStatus === "accepted" && result.contract_id && result.contract_id > 0) navigate(collaborationUrl(String(result.contract_id)));
               return true;
             } catch (reason) {
               showToast({tone:"error",title:"عملیات انجام نشد",description:reason instanceof Error ? reason.message : "ارتباط با سرور ناموفق بود."});
-              void queryClient.invalidateQueries({ queryKey: applicationKey });
+              void queryClient.invalidateQueries({ queryKey: ["employer-applications",ad.id,token] });
               return false;
             }
           }

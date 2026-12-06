@@ -1,3 +1,4 @@
+import { paidInternshipMode, serverInternshipModes, serverInternshipModeLabels } from "@/services/Employer/internshipPlan";
 
 import { AdFormField } from "./AdFormField";
 
@@ -138,7 +139,7 @@ export function AdConditionsStep({
       )}
 
       {isInternship && form.hasAllowance && (
-        <AdFormField
+        <div className="grid gap-4 md:grid-cols-2"><AdFormField
           label="کمک‌هزینه ماهانه (تومان)"
           type="number"
           min={0}
@@ -148,6 +149,7 @@ export function AdConditionsStep({
           onChange={(value) => updateField("budget", value)}
           error={errors.budget}
         />
+        <AdFormField label="روش پرداخت کمک‌هزینه" type="select" options={serverInternshipModes.map(mode=>serverInternshipModeLabels[mode])} value={serverInternshipModeLabels[paidInternshipMode(form.internshipPaymentMode)]} onChange={label=>{const mode=serverInternshipModes.find(m=>serverInternshipModeLabels[m]===label);if(mode)updateField("internshipPaymentMode",mode);}} error={errors.internshipPaymentMode}/></div>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">

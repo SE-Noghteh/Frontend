@@ -1,3 +1,4 @@
+import type { ServerPaymentMode } from "@/services/Employer/agreementWorkflowApi";
 
 import type { EmployerAdKind, EmployerSkillLevel } from "./employer";
 
@@ -23,6 +24,7 @@ export interface CreateAdForm {
   internshipDuration: string;
   weeklyHours: string;
   hasAllowance: boolean;
+  internshipPaymentMode?: ServerPaymentMode;
 
   acceptedTerms: boolean;
 }
@@ -55,6 +57,7 @@ export const INITIAL_CREATE_AD_FORM: CreateAdForm = {
   internshipDuration: "",
   weeklyHours: "",
   hasAllowance: false,
+  internshipPaymentMode: "monthly",
 
   acceptedTerms: false,
 };

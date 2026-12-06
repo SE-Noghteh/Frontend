@@ -22,8 +22,8 @@ import type { AgreementScenario, EmployerAgreement, AgreementStatus } from "@/ty
 const scenarios = new Set<AgreementScenario>(["awaiting-jobseeker", "editing-terms", "awaiting-parent", "payment", "insufficient-balance", "payment-failed", "payment-cancelled", "payment-held", "in-progress", "late", "delivery-review", "revision-requested", "revision-progress", "revision-history", "payout", "completed", "dispute-review", "dispute-split", "dispute-refund", "cancel-dialog", "cancel-settlement", "cancelled-by-seeker", "seeker-change-requested", "seeker-change-rejected", "seeker-counter-offer", "internship-unpaid", "internship-paid", "internship-completed"]);
 const backendStatusLabels: Record<AgreementStatus, string> = {
   awaiting_job_seeker_approval: "منتظر تأیید کارجو", awaiting_parent_approval: "منتظر تأیید والد",
-  awaiting_employer_payment: "منتظر پرداخت کارفرما", scheduled: "پرداخت ثبت شد، منتظر شروع", in_progress: "در حال انجام",
-  job_seeker_rejected: "رد توسط کارجو", parent_rejected: "رد توسط والد", cancelled_by_employer: "لغو توسط کارفرما",
+  awaiting_employer_payment: "منتظر پرداخت کارفرما", scheduled: "منتظر شروع همکاری", in_progress: "در حال انجام",
+  job_seeker_rejected: "رد توسط کارجو", parent_rejected: "رد توسط والد", cancelled_by_employer: "لغو توسط کارفرما", cancelled_by_job_seeker: "لغو توسط کارجو",
   expired: "منقضی شده", completed: "تکمیل شده", cancelled: "لغو شده",
 };
 
@@ -41,7 +41,6 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
   const showToast = useToastStore(state => state.showToast);
   const lock = useRef(false);
   const [busy, setBusy] = useState<"pay" | "cancel" | null>(null);
-  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [noticeTone, setNoticeTone] = useState<"info" | "warning">("info");
   const [paymentBlocked, setPaymentBlocked] = useState(false);
@@ -51,8 +50,8 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
   const validId = /^\d+$/.test(resolvedId) && Number.isSafeInteger(Number(resolvedId)) && Number(resolvedId) > 0;
   const queryKey = ["employer-agreement", resolvedId, token];
   const query = useQuery({ queryKey, enabled: validId, queryFn: () => getEmployerAgreement(Number(resolvedId)), retry: false, refetchOnMount: "always", refetchOnWindowFocus: "always", refetchInterval: 8000 });
-  const quote = useQuery({ queryKey: ["agreement-wallet-balance", token], enabled: !!token && query.data?.status === "awaiting_employer_payment", queryFn: () => getPublicationQuote(token ?? undefined), retry: false });
-  const adUrl = `/employer/ads/${encodeURIComponent(adId)}?source=backend&kind=work`;
+  const quote = useQuery({ queryKey: ["agreement-wallet-balance", token], enabled: !!token && query.data?.opportunityType!=="internship" && query.data?.status === "awaiting_employer_payment", queryFn: () => getPublicationQuote(token ?? undefined), retry: false });
+  const adUrl = `/employer/ads/${encodeURIComponent(adId)}?source=backend&kind=${query.data?.opportunityType ?? "work"}`;
   if ((!validId && applications.isPending) || (validId && query.isPending)) return <p role="status">در حال دریافت توافق...</p>;
   if (!validId || !query.data || query.data.adId !== adId) return <SectionCard title="اطلاعات توافق دریافت نشد"><p role="alert" className="text-error text-label">{query.error?.message || applications.error?.message || "توافق معتبر برای این آگهی پیدا نشد."}</p><div className="mt-4 flex gap-2"><Button variant="secondary" onClick={() => { void applications.refetch(); if (validId) void query.refetch(); }}>تلاش مجدد</Button><ButtonLink to={adUrl}>بازگشت به آگهی</ButtonLink></div></SectionCard>;
   // Real agreement state is authoritative and comes only from the backend.
@@ -67,7 +66,7 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
   };
   const handlePay = async () => {
     if (lock.current || paymentBlocked || agreement.status !== "awaiting_employer_payment" || agreement.paymentStatus === "requires_reconciliation") return;
-    lock.current = true; setBusy("pay"); setError(""); setNotice(""); setNoticeTone("info");
+    lock.current = true; setBusy("pay"); setNotice(""); setNoticeTone("info");
     let paymentRequested = false;
     try {
       // Recheck before creating/resuming an attempt; never pay against a stale state.
@@ -79,7 +78,7 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
       const result = await createAgreementPayment(Number(agreement.id), key);
       if (result.status === "failed") {
         markPaymentAttemptFailed(agreement.employerId, agreement.id, key);
-        setError("پرداخت ناموفق بود. می‌توانید یک تلاش جدید انجام دهید.");
+        showToast({tone:"error",title:"پرداخت ناموفق بود. می‌توانید یک تلاش جدید انجام دهید."});
       } else if (result.status === "requires_reconciliation") {
         setPaymentBlocked(true);
         setNoticeTone("warning");
@@ -90,42 +89,42 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
         showToast({tone:"info", title:"نتیجه پرداخت در حال بررسی است"});
       } else {
         setPaymentBlocked(true);
-        setNotice("پرداخت ثبت شد. در انتظار تکمیل فرایند پرداخت.");
+        setNotice(result.status==="simulated"?"وجهی برداشت نشده است؛ سرور پرداخت را در حالت شبیه‌سازی ثبت کرده است.":"پاسخ پرداخت دریافت شد. در انتظار به‌روزرسانی وضعیت توافق.");
       }
       const fresh = await refresh();
-      if (fresh.isError) setError("ارتباط برقرار نشد. لطفاً چند لحظه دیگر تلاش کنید.");
-      if (!fresh.isError && fresh.data && ["scheduled", "in_progress"].includes(fresh.data.status)) showToast({tone:"success", title:"پرداخت ثبت شد"});
+      if (fresh.isError && result.status !== "failed") showToast({tone:"error",title:"ارتباط برقرار نشد. لطفاً چند لحظه دیگر تلاش کنید."});
+      if (!fresh.isError && fresh.data && ["scheduled", "in_progress"].includes(fresh.data.status)) showToast({tone:"success", title:fresh.data.paymentStatus==="held"?"پرداخت ثبت شد":"وضعیت توافق به‌روزرسانی شد"});
     } catch (e) {
       // A failed or ambiguous payment request never advances the agreement locally.
       // Re-read the backend in case it processed the request before the error.
       const fresh = await refresh().catch(() => undefined);
       if (paymentRequested && fresh && !fresh.isError && fresh.data?.id === agreement.id && fresh.data.adId === adId
           && ["scheduled", "in_progress"].includes(fresh.data.status)) {
-        setError(""); setNotice("");
-        showToast({tone:"success", title:"پرداخت ثبت شد"});
+        setNotice("");
+        showToast({tone:"success", title:fresh.data.paymentStatus==="held"?"پرداخت ثبت شد":"وضعیت توافق به‌روزرسانی شد"});
       } else {
-        setError(e instanceof PostingApiError && e.status === 503 ? "امکان پرداخت در حال حاضر وجود ندارد. لطفاً دوباره تلاش کنید." : e instanceof Error ? e.message : "درخواست پرداخت ناموفق بود.");
+        showToast({tone:"error",title:e instanceof PostingApiError && e.status === 503 ? "امکان پرداخت در حال حاضر وجود ندارد. لطفاً دوباره تلاش کنید." : e instanceof Error ? e.message : "درخواست پرداخت ناموفق بود."});
       }
       // Retain the original key on all ambiguous failures.
     } finally { lock.current = false; setBusy(null); }
   };
   const handleCancel = async () => {
     if (lock.current || agreement.status !== "awaiting_job_seeker_approval") return;
-    lock.current = true; setBusy("cancel"); setError("");
+    lock.current = true; setBusy("cancel");
     try {
       const cancelled = await cancelEmployerAgreement(Number(agreement.id));
       client.setQueryData(queryKey, cancelled);
       await refresh();
       showToast({tone:"success", title:"توافق لغو شد"});
       navigate(adUrl, {replace:true});
-    } catch (e) { setError(e instanceof Error ? e.message : "لغو توافق ناموفق بود."); await refresh().catch(() => undefined); }
+    } catch (e) { showToast({tone:"error",title:e instanceof Error ? e.message : "لغو توافق ناموفق بود."}); await refresh().catch(() => undefined); }
     finally { lock.current = false; setBusy(null); }
   };
-  const failed = ["job_seeker_rejected", "parent_rejected", "cancelled_by_employer", "expired", "cancelled"].includes(agreement.status);
+  const failed = ["job_seeker_rejected", "parent_rejected", "cancelled_by_employer", "cancelled_by_job_seeker", "expired", "cancelled"].includes(agreement.status);
   return <main dir="rtl" className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-6">
-    <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:adUrl},{label:"توافق"}]} title={agreement.title} eyebrow={<>{!["scheduled","in_progress"].includes(agreement.status) && <StatusChip tone={failed ? "error" : agreement.status === "completed" ? "success" : "info"}>{backendStatusLabels[agreement.status]}</StatusChip>}<StatusChip tone="employer"><BriefcaseBusiness size={13} />کاری</StatusChip></>} />
+    <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:adUrl},{label:"توافق"}]} title={agreement.title} eyebrow={<>{!["scheduled","in_progress"].includes(agreement.status) && <StatusChip tone={failed ? "error" : agreement.status === "completed" ? "success" : "info"}>{backendStatusLabels[agreement.status]}</StatusChip>}<StatusChip tone="employer">{agreement.opportunityType==="internship"?<><GraduationCap size={13}/>کارآموزی</>:<><BriefcaseBusiness size={13}/>کاری</>}</StatusChip></>} />
     {query.isError && <Notice tone="error">ارتباط برقرار نشد. لطفاً چند لحظه صبر کنید.</Notice>}
-    <EmployerAgreementDetail key={`${agreement.employerId ?? "owner"}:${agreement.id}`} agreement={displayAgreement} onPay={() => void handlePay()} onCancel={() => void handleCancel()} cancelBusy={busy === "cancel"} payment={{mode:"checkout", walletBalance:quote.isError ? undefined : quote.data?.wallet_balance_toman, walletLoading:quote.isPending, busy:busy === "pay", disabled:paymentBlocked || query.isError || !!busy, error, notice, noticeTone}} />
+    <EmployerAgreementDetail key={`${agreement.employerId ?? "owner"}:${agreement.id}`} agreement={displayAgreement} onRefresh={refresh} onPay={() => void handlePay()} onCancel={() => void handleCancel()} cancelBusy={busy === "cancel"} payment={{mode:"checkout", walletBalance:quote.isError ? undefined : quote.data?.wallet_balance_toman, walletLoading:quote.isPending, busy:busy === "pay", disabled:paymentBlocked || query.isError || !!busy, notice, noticeTone}} />
   </main>;
 }
 

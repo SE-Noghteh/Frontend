@@ -1,3 +1,5 @@
+import type { ServerTerms, ServerWorkflow, ServerSchedule, ServerPaymentMode } from "@/services/Employer/agreementWorkflowApi";
+
 export type AgreementStatus =
   | "awaiting_job_seeker_approval"
   | "awaiting_parent_approval"
@@ -9,7 +11,8 @@ export type AgreementStatus =
   | "cancelled_by_employer"
   | "expired"
   | "completed"
-  | "cancelled";
+  | "cancelled"
+  | "cancelled_by_job_seeker";
 
 export type AgreementScenario =
   | "awaiting-jobseeker"
@@ -44,7 +47,7 @@ export type AgreementScenario =
 export interface AgreementVersion {
   id: string;
   number: number;
-  actor: "employer" | "seeker";
+  actor: "employer" | "seeker" | "unknown";
   amount: number;
   deliveryDate: string;
   isCurrent: boolean;
@@ -74,6 +77,20 @@ export interface EmployerAgreement {
   versions: AgreementVersion[];
   parentName?: string;
   parentNote?: string;
+  opportunityType?: "work" | "internship";
+  activeVersionId?: number;
+  allowedActions?: string[];
+  serverTerms?: ServerTerms;
+  serverWorkflow?: ServerWorkflow;
+  paymentSchedule?: ServerSchedule;
+  paymentMode?: ServerPaymentMode;
+  deliveryStatus?: string;
+  disputeStatus?: string;
+  settlementStatus?: string;
+  seekerDecisionDeadline?: string;
+  parentDecisionDeadline?: string;
+  paymentDeadline?: string;
+  deliveryOverdue?: boolean;
   paymentUrl?: string;
   paymentStatus?: "pending" | "failed" | "held" | "simulated" | "requires_reconciliation";
 }

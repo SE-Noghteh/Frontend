@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Download, FileCheck2, FileText, History, LifeBuoy, Star } from "lucide-react";
 import { hasFieldErrors, reviewErrors, reportErrors } from "./validation";
-import { ExternalReceiptDialog, type ExternalReceipt } from "./ExternalReceiptDialog";
+import { ExternalReceiptDialog } from "./ExternalReceiptDialog";
 import { fundedInternshipAmount } from "@/services/Employer/internshipPlan";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { Button } from "@/components/ui/Button";
@@ -31,11 +31,11 @@ export function AgreementDeadlineNotice({ agreement, flow }: { agreement: Employ
   }
   if (phase!=="agreement" && phase!=="parent" && phase!=="payment") return null;
   const from = flow?.enteredAt ?? (phase === "agreement" ? agreement.createdAt : agreement.updatedAt);
-  const deadline = responseDeadline(from); if(!deadline) return null;
+  const deadline = flow ? responseDeadline(from) : phase === "agreement" ? agreement.seekerDecisionDeadline : phase === "parent" ? agreement.parentDecisionDeadline : agreement.paymentDeadline; if(!deadline || !Number.isFinite(Date.parse(deadline))) return null;
   const remaining = Date.parse(deadline)-now;
   const due = new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(deadline));
   const subject = phase === "agreement" ? "تأیید کارجو" : phase === "parent" ? "تأیید والد" : "پرداخت توافق";
-  return <Notice tone={remaining<=0?"warning":"info"}><div className="flex flex-col gap-1"><strong>{flow?"مهلت":"زمان پیشنهادی پیگیری"} {subject}: {due}</strong><span>{remaining>0?`${persian(Math.ceil(remaining/3600000))} ساعت باقی مانده است.`:"بازه ۴۸ ساعته به پایان رسیده است."} {phase === "agreement" ? "تا پیش از پاسخ کارجو می‌توانید توافق را لغو و متقاضی دیگری انتخاب کنید." : phase === "payment" ? flow ? "پس از پایان مهلت، کارجو می‌تواند همکاری را لغو کند." : "در صورت تأخیر در پرداخت، وضعیت همکاری را پیگیری کنید." : flow?.internship && ["unpaid","end"].includes(flow.internship.mode)?"پس از تأیید والد، همکاری طبق برنامه آغاز می‌شود.":"توافق پس از تأیید والد وارد مرحله پرداخت می‌شود."}</span></div></Notice>;
+  return <Notice tone={remaining<=0?"warning":"info"}><div className="flex flex-col gap-1"><strong>مهلت {subject}: {due}</strong><span>{remaining>0?`${persian(Math.ceil(remaining/3600000))} ساعت باقی مانده است.`:"مهلت به پایان رسیده است."} {phase === "agreement" ? "تا پیش از پاسخ کارجو می‌توانید توافق را لغو و متقاضی دیگری انتخاب کنید." : phase === "payment" ? flow ? "پس از پایان مهلت، کارجو می‌تواند همکاری را لغو کند." : "در صورت تأخیر در پرداخت، وضعیت همکاری را پیگیری کنید." : flow?.internship && ["unpaid","end"].includes(flow.internship.mode)?"پس از تأیید والد، همکاری طبق برنامه آغاز می‌شود.":"توافق پس از تأیید والد وارد مرحله پرداخت می‌شود."}</span></div></Notice>;
 }
 
 function VersionCard({ version, latest }: {version: DeliveryVersion; latest: boolean}) {
@@ -49,15 +49,16 @@ function VersionCard({ version, latest }: {version: DeliveryVersion; latest: boo
   </article>;
 }
 
-function ReviewDialog({ decision, onClose, dispatch, draftOnly=false, unpaid=false }: {decision: "approve"|"revision"|"reject"; onClose:()=>void; dispatch:WorkflowDispatch;draftOnly?:boolean;unpaid?:boolean}) {
+export function ReviewDialog({ decision, onClose, dispatch, draftOnly=false, unpaid=false }: {decision: "approve"|"revision"|"reject"; onClose:()=>void; dispatch:(action:WorkflowAction)=>boolean|Promise<boolean>;draftOnly?:boolean;unpaid?:boolean}) {
   const [comment,setComment]=useState("");
+  const [busy,setBusy]=useState(false);const lock=useRef(false);
   const [submitted,setSubmitted]=useState(false);
   const errors=submitted?reviewErrors(decision,comment):{};
   const title=decision==="approve"?"تأیید تحویل":decision==="revision"?"درخواست اصلاح":draftOnly?"رد تحویل":"رد تحویل و ارجاع به پشتیبانی";
-  return <Dialog showCloseButton={false} isOpen title={title} onClose={onClose}><form noValidate className="flex flex-col gap-4" onSubmit={e=>{e.preventDefault();setSubmitted(true);if(hasFieldErrors(reviewErrors(decision,comment)))return;if(dispatch({type:"review",decision,comment}))onClose();}}>
+  return <Dialog showCloseButton={false} isOpen title={title} onClose={onClose} isDismissible={!busy}><form noValidate className="flex flex-col gap-4" onSubmit={async e=>{e.preventDefault();if(lock.current)return;setSubmitted(true);if(hasFieldErrors(reviewErrors(decision,comment)))return;lock.current=true;setBusy(true);try{if(await dispatch({type:"review",decision,comment}))onClose();}finally{lock.current=false;setBusy(false);}}}>
     <div className="text-label leading-7 text-text-secondary">{draftOnly?"نتیجه بررسی و بازخورد را برای این خروجی ذخیره کنید.":decision==="approve"?unpaid?"با تأیید این نسخه، دوره کارآموزی پایان می‌یابد.":"با تأیید این نسخه، همکاری وارد مرحله پایان کار و تسویه می‌شود.":decision==="revision"?"مواردی که باید اصلاح شوند را مشخص کنید.":"دلیل رد تحویل را ثبت کنید تا موضوع بررسی شود. رد تحویل به‌تنهایی باعث واریز یا بازگشت وجه نمی‌شود."}</div>
     <AdFormField label={decision === "revision" ? "موارد اصلاح" : decision === "reject" ? "دلیل رد تحویل" : "بازخورد (اختیاری)"} type="textarea" required={decision !== "approve"} maxLength={2000} rows={5} value={comment} onChange={setComment} error={errors.comment} />
-    <div className="flex gap-2"><Button variant="secondary" className="flex-1" onClick={onClose}>انصراف</Button><Button className="flex-1" color={decision==="reject"?"error":"blue"} type="submit">{draftOnly?"ذخیره نتیجه بررسی":title}</Button></div>
+    <div className="flex gap-2"><Button variant="secondary" className="flex-1" disabled={busy} onClick={onClose}>انصراف</Button><Button className="flex-1" color={decision==="reject"?"error":"blue"} type="submit" loading={busy} disabled={busy}>{draftOnly?"ذخیره نتیجه بررسی":title}</Button></div>
   </form></Dialog>;
 }
 
@@ -85,14 +86,4 @@ function SupportReportCard({ reports, dispatch, draftOnly=false }: {reports:Agre
   const [submitted,setSubmitted]=useState(false);
   const errors=submitted?reportErrors(subject,description):{};
   return <SectionCard title="پیگیری و پشتیبانی" icon={<LifeBuoy size={16}/>}><div className="flex flex-col gap-3"><div className="text-label leading-7 text-text-secondary">اگر در روند همکاری مشکلی پیش آمده، جزئیات آن را بنویسید.</div>{reports.map(report=><div key={report.id} className="rounded-lg border border-border-soft p-3 text-label"><b>{report.subject}</b><div className="mt-2 whitespace-pre-wrap break-words">{report.description}</div><div className="mt-1 text-caption text-text-secondary">{formatJalaliDate(report.at)}</div></div>)}<Button variant="secondary" fullWidth onClick={()=>{setSubmitted(false);setOpen(true);}}>گزارش مشکل</Button></div><Dialog isOpen={open} title={draftOnly?"آماده‌سازی گزارش همکاری":"ثبت گزارش همکاری"} onClose={()=>setOpen(false)}><form noValidate className="flex flex-col gap-3" onSubmit={e=>{e.preventDefault();setSubmitted(true);if(hasFieldErrors(reportErrors(subject,description)))return;if(dispatch({type:"report",subject,description})){setOpen(false);setSubject("");setDescription("");}}}><AdFormField label="موضوع" required maxLength={120} value={subject} onChange={setSubject} error={errors.subject}/><AdFormField label="شرح مشکل" type="textarea" required maxLength={2000} rows={5} value={description} onChange={setDescription} error={errors.description}/><Button type="submit" fullWidth>{draftOnly?"ذخیره گزارش":"ثبت گزارش"}</Button></form></Dialog></SectionCard>;
-}
-export function RealWorkPanel({ agreement }: {agreement:EmployerAgreement}) {
-  const key=`zedlancer:agreement-support-draft:${agreement.employerId??"owner"}:${agreement.id}`;
-  const [reports,setReports]=useState<AgreementWorkflow["reports"]>(()=>{try{return JSON.parse(sessionStorage.getItem(key)??"[]");}catch{return [];}});
-  const [error,setError]=useState("");
-  const receiptKey=`zedlancer:agreement-receipt:${agreement.employerId??"owner"}:${agreement.id}`;
-  const [receipt,setReceipt]=useState<(ExternalReceipt&{review?:DeliveryVersion["review"]})|null>(()=>{try{return JSON.parse(sessionStorage.getItem(receiptKey)??"null");}catch{return null;}});
-  const [receiptOpen,setReceiptOpen]=useState(false);
-  const [review,setReview]=useState<"approve"|"revision"|"reject"|null>(null);
-  return <>{agreement.status==="in_progress"&&<SectionCard title="دریافت خروجی‌ها" icon={<FileCheck2 size={16}/>}><div className="flex flex-col gap-3 text-label leading-7">{receipt?<><b>یادداشت دریافت خروجی</b><div>{receipt.channel==="onsite"?"تحویل حضوری":"ارسال خارج از پلتفرم"} · {formatJalaliDate(receipt.receivedOn)}</div><div className="whitespace-pre-wrap break-words">{receipt.description}</div>{receipt.review?<Notice tone="info">پیش‌نویس نتیجه بررسی: {receipt.review.decision==="approve"?"تأیید تحویل":receipt.review.decision==="revision"?"درخواست اصلاح":"رد تحویل"}{receipt.review.comment?` — ${receipt.review.comment}`:""}{receipt.review.deadline?` · مهلت اصلاح: ${formatJalaliDate(receipt.review.deadline)}`:""}</Notice>:null}<div className="grid grid-cols-2 gap-2"><Button fullWidth onClick={()=>setReview("approve")}>تأیید تحویل</Button><Button variant="secondary" onClick={()=>setReview("revision")}>درخواست اصلاح</Button><Button variant="secondary" color="error" onClick={()=>setReview("reject")}>رد تحویل</Button></div></>:<div>اگر کار را حضوری یا خارج از پلتفرم دریافت کرده‌اید، جزئیات آن را یادداشت کنید.</div>}<Button fullWidth variant="secondary" onClick={()=>setReceiptOpen(true)}>{receipt?"ویرایش یادداشت دریافت":"ثبت دریافت خروجی"}</Button></div></SectionCard>}{receiptOpen&&<ExternalReceiptDialog onsite={agreement.workMode!=="online"} startDate={normalizeAdDeadline(agreement.startDate)} onClose={()=>setReceiptOpen(false)} onSubmit={value=>{try{sessionStorage.setItem(receiptKey,JSON.stringify(value));setReceipt(value);return true;}catch{setError("ذخیره یادداشت انجام نشد.");return false;}}}/>}{review&&receipt&&<ReviewDialog decision={review} draftOnly onClose={()=>setReview(null)} dispatch={action=>{if(action.type!=="review")return false;if(action.decision!=="approve"&&!action.comment.trim())return false;try{const next={...receipt,review:{decision:action.decision,comment:action.comment,at:new Date().toISOString()}};sessionStorage.setItem(receiptKey,JSON.stringify(next));setReceipt(next);setError("");return true;}catch{setError("ذخیره نتیجه بررسی انجام نشد.");return false;}}}/>}<SupportReportCard draftOnly reports={reports} dispatch={action=>{if(action.type!=="report"||!action.subject.trim()||!action.description.trim())return false;try{const next=[...reports,{id:crypto.randomUUID(),subject:action.subject.trim(),description:action.description.trim(),at:new Date().toISOString()}];sessionStorage.setItem(key,JSON.stringify(next));setReports(next);setError("");return true;}catch{setError("ذخیره گزارش انجام نشد.");return false;}}}/>{error&&<Notice tone="error">{error}</Notice>}</>;
 }

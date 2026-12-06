@@ -1,3 +1,4 @@
+import { paidInternshipMode } from "./internshipPlan";
 import { INITIAL_CREATE_AD_FORM, type CreateAdForm } from "@/types/Employer/createAd";
 import { draftInput, type DraftInput, type DraftReview } from "./workDraftApi";
 import type { DraftHint } from "./draftRegistry";
@@ -15,7 +16,7 @@ export function reviewToForm(r: DraftReview, levels?: DraftHint["skillLevels"]):
   const base: CreateAdForm = {...INITIAL_CREATE_AD_FORM, kind:d.opportunity_type, title:r.title, description:r.description, category:d.category ?? "", skills, skillLevels:selectedSkillLevels(skills, levels ?? {}), attachments:[], deadline:d.apply_deadline ?? "", collaborationMode:modeLabels[d.work_mode] ?? "", ageRange:ageLabel(d.minimum_age, d.maximum_age)};
   if (d.opportunity_type === "work") return {...base, startDate:d.start_date ?? "", deliveryDate:d.delivery_deadline, budget:String(d.budget_toman), deliverables:(d.deliverables ?? []).join("\n"), deliveryFormat:(d.delivery_formats ?? []).join("، ")};
   const i = d.internship;
-  return {...base, deliveryDate:i.start_date, budget:String(i.monthly_stipend_toman ?? 0), hasAllowance:Boolean(i.has_monthly_stipend), internshipDuration:String(i.duration_months), weeklyHours:String(i.hours_per_week), deliverables:i.learning_outcomes, deliveryFormat:i.prerequisites ?? ""};
+  return {...base, deliveryDate:i.start_date, budget:String(i.monthly_stipend_toman ?? 0), hasAllowance:Boolean(i.has_monthly_stipend),internshipPaymentMode:i.has_monthly_stipend?paidInternshipMode(i.payment_mode):"unpaid", internshipDuration:String(i.duration_months), weeklyHours:String(i.hours_per_week), deliverables:i.learning_outcomes, deliveryFormat:i.prerequisites ?? ""};
 }
 // Preserve documented server-side fields not editable in the existing form.
 export function editDraftInput(form: CreateAdForm, original: DraftReview, initial: CreateAdForm): DraftInput {
