@@ -143,8 +143,8 @@ export function EmployerSignupForm() {
               قوانین زدلنسر، اصول و تعهدات ایمنی همکاری با نوجوانان را خوانده‌ام و می‌پذیرم. <span className="text-status-error">*</span>
             </span>
             <div className="flex gap-4 mt-2 justify-start">
-              <a href="#" className="text-label text-action-primary hover:underline">قوانین، اصول و تعهدات</a>
-              <a href="#" className="text-label text-text-secondary hover:underline">حریم خصوصی</a>
+              <a href="/parent/terms?from=employer" target="_blank" rel="noopener noreferrer" className="text-label text-action-primary hover:underline">قوانین، اصول و تعهدات</a>
+              <a href="/parent/terms?from=employer" target="_blank" rel="noopener noreferrer" className="text-label text-text-secondary hover:underline">حریم خصوصی</a>
             </div>
           </div>
         </label>

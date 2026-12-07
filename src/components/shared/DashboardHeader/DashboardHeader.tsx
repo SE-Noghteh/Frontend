@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { AccountDropdown } from "./AccountDropdown";
+import { MenuButton } from "@/components/ui/MenuButton";
 import type { UserRole } from "@/types/Landing/landing";
 
 type HeaderPanel = "notifications" | "all-notifications" | "account" | "profile" | null;
@@ -14,6 +15,8 @@ interface DashboardHeaderProps {
   role: UserRole;
   homeTo: string;
   onLogout?: () => void | Promise<void>;
+  onMenuToggle?: () => void;
+  menuExpanded?: boolean;
 }
 
 // Design preview only. Replace with server notifications when their API is available.
@@ -27,7 +30,7 @@ const SAMPLE_NOTIFICATIONS = [
 const TRIGGER = "rounded-xl border border-border-soft bg-white text-text-primary transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 const PANEL = "absolute left-0 top-full z-50 mt-2 max-h-[75dvh] overflow-y-auto rounded-[24px] border border-border-soft bg-white p-4 text-right text-text-primary shadow-[0_12px_40px_rgba(38,35,33,0.16)] sm:p-5";
 
-export function DashboardHeader({ userName, userEmail, userRoleLabel, role, homeTo, onLogout }: DashboardHeaderProps) {
+export function DashboardHeader({ userName, userEmail, userRoleLabel, role, homeTo, onLogout, onMenuToggle, menuExpanded }: DashboardHeaderProps) {
   const [activePanel, setActivePanel] = useState<HeaderPanel>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -62,6 +65,9 @@ export function DashboardHeader({ userName, userEmail, userRoleLabel, role, home
 
   return (
     <header dir="rtl" className="flex items-center gap-3 lg:gap-4">
+      {onMenuToggle && (
+        <MenuButton expanded={menuExpanded} onClick={() => { setActivePanel(null); onMenuToggle(); }} />
+      )}
       <Link to={homeTo} aria-label="صفحه اصلی زدلنسر" className="flex shrink-0 items-center self-center" onClick={() => setActivePanel(null)}>
         <img src="/images/ZedlancerLogo.svg" alt="زدلنسر" className="h-8 w-auto lg:h-9" />
       </Link>
@@ -79,7 +85,7 @@ export function DashboardHeader({ userName, userEmail, userRoleLabel, role, home
       {/* Both panels share the physical left edge of the actions group.
           In RTL this opens the panel towards the centre/right of the page. */}
       <div ref={actionsRef} className="relative ms-auto flex shrink-0 items-center gap-2 self-center">
-        <button ref={notificationsRef} type="button" aria-label="اعلان‌ها" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? "dashboard-notifications" : undefined} onClick={() => setActivePanel(notificationsOpen ? null : "notifications")} className={`grid size-10 place-items-center ${TRIGGER}`}>
+        <button ref={notificationsRef} type="button" aria-label="اعلان‌ها" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? "dashboard-notifications" : undefined} onClick={() => setActivePanel(notificationsOpen ? null : "notifications")} className={`grid size-10 lg:size-[52px] place-items-center ${TRIGGER}`}>
           <Bell size={18} aria-hidden="true" />
         </button>
         <AccountDropdown

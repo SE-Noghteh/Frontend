@@ -16,7 +16,7 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { useOpportunity } from "@/hooks/useOpportunity";
 import { useOpportunitySave } from "@/hooks/useOpportunitySave";
-import { useSeekerStore } from "@/store/seeker/useSeekerStore";
+import { useSeekerRequests, useSubmitSeekerApplication } from "@/hooks/useSeekerCollaboration";
 import type { AdApplicationState } from "@/types/Seeker/seeker";
 import { opportunityToSeekerAd } from "@/utils/opportunityToSeekerAd";
 import { formatJalaliDate } from "@/utils/formatToman";
@@ -64,19 +64,9 @@ export default function SeekerOpportunityDetailPage() {
     isError,
   } = useOpportunity(opportunityId);
 
-  const request = useSeekerStore((state) =>
-    state.requests.find(
-      (item) =>
-        !item.demoOnly &&
-        item.sourceOpportunityId === opportunityId,
-    ),
-  );
-
-  const submitOpportunityApplication =
-    useSeekerStore(
-      (state) =>
-        state.submitOpportunityApplication,
-    );
+  const { requests, isPending: isApplicationPending, isError: isApplicationError, refetch: refetchApplications } = useSeekerRequests();
+  const request = requests.find(item => item.sourceOpportunityId === opportunityId);
+  const submitOpportunityApplication = useSubmitSeekerApplication();
 
   const {
     toggleSaved,
@@ -108,14 +98,9 @@ export default function SeekerOpportunityDetailPage() {
   const ad = opportunityToSeekerAd(opportunity);
 
   const state: AdApplicationState =
-    opportunity.acceptingApplications === false ||
-    opportunity.deadlineInDays < 0
-      ? "expired"
-      : request
-        ? "sentToEmployer"
-        : "open";
+    request ? "sentToEmployer" : opportunity.acceptingApplications === false || opportunity.deadlineInDays < 0 ? "expired" : "open";
 
-  const isClosed = state === "expired";
+  const isClosed = opportunity.acceptingApplications === false || opportunity.deadlineInDays < 0;
 
   const handleToggleSave = async () => {
     if (isSaving) return;
@@ -218,6 +203,9 @@ export default function SeekerOpportunityDetailPage() {
             state={state}
             isSaved={isSaved}
             requestId={request?.id}
+            applicationCheckPending={isApplicationPending}
+            applicationCheckError={isApplicationError}
+            onRetryApplicationCheck={() => void refetchApplications()}
             onApply={() => setIsApplyOpen(true)}
             onToggleSave={handleToggleSave}
           />

@@ -28,8 +28,8 @@ export function SharedLoginForm({ title, description, mobile, password, forgotPa
       <AuthHeading description={description}>{title}</AuthHeading>
       <SessionExpiredNotice />
       {notice}
-      <AuthField label="شماره موبایل" type="tel" inputMode="tel" autoComplete="tel" dir="rtl" placeholder="0912 123 4567" {...mobile} />
-      <AuthField label="رمز عبور" password dir="rtl" autoComplete="current-password" placeholder="••••••••" {...password} />
+      <AuthField label="شماره موبایل" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="09123456789" {...mobile} />
+      <AuthField label="رمز عبور" password dir="ltr" autoComplete="current-password" placeholder="••••••••" {...password} />
       <div className="flex items-center justify-start">
         <Link to={forgotPasswordTo} className="text-caption font-bold text-action-primary hover:underline">رمز را فراموش کرده‌ای؟</Link>
       </div>

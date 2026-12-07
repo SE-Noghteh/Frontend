@@ -1,3 +1,6 @@
+import { hasAcknowledgedApproval } from "@/utils/approvalAcknowledgement";
+import { useAuthStore } from "@/store/auth/useAuthStore";
+import { getSignupStatus } from "@/services/Auth/employerAuthService";
 import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -79,11 +82,22 @@ export function EmployerLoginForm() {
     showGlobalToast({
       tone: "success",
       title: "ورود موفقیت‌آمیز",
-      description: "خوش آمدید! در حال انتقال به صفحه وضعیت پرونده...",
+      description: "خوش آمدید!",
     });
 
-    // هدایت به صفحه وضعیت، ولی اگه returnTo توی URL بود، از safeReturnTo استفاده کن
-    navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/status", { replace: true });
+    const userId = useAuthStore.getState().user?.id;
+    const type = localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real";
+    if (userId && hasAcknowledgedApproval("employer", `${type}:${userId}`)) {
+      try {
+        const review = await getSignupStatus(type);
+        if (review.status === "approved") {
+          navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/ads", { replace: true });
+          return;
+        }
+      } catch { /* The status page displays the backend error. */ }
+    }
+    const target = safeReturnTo("employer", params.get("returnTo"));
+    navigate(target ? `/employer/status?${new URLSearchParams({ returnTo: target })}` : "/employer/status", { replace: true });
   };
 
   return (

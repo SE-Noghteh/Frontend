@@ -28,7 +28,7 @@ export function AgreementChangeTermsDialog({ agreement, previous, onClose, onSub
   const [amount, setAmount] = useState(String(initial.amount));
   const startDate = normalizeAdDeadline(agreement.startDate);
   const [deliveryDate, setDeliveryDate] = useState(initial.deliveryDate);
-  const [deliverables, setDeliverables] = useState(initial.deliverables);
+  const deliverables = original.deliverables;
   const [reason, setReason] = useState(previous?.reason ?? "");
   const showToast = useToastStore(state => state.showToast);
 
@@ -75,7 +75,7 @@ export function AgreementChangeTermsDialog({ agreement, previous, onClose, onSub
         />
         <AdFormField label="تاریخ تحویل" type="date" value={deliveryDate} onChange={setDeliveryDate} error={errors.deliveryDate} />
       </div>
-      <AdFormField label="خروجی‌های مورد انتظار" type="textarea" rows={2} value={deliverables} onChange={setDeliverables} error={errors.deliverables} required />
+      {errors.deliverables && <p role="alert" className="text-caption text-error">خروجی‌های قرارداد از سرور دریافت نشده‌اند؛ ابتدا قرارداد را دوباره بررسی کنید.</p>}
       <AdFormField label="توضیحات تغییر (اختیاری)" type="textarea" rows={3} maxLength={1000} value={reason} onChange={setReason} error={errors.reason} />
       <div className="flex gap-3"><Button variant="secondary" className="flex-1" disabled={busy} onClick={onClose}>انصراف</Button><Button type="submit" className="flex-1" disabled={busy} loading={busy}>{previous ? "ذخیره تغییرات" : "ثبت درخواست تغییر"}</Button></div>
     </form>

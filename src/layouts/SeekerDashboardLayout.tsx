@@ -3,10 +3,10 @@ import { loginDestination } from "@/services/api/session";
  * Layout of the job-seeker dashboard: top bar + sidebar (bottom bar and drawer on phones) + page content.
  */
 
+import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import { SeekerParentFooter } from "@/components/features/Seeker/SeekerParentFooter";
 import { DashboardHeader } from "@/components/shared/DashboardHeader/DashboardHeader";
 import { Sidebar } from "@/components/shared/Sidebar/Sidebar";
 import { ToastViewport } from "@/components/ui/ToastViewport";
@@ -22,6 +22,7 @@ import { useAuthStore, useIsAuthenticatedJobSeeker } from "@/store/auth/useAuthS
 
 /** Which sidebar item the current URL belongs to. */
 function getActiveKey(pathname: string): string {
+  if (pathname.startsWith("/seeker/passport")) return "passport";
   if (pathname.startsWith("/seeker/requests")) return "requests";
   if (
     pathname.startsWith("/seeker/ads") ||
@@ -41,7 +42,8 @@ export default function SeekerDashboardLayout() {
   const user = useAuthStore((state) => state.user);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { isDesktop, drawerOpen, toggle, closeDrawer } = useSidebar();
+  const { isDesktop, collapsed, drawerOpen, expanded, toggle, closeDrawer } = useSidebar();
+  useEffect(() => () => closeDrawer(), [closeDrawer]);
 
   if (isRestoring) {
     return (
@@ -91,6 +93,8 @@ export default function SeekerDashboardLayout() {
           role="seeker"
           homeTo="/"
           onLogout={handleLogout}
+          onMenuToggle={toggle}
+          menuExpanded={expanded}
         />
 
         <div className="flex items-start gap-6">
@@ -99,9 +103,9 @@ export default function SeekerDashboardLayout() {
             bottomItems={seekerBottomBarItems}
             activeKey={shownKey}
             onSelect={handleSelect}
+            collapsed={collapsed}
             drawerOpen={drawerOpen}
             onDrawerClose={closeDrawer}
-            footer={<SeekerParentFooter userId={user.id} />}
             className="sticky top-6 min-h-[calc(100svh-7.5rem)] self-start"
           />
           <main className="min-w-0 flex-1">

@@ -1,4 +1,5 @@
-import { agreementRequest, getPaymentAttemptKey, markPaymentAttemptFailed, paymentCheckoutUrl, type AgreementPayment } from "./agreementApi";
+import { parentPaymentAllowed, parentPaymentError } from "@/utils/contractParentApproval";
+import { agreementRequest, getEmployerAgreement, getPaymentAttemptKey, markPaymentAttemptFailed, paymentCheckoutUrl, type AgreementPayment } from "./agreementApi";
 import type { EmployerAgreement } from "@/types/Agreement/agreement";
 import type { AgreementChangeTerms } from "./agreementChangeRequests";
 import type { ExternalReceipt } from "@/components/features/EmployerAgreement/ExternalReceiptDialog";
@@ -36,7 +37,7 @@ export function proposeChange(agreement:EmployerAgreement, terms:AgreementChange
   if(!active) throw new Error("نسخه فعال قرارداد مشخص نیست.");
   const original=agreement.serverTerms;
   // Preserve every documented non-editable term, particularly the start date.
-  const proposed:ServerTerms = {deliverables:terms.deliverables.split(/\n+/).map(s=>s.trim()).filter(Boolean), amount_toman:terms.amount, delivery_deadline:terms.deliveryDate};
+  const proposed:ServerTerms = {...original, deliverables:original?.deliverables??terms.deliverables.split(/\n+/).map(s=>s.trim()).filter(Boolean), amount_toman:terms.amount, delivery_deadline:terms.deliveryDate};
   const start = original?.start_date || normalizeAdDeadline(agreement.startDate);
   if(start) proposed.start_date=start;
   if(original?.description !== undefined) proposed.description=original.description;
@@ -66,6 +67,8 @@ export async function attachmentUrl(id:string,deliveryId:number,attachmentId:num
   const url=paymentCheckoutUrl(result.url ?? result.download_url); if(!url) throw new Error("لینک دریافت پیوست معتبر نیست."); return url;
 }
 export async function payAdditional(agreement:EmployerAgreement, kind:"change-requests"|"installments", resourceId:number) {
+  const fresh = await getEmployerAgreement(positiveId(agreement.id));
+  if (!parentPaymentAllowed(fresh)) throw new Error(parentPaymentError);
   const keyScope=`${agreement.id}:${kind}:${positiveId(resourceId)}`;
   const key=getPaymentAttemptKey(agreement.employerId,keyScope);
   const blockedKey=`zedlancer:agreement-payment-block:${agreement.employerId??"owner"}:${keyScope}:${key}`;

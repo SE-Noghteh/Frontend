@@ -1,23 +1,26 @@
-import { RequestStatusChip } from "@/components/features/SeekerRequests/RequestStatusChips";
+import { ApplicationStatusChip } from "@/components/features/SeekerRequests/RequestStatusChips";
 import { ButtonLink } from "@/components/ui/Button";
-import type { SeekerRequest } from "@/types/Seeker/seeker";
+import type { SeekerApplicationView } from "@/hooks/useSeekerCollaboration";
+import { useOpportunity } from "@/hooks/useOpportunity";
 import { formatJalaliDate } from "@/utils/formatToman";
 
 interface RequestListItemProps {
-  request: SeekerRequest;
+  request: SeekerApplicationView;
 }
 
 export function RequestListItem({ request }: RequestListItemProps) {
+  const opportunity = useOpportunity(request.sourceOpportunityId);
+  const employerName = opportunity.data?.employerName;
   return (
     <article className="rounded-2xl border border-border-soft bg-white p-4 shadow-[0_2px_10px_rgba(38,35,33,0.04)] md:px-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-body leading-7 font-bold text-text-primary md:text-card-title">{request.title}</h3>
           <p className="mt-0.5 text-caption text-text-secondary">
-            {request.employerName} · ارسال {formatJalaliDate(request.sentAt)}
+            {employerName ? `${employerName} · ` : ""}ارسال {formatJalaliDate(request.sentAt)}
           </p>
         </div>
-        <RequestStatusChip status={request.employerStatus} />
+        <ApplicationStatusChip status={request.status} />
       </div>
 
       <div className="mt-3 flex justify-end">

@@ -4,8 +4,8 @@ import type { SidebarNavItem } from "@/types/Navigation/sidebar";
 export const seekerSidebarItems: SidebarNavItem[] = [
   { key: "home", label: "خانه", icon: "home" },
   { key: "ads", label: "آگهی‌ها", icon: "ads" },
-  { key: "requests", label: "درخواست‌های من", icon: "paperclip", badge: 2, badgeTone: "error" },
-  { key: "collabs", label: "همکاری‌ها", icon: "grid", badge: 1, badgeTone: "error" },
+  { key: "requests", label: "درخواست‌های من", icon: "paperclip" },
+  { key: "collabs", label: "همکاری‌ها", icon: "grid" },
   { key: "chat", label: "گفت‌وگو", icon: "chat", badge: 3, badgeTone: "error" },
   { key: "passport", label: "پاسپورت مهارتی", icon: "user" },
   { key: "calendar", label: "تقویم", icon: "calendar" },
@@ -30,4 +30,5 @@ export const seekerRoutes: Record<string, string> = {
   ads: "/seeker/ads",
   requests: "/seeker/requests",
   collabs: "/seeker/collabs",
+  passport: "/seeker/passport",
 };

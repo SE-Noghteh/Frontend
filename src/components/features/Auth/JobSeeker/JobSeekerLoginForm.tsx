@@ -1,3 +1,6 @@
+import { hasAcknowledgedApproval } from "@/utils/approvalAcknowledgement";
+import { useAuthStore } from "@/store/auth/useAuthStore";
+import { registrationReviewService } from "@/services/Auth/JobSeeker/registrationReviewService";
 import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -44,6 +47,15 @@ export function JobSeekerLoginForm() {
           const isSuccess = await login(values, "jobseeker");
           if (isSuccess) {
             const target = safeReturnTo("jobseeker", new URLSearchParams(location.search).get("returnTo"));
+            if (hasAcknowledgedApproval("jobseeker", useAuthStore.getState().user?.id)) {
+              try {
+                const review = await registrationReviewService.getSignupReview();
+                if (review.status === "approved") {
+                  navigate(target?.startsWith("/seeker") ? target : "/seeker", { replace: true });
+                  return;
+                }
+              } catch { /* The review page handles connection errors. */ }
+            }
             navigate(target?.startsWith("/seeker") ? `/jobseekerlogin/review?${new URLSearchParams({ returnTo: target })}` : "/jobseekerlogin/review", { replace: true });
           }
         })}

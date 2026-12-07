@@ -20,6 +20,7 @@ export interface LoginCredentials {
 
 export interface AuthResponse {
   user: User;
+  employerType?: "individual" | "legal";
   accessToken?: string;
   access_token?: string;
 }

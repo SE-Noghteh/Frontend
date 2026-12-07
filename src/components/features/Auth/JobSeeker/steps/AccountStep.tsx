@@ -261,6 +261,7 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
             {...register("termsAccepted")}
             disabled={isEditing}
           />
+          <a href="/parent/terms?from=jobseeker" target="_blank" rel="noopener noreferrer" className="self-start text-caption font-bold text-action-primary hover:underline">مشاهده قوانین زدلنسر و حریم خصوصی</a>
         </div>
 
         <AuthActions>

@@ -1,3 +1,4 @@
+import { acknowledgeApproval, hasAcknowledgedApproval } from "@/utils/approvalAcknowledgement";
 import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { RegistrationReviewStatusCard } from "./RegistrationReviewStatusCard";
@@ -24,12 +25,11 @@ export function JobSeekerRegistrationReview() {
   useEffect(() => {
     const status = data?.status;
     if (status === "approved") {
-      const hasSeenApproval = localStorage.getItem("hasSeenApprovalToast");
-      if (hasSeenApproval || approvedTarget !== "/seeker") {
+      const hasSeenApproval = hasAcknowledgedApproval("jobseeker", data?.data.id);
+      if (hasSeenApproval) {
         navigate(approvedTarget, { replace: true });
       } else {
         setShowApprovedToast(true);
-        localStorage.setItem("hasSeenApprovalToast", "true");
         const timer = setTimeout(() => setShowApprovedToast(false), 5000);
         return () => clearTimeout(timer);
       }
@@ -59,7 +59,7 @@ export function JobSeekerRegistrationReview() {
       <div className="w-full flex flex-col gap-6 pb-12">
         <RegistrationReviewStatusCard data={data} parentApprovalData={parentData} />
         {isErrorState && <RegistrationReviewCorrectionList data={data} />}
-        <RegistrationReviewActions status={status} onEdit={() => setIsEditing(true)} />
+        <RegistrationReviewActions status={status} onEdit={() => setIsEditing(true)} onApproved={() => { acknowledgeApproval("jobseeker", data.data.id); navigate(approvedTarget, { replace: true }); }} />
       </div>
       {showApprovedToast && <Toast title="تبریک!" description="پرونده تایید شد." variantClass="bg-surface-success border-status-success text-status-success" onClose={() => setShowApprovedToast(false)} />}
       {showCancelledToast && <Toast title="لغو شد" description="فرصت‌های اصلاح تمام شد." variantClass="bg-surface-error border-status-error text-status-error" onClose={() => setShowCancelledToast(false)} />}

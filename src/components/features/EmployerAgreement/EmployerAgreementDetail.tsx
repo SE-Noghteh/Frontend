@@ -1,3 +1,4 @@
+import { parentConsent, parentPaymentAllowed, parentPaymentError, parentConsentLabels } from "@/utils/contractParentApproval";
 import { Notice } from "@/components/ui/Notice";
 import { AlertCircle, CheckCircle, Clock, FileCheck2, Info, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -71,7 +72,7 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
   const mode=internship?.mode??agreement.paymentMode;
   const scheduled=workflow ? workflow.phase==="scheduled" : agreement.status==="scheduled";
   const working=workflow ? ["work","revision"].includes(workflow.phase) : agreement.status==="in_progress";
-  const canPay = !internship && agreement.opportunityType !== "internship" && (real ? agreement.status === "awaiting_employer_payment" : paymentScenarios.includes(agreement.scenario) && agreement.scenario !== "payment-held");
+  const canPay = !internship && agreement.opportunityType !== "internship" && (real ? agreement.status === "awaiting_employer_payment" && parentPaymentAllowed(agreement) : paymentScenarios.includes(agreement.scenario) && agreement.scenario !== "payment-held");
   const showContractHistory = contractHistoryAllowed(agreement.status, meta.steps, workflow?.phase);
   const canEdit = contractChangeStepAllowed(meta.steps) && (!workflow || ["payment", "scheduled", "work", "revision"].includes(workflow.phase)) && contractChangeStatusAllowed(agreement.status) && !["dispute-review", "dispute-split", "payout", "seeker-change-rejected"].includes(agreement.scenario);
   const canChat = (!workflow || !["cancelled"].includes(workflow.phase)) && ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment", "scheduled", "in_progress"].includes(agreement.status);
@@ -82,18 +83,18 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
   const canCancel = real ? agreement.status === "awaiting_job_seeker_approval" : ["awaiting-jobseeker", "editing-terms", "cancel-dialog"].includes(agreement.scenario);
   // Persistent payment notices replace the banner, rather than duplicating it below.
   const banner = scheduled || working ? undefined : internship && ["unpaid","end"].includes(internship.mode) && workflow?.phase==="parent" ? "توافق کارآموزی در انتظار تأیید والد است." : internship && workflow?.phase==="payment" ? "شرایط کارآموزی تأیید شده است. کمک‌هزینه را طبق برنامه پرداخت کنید." : internship && workflow?.phase==="completed" && internship.mode==="unpaid" ? "دوره کارآموزی با موفقیت پایان یافت." : canPay && payment.notice ? payment.notice : meta.banner;
-  const showStatusCard=canPay||canCancel||agreement.status==="awaiting_parent_approval"||(!scheduled&&!working&&!workflow&&!banner);
+  const showStatusCard=canPay||canCancel||(real && agreement.status==="awaiting_employer_payment")||agreement.status==="awaiting_parent_approval"||(!scheduled&&!working&&!workflow&&!banner);
   const bannerTone = canPay && payment.notice ? payment.noticeTone ?? "info" : meta.bannerTone;
   const noticeTone = bannerTone === "error" || bannerTone === "warning" || bannerTone === "success" ? bannerTone : "info";
   return <div dir="rtl" className="flex min-w-0 flex-col gap-5">
     <CollaborationStepper steps={meta.steps} labels={["توافق", mode==="unpaid"?"بدون کمک‌هزینه":mode==="end"?"برنامه پرداخت":"پرداخت", isInternship?"دوره کارآموزی":"انجام کار", "تحویل", mode==="unpaid"?"پایان دوره":"پایان کار و تسویه"]} />
-    {banner && <Notice tone={noticeTone}>{banner}</Notice>}
+    {real && agreement.status === "awaiting_employer_payment" && !parentPaymentAllowed(agreement) ? <Notice tone="error">{parentPaymentError}</Notice> : banner && <Notice tone={noticeTone}>{banner}</Notice>}
     <AgreementDeadlineNotice agreement={agreement} flow={workflow}/>
 
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="flex min-w-0 flex-col gap-5">
         {showStatusCard && <SectionCard title={canPay ? real ? "پرداخت امن توافق" : "پرداخت امن از کیف پول" : "وضعیت توافق"} icon={canPay ? <ShieldCheck size={16} /> : <FileCheck2 size={16} />}>
-          {canPay ? <AgreementPaymentPanel agreement={agreement} payment={payment} onPay={onPay} /> : <StatusPanel agreement={agreement} meta={meta} />}
+          {canPay ? <AgreementPaymentPanel agreement={agreement} payment={payment} onPay={onPay} /> : <StatusPanel agreement={agreement} meta={meta} real={real} />}
         </SectionCard>}
         {internship&&workflow&&onWorkflowAction&&<InternshipPaymentPlan flow={workflow} dispatch={onWorkflowAction}/>}
         {(!real && showContractHistory) && agreement.versions.length > 0 ? <AgreementVersionList agreement={agreement} /> : null}
@@ -122,12 +123,13 @@ const statusSurface: Record<StatusTone, string> = {
   employer: "border-green-6 bg-green-8 text-green-2",
 };
 
-function StatusPanel({ agreement, meta }: { agreement: EmployerAgreement; meta: PageMeta }) {
+function StatusPanel({ agreement, meta, real }: { agreement: EmployerAgreement; meta: PageMeta; real: boolean }) {
   const Icon = meta.tone === "warning" ? Clock : meta.tone === "success" ? CheckCircle : meta.tone === "error" ? AlertCircle : Info;
   const awaitingSeeker = agreement.status === "awaiting_job_seeker_approval";
   const awaitingParent = agreement.status === "awaiting_parent_approval";
-  const parentApproved = ["awaiting_employer_payment", "scheduled", "in_progress", "completed"].includes(agreement.status);
-  const parentRejected = agreement.status === "parent_rejected";
+  const consent = parentConsent(agreement.requiresParentApproval, agreement.status, agreement.activeVersionId, agreement.serverWorkflow?.versions);
+  const parentApproved = real ? consent === "approved" : ["awaiting_employer_payment", "scheduled", "in_progress", "completed"].includes(agreement.status);
+  const parentRejected = real ? consent === "rejected" : agreement.status === "parent_rejected";
   const description = awaitingSeeker
     ? "در این مرحله نیازی به پرداخت نیست؛ پس از پاسخ کارجو، وضعیت توافق به‌روزرسانی می‌شود."
     : awaitingParent
@@ -145,13 +147,13 @@ function StatusPanel({ agreement, meta }: { agreement: EmployerAgreement; meta: 
         {description && <p className="mt-1 text-caption leading-6 text-text-secondary">{description}</p>}
       </div>
     </div>
-    {agreement.requiresParentApproval && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-soft p-3.5">
+    {(real ? consent !== "not-required" : agreement.requiresParentApproval) && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-soft p-3.5">
       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-green-8 text-green-2"><ShieldCheck size={18} aria-hidden="true" /></span>
       <div className="min-w-0 flex-1">
         <p className="text-label font-bold">تأیید والد {agreement.parentName ?? ""}</p>
-        <p className="mt-1 text-caption leading-6 text-text-secondary">{agreement.scenario === "awaiting-parent" ? "در انتظار پاسخ والد" : parentApproved ? "تأیید والد انجام شده است" : parentRejected ? "والد توافق را رد کرده است" : "پس از تأیید کارجو بررسی می‌شود"}</p>
+        <p className="mt-1 text-caption leading-6 text-text-secondary">{real ? (awaitingSeeker && consent === "pending" ? "پس از تأیید کارجو، والد باید قرارداد را بررسی کند." : parentConsentLabels[consent]) : agreement.scenario === "awaiting-parent" ? "در انتظار پاسخ والد" : parentApproved ? "تأیید والد انجام شده است" : parentRejected ? "والد توافق را رد کرده است" : "پس از تأیید کارجو بررسی می‌شود"}</p>
       </div>
-      <StatusChip tone={agreement.scenario === "awaiting-parent" ? "warning" : parentApproved ? "success" : parentRejected ? "error" : "neutral"}>{agreement.scenario === "awaiting-parent" ? "در انتظار" : parentApproved ? "تأیید شده" : parentRejected ? "رد شده" : "نیازمند تأیید"}</StatusChip>
+      <StatusChip tone={agreement.scenario === "awaiting-parent" ? "warning" : parentApproved ? "success" : parentRejected ? "error" : "neutral"}>{real && consent === "unknown" ? "نامشخص" : agreement.scenario === "awaiting-parent" ? "در انتظار" : parentApproved ? "تأیید شده" : parentRejected ? "رد شده" : "نیازمند تأیید"}</StatusChip>
     </div>}
   </div>;
 }

@@ -61,7 +61,7 @@ export interface EmployerAgreement {
   applicantInitial: string;
   applicantAge: number;
   applicantRole: string;
-  requiresParentApproval: boolean;
+  requiresParentApproval?: boolean;
   status: AgreementStatus;
   scenario: AgreementScenario;
   amount: number;

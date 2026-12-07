@@ -1,5 +1,6 @@
 import { ClipboardList, LayoutDashboard, Megaphone, Settings, UserRound, Wallet } from "lucide-react";
 import { AccountDropdown } from "@/components/shared/DashboardHeader/AccountDropdown";
+import { MenuButton } from "@/components/ui/MenuButton";
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -131,7 +132,7 @@ const isParent = Boolean(parentSession);
   const roleLabel = isParent
     ? "والد"
     : isJobSeeker
-      ? "متقاضی فرصت"
+      ? "کارجو"
       : user?.role === "parent"
         ? "والد"
         : "کارفرما";
@@ -170,21 +171,10 @@ const isParent = Boolean(parentSession);
         {/* Logo and navigation */}
         <div className="flex items-center gap-4 lg:gap-8">
 
-          {/* Hamburger menu */}
-          <button
-            type="button"
-            onClick={onMenuToggle}
-            disabled={!onMenuToggle}
-            aria-label="باز و بسته کردن منو"
-            aria-expanded={
-              onMenuToggle ? menuExpanded : undefined
-            }
-            className="w-10 h-10 flex flex-col items-center justify-center gap-1.5 rounded-lg hover:bg-gray-50 transition-colors z-50 cursor-pointer disabled:cursor-default disabled:hover:bg-transparent"
-          >
-            <span className="w-5 h-0.5 bg-action-primary" />
-            <span className="w-5 h-0.5 bg-action-primary" />
-            <span className="w-5 h-0.5 bg-action-primary" />
-          </button>
+          {/* The public header has no sidebar; only dashboards supply a toggle. */}
+          {onMenuToggle && (
+            <MenuButton expanded={menuExpanded} onClick={onMenuToggle} />
+          )}
 
           {/* Logo */}
           <Link

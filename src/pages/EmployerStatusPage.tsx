@@ -1,5 +1,8 @@
+import { acknowledgeApproval } from "@/utils/approvalAcknowledgement";
+import { useAuthStore } from "@/store/auth/useAuthStore";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { safeReturnTo } from "@/services/api/session";
 import { Button } from "@/components/ui/Button";
 import { AuthLayout } from "@/components/features/Auth/EmployerAuthLayout";
 import {
@@ -57,6 +60,7 @@ function formatJalaliDate(dateStr: string | null): string {
 // ========== Main Component ==========
 export function EmployerStatusPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const accountType = (localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real") as "real" | "legal";
 
   const [statusData, setStatusData] = useState<SignupStatusResponse | null>(null);
@@ -91,7 +95,9 @@ export function EmployerStatusPage() {
   };
 
   const handleGoToDashboard = () => {
-    navigate("/employer/ads");
+    const userId = useAuthStore.getState().user?.id;
+    if (statusData?.status === "approved" && userId) acknowledgeApproval("employer", `${accountType}:${userId}`);
+    navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/ads", { replace: true });
   };
 
   const handleLogout = () => {
@@ -436,9 +442,6 @@ export function EmployerStatusPage() {
                 className="bg-[#1d3557] hover:bg-[#457b9d] text-white"
               >
                 ورود به داشبورد کارفرما
-              </Button>
-              <Button fullWidth variant="secondary" onClick={() => navigate("/employer/profile-summary")}>
-                مشاهده خلاصه پرونده
               </Button>
               <Button fullWidth variant="secondary" onClick={handleLogout}>
                 خروج از حساب
