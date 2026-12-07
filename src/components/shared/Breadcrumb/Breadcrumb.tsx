@@ -16,7 +16,7 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
   const navigate = useNavigate();
 
   return (
-    <nav aria-label="مسیر صفحه" className="flex min-w-0 items-start gap-2 text-caption text-text-secondary">
+    <nav aria-label="مسیر صفحه" className="flex min-w-0 items-center gap-2 text-caption text-text-secondary">
       <button
         type="button"
         aria-label="بازگشت"

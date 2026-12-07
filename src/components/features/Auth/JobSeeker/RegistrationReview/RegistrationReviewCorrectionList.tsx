@@ -49,8 +49,8 @@ export function RegistrationReviewCorrectionList({ data }: Props) {
 
       {/* لیست خطاها */}
       <div className="border border-[#e8e0da] rounded-lg bg-white overflow-hidden">
-        <div className="bg-[#fdf6f5] px-5 py-4 border-b border-[#e8e0da]">
-          <span className="text-sm font-bold text-[#a3312d]">موارد نیازمند اصلاح</span>
+        <div className="bg-error-soft px-5 py-4 border-b border-[#e8e0da]">
+          <span className="text-sm font-bold text-error">موارد نیازمند اصلاح</span>
         </div>
         <ul className="flex flex-col p-0">
           {fieldIssues.length > 0 ? (
@@ -66,7 +66,7 @@ export function RegistrationReviewCorrectionList({ data }: Props) {
                   </span>
                 </div>
                 <div className="shrink-0 mt-0.5">
-                  <div className="bg-[#fdf6f5] text-[#a3312d] rounded-full p-1">
+                  <div className="bg-error-soft text-error rounded-full p-1">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>

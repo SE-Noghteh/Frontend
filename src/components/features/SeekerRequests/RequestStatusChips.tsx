@@ -3,7 +3,22 @@ import { Check, CircleCheck, Clock, ShieldCheck, X } from "lucide-react";
 import { StatusChip } from "@/components/ui/StatusChip";
 import type { RequestEmployerStatus, RequestParentStatus } from "@/types/Seeker/seeker";
 
+import type { ApplicationStatus } from "@/services/Employer/applicationApi";
+
 const ICON = 12;
+
+export const applicationStatusLabels: Record<ApplicationStatus, string> = {
+  pending: "در بررسی کارفرما",
+  negotiating: "در حال توافق شرایط",
+  selected: "پذیرفته شد",
+  rejected: "رد شده توسط کارفرما",
+  closed: "بسته‌شده",
+};
+
+export function ApplicationStatusChip({ status }: { status: ApplicationStatus }) {
+  return <StatusChip tone={status === "selected" ? "success" : status === "negotiating" ? "warning" : status === "pending" ? "info" : "neutral"}>{applicationStatusLabels[status]}</StatusChip>;
+}
+
 
 /** Overall status of a request (what the employer side looks like to the seeker). */
 export function RequestStatusChip({ status }: { status: RequestEmployerStatus }) {

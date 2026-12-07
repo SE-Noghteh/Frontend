@@ -79,13 +79,13 @@ export function VideoRecorder({ onClose, onRecordingComplete }: VideoRecorderPro
         <h2 className="text-label font-bold text-black mb-4 mt-2">ضبط ویدیو</h2>
         
         {error ? (
-          <div className="text-red-500 text-center py-8">{error}</div>
+          <div className="text-error text-center py-8">{error}</div>
         ) : (
           <>
             <div className="relative bg-black rounded-lg overflow-hidden aspect-video">
               <video ref={videoRef} autoPlay muted className="w-full h-full object-cover" />
               {isRecording && (
-                <div className="absolute top-4 right-4 flex items-center gap-2 bg-red-500 text-white px-3 py-1 rounded-full">
+                <div className="absolute top-4 right-4 flex items-center gap-2 bg-error-soft text-white px-3 py-1 rounded-full">
                   <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
                   در حال ضبط...
                 </div>
@@ -98,7 +98,7 @@ export function VideoRecorder({ onClose, onRecordingComplete }: VideoRecorderPro
                   شروع ضبط
                 </Button>
               ) : (
-                <Button type="button" onClick={stopRecording} className="bg-red-500 hover:bg-red-600 text-white px-8 py-2.5 rounded-lg font-bold">
+                <Button type="button" onClick={stopRecording} className="bg-error-soft hover:bg-error-soft text-white px-8 py-2.5 rounded-lg font-bold">
                   توقف و ذخیره
                 </Button>
               )}

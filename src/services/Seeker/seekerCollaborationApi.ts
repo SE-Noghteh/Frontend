@@ -7,6 +7,22 @@ import type { AgreementStatus } from "@/types/Agreement/agreement";
 
 export type SeekerAgreement = Parameters<typeof agreementFromApi>[0] & { job_application_id?: number; job_seeker_id?: number; reason?: string; revision_deadline?: string };
 export interface ApplicationReceipt { id: number; job_posting_id: number; job_seeker_id: number; message?: string; status: ApplicationStatus; created_at?: string; updated_at?: string; contract_id?: number; contract_status?: AgreementStatus; closed_reason?: string }
+export interface SeekerApplication extends ApplicationReceipt {
+  job_posting_title?: string;
+}
+interface SeekerApplicationPage {
+  data: SeekerApplication[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+const applicationStatuses: readonly ApplicationStatus[] = ["pending", "negotiating", "rejected", "closed", "selected"];
+function validApplication(value: SeekerApplication): boolean {
+  return !!value && Number.isSafeInteger(value.id) && value.id > 0 &&
+    Number.isSafeInteger(value.job_posting_id) && value.job_posting_id > 0 &&
+    Number.isSafeInteger(value.job_seeker_id) && value.job_seeker_id > 0 &&
+    applicationStatuses.includes(value.status);
+}
 const id = (value: string | number) => { const n = Number(value); if (!Number.isSafeInteger(n) || n < 1) throw new Error("شناسه معتبر نیست."); return n; };
 const root = (value: string | number) => `/contracts/${id(value)}`;
 const seekerRoot = (value: string | number) => `/job-seekers${root(value)}`;
@@ -51,9 +67,36 @@ export async function getSeekerAgreement(value: string) {
   if (result.id !== id(value)) throw new Error("شناسه قرارداد پاسخ معتبر نیست.");
   return result;
 }
+export async function listSeekerApplications(signal?: AbortSignal): Promise<SeekerApplication[]> {
+  const all: SeekerApplication[] = [];
+  const seen = new Set<number>();
+  const limit = 100;
+  let offset = 0;
+  for (;;) {
+    const { data: page } = await httpClient.get<SeekerApplicationPage>("/job-seekers/applications", {
+      params: { limit, offset }, signal,
+    });
+    if (!page || !Array.isArray(page.data) || !Number.isSafeInteger(page.total) || page.total < 0 || !page.data.every(validApplication)) {
+      throw new Error("ساختار فهرست درخواست‌ها معتبر نیست.");
+    }
+    for (const application of page.data) {
+      // Offset pagination may overlap if an application arrives between pages.
+      if (!seen.has(application.id)) { seen.add(application.id); all.push(application); }
+    }
+    offset += page.data.length;
+    if (offset >= page.total) return all;
+    if (!page.data.length) throw new Error("فهرست درخواست‌ها ناقص دریافت شد.");
+  }
+}
+export async function getSeekerApplication(value: string, signal?: AbortSignal): Promise<SeekerApplication> {
+  const applicationId = id(value);
+  const { data } = await httpClient.get<SeekerApplication>(`/job-seekers/applications/${applicationId}`, { signal });
+  if (!validApplication(data) || data.id !== applicationId) throw new Error("پاسخ جزئیات درخواست معتبر نیست.");
+  return data;
+}
 export async function submitApplication(value: string, message: string) {
   const { data } = await httpClient.post<ApplicationReceipt>(`/job-seekers/opportunities/${id(value)}/applications`, { message });
-  if (!data || !Number.isSafeInteger(data.id) || data.id < 1 || data.job_posting_id !== id(value) || !Number.isSafeInteger(data.job_seeker_id) || !["pending", "negotiating", "rejected", "closed", "selected"].includes(data.status)) throw new Error("پاسخ ثبت درخواست معتبر نیست؛ قبل از تلاش دوباره وضعیت را بررسی کنید.");
+  if (!validApplication(data) || data.job_posting_id !== id(value)) throw new Error("پاسخ ثبت درخواست معتبر نیست؛ قبل از تلاش دوباره وضعیت را بررسی کنید.");
   return data;
 }
 export async function decideAgreement(value: string, decision: "approve" | "reject", version: number, reason: string) {
@@ -68,8 +111,11 @@ export const rateAgreement = (value: string, score: number, comment: string) => 
 export async function submitDelivery(value: string, description: string, links: string[], attachments: File[], channel: "platform" | "onsite" | "external") {
   const delivery = { channel, description, links };
   if (!attachments.length) return httpClient.post(`${seekerRoot(value)}/deliveries`, delivery);
-  const body = new FormData(); body.append("delivery", JSON.stringify(delivery)); attachments.forEach(file => body.append("attachments", file));
-  return httpClient.post(`${seekerRoot(value)}/deliveries`, body);
+  const body = new FormData();
+  body.append("delivery", JSON.stringify(delivery));
+  attachments.forEach(file => body.append("attachments", file, file.name));
+  // Axios/browser generates the boundary; never send a JSON Content-Type for FormData.
+  return httpClient.post(`${seekerRoot(value)}/deliveries`, body, { headers: { "Content-Type": "multipart/form-data" } });
 }
 export async function attachmentUrl(value: string, delivery: number, attachment: number) {
   const { data } = await httpClient.get<{ url?: string; download_url?: string }>(`${root(value)}/deliveries/${id(delivery)}/attachments/${id(attachment)}`);

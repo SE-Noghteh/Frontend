@@ -1,13 +1,18 @@
+import { AuthActions } from "../Shared/AuthActions";
+import { scrollAuthForm } from "../Shared/scrollAuthForm";
+import { EmployerStepper } from "./EmployerStepper";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Input } from "../Shared/AuthInputs";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { EmployerDocumentsForm } from "./EmployerDocumentsForm";
 import { useEmployerSignup } from "@/providers/EmployerSignupProvider";
 import { useSignupOptions } from "@/hooks/useSignupOptions";
-import { Calendar } from "@/components/ui/Calendar/Calendar";
-import { toPersianDigits } from "@/utils/toPersianDigits";
-import { JALALI_MONTH_NAMES } from "@/utils/jalali";
+import { DatePicker } from "@/components/ui/DatePicker";
+import { DateObject } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
+import { RadioGroup } from "@/components/ui/RadioGroup";
 
 export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
   const { setIndividualIdentity, individualIdentity } = useEmployerSignup(); 
@@ -35,11 +40,12 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [step, setStep] = useState(2);
 
-  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const selectedDate = formData.birthYear && formData.birthMonth && formData.birthDay
+    ? new DateObject({ calendar: persian, locale: persian_fa, year: Number(formData.birthYear), month: Number(formData.birthMonth), day: Number(formData.birthDay) })
+    : null;
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollAuthForm();
   }, [step]);
 
   const handleChange = (field: string, value: string | boolean) => {
@@ -67,13 +73,12 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const handleDateSelect = (date: Date, jalali: any) => {
-    setSelectedDate(date);
+  const handleDateSelect = (date: DateObject | null) => {
     setFormData((prev) => ({
       ...prev,
-      birthDay: String(jalali.day),
-      birthMonth: String(jalali.month),
-      birthYear: String(jalali.year),
+      birthDay: date ? String(date.day) : "",
+      birthMonth: date ? String(date.month.number) : "",
+      birthYear: date ? String(date.year) : "",
     }));
     if (errors.birthDate) {
       setErrors((prev) => {
@@ -82,7 +87,6 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
         return newErrors;
       });
     }
-    setIsCalendarOpen(false);
   };
 
   const validateForm = () => {
@@ -149,24 +153,12 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-5 w-full text-right font-vazirmatn pb-12 mt-2"
+      className="flex w-full flex-col gap-4 text-right"
       dir="rtl"
     >
-      <div className="flex items-center justify-between w-full border-b border-border-decorative pb-3 mb-2 text-[13px] font-medium text-text-secondary">
-        <div>نوع کارفرما</div>
-        <div className="text-text-primary border-b-2 border-action-primary pb-3 -mb-3.5">اطلاعات هویتی</div>
-        <div>مدارک</div>
-        <div>حساب کاربری</div>
-        <div>پایان</div>
-      </div>
+      <EmployerStepper step={2} />
 
-      <div className="text-right mb-1 mt-[-10px]">
-        <h1 style={{ fontFamily: "Vazirmatn", fontSize: "28px", fontWeight: "bold", color: "#262321" }}>
-          کمی از خودتان بگویید
-        </h1>
-      </div>
-
-      <div className="flex flex-col gap-5 mt-[-20px]">
+      <div className="flex flex-col gap-4">
         <p style={{ fontFamily: "Vazirmatn", fontSize: "16px", fontWeight: "bold", color: "#1d3557" }} className="mb-2">
           هویت فردی
         </p>
@@ -181,75 +173,9 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
           <Input label="کد ملی" isRequired type="text" placeholder="**********" value={formData.nationalId} onChange={(e) => handleChange("nationalId", e.target.value)} error={errors.nationalId} />
         </div>
 
-        <div className="flex flex-col gap-1.5 w-full">
-          <label className="text-label text-text-primary font-medium">جنسیت <span className="text-status-error">*</span></label>
-          <div className="flex items-center gap-6 mt-1">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="gender" checked={formData.gender === "female"} onChange={() => handleChange("gender", "female")} className="w-5 h-5 appearance-none rounded-full border-2 border-action-primary bg-white checked:bg-action-primary cursor-pointer transition-all" style={{ boxShadow: formData.gender === "female" ? "inset 0 0 0 3px white" : "none" }} />
-              <span className="text-label text-text-primary">زن</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="gender" checked={formData.gender === "male"} onChange={() => handleChange("gender", "male")} className="w-5 h-5 appearance-none rounded-full border-2 border-action-primary bg-white checked:bg-action-primary cursor-pointer transition-all" style={{ boxShadow: formData.gender === "male" ? "inset 0 0 0 3px white" : "none" }} />
-              <span className="text-label text-text-primary">مرد</span>
-            </label>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1.5 w-full mt-2 relative">
-          <label className="text-label text-text-primary font-medium">تاریخ تولد شمسی <span className="text-status-error">*</span></label>
-          
-          <button
-            type="button"
-            onClick={() => setIsCalendarOpen(!isCalendarOpen)}
-            className={`w-full text-right rounded-md border px-3 py-2 text-body focus:outline-none transition-colors bg-surface-card ${
-              errors.birthDate ? "border-status-error" : "border-[#457b9d]"
-            }`}
-          >
-            {formData.birthYear ? (
-              <span className="text-text-primary">
-                {toPersianDigits(formData.birthDay)} {JALALI_MONTH_NAMES[parseInt(formData.birthMonth) - 1]} {toPersianDigits(formData.birthYear)}
-              </span>
-            ) : (
-              <span className="text-text-disabled">انتخاب تاریخ تولد...</span>
-            )}
-          </button>
-          
-          {errors.birthDate && <p className="text-red-500 text-caption mt-1">{errors.birthDate}</p>}
-
-          {isCalendarOpen && (
-            <div className="absolute top-full right-0 mt-2 w-[320px] max-h-[350px] overflow-y-auto bg-white border border-border-decorative rounded-xl shadow-lg z-50 p-2">
-               <style>{`
-                 .cal { width: 100%; font-family: inherit; }
-                 .cal__header { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem; border-bottom: 1px solid #e5e7eb; margin-bottom: 0.5rem; }
-                 .cal__title { font-weight: bold; font-size: 0.9rem; }
-                 .cal__nav { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 0.375rem; background: transparent; border: none; cursor: pointer; color: #374151; }
-                 .cal__nav:hover { background: #f3f4f6; }
-                 .cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
-                 .cal__weekday { font-size: 0.75rem; color: #6b7280; padding: 0.25rem 0; }
-                 .cal__cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 0.25rem; min-height: 2.5rem; border-radius: 0.375rem; }
-                 .cal__cell:hover { background: #f9fafb; }
-                 .cal__cell[data-selected="true"] { background: #e0f2fe; }
-                 .cal__day { font-size: 0.85rem; font-weight: 500; color: #1f2937; background: transparent; border: none; cursor: pointer; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 0; }
-                 .cal__day-number { width: 1.75rem; height: 1.75rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
-                 .cal__day-number[data-today="true"] { background: #3b82f6; color: white; }
-                 .cal__cell--blank { background: transparent; }
-                 .cal__picker { padding: 0.5rem; }
-                 .cal__picker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-                 .cal__picker-item { padding: 0.5rem; font-size: 0.85rem; border-radius: 0.375rem; border: 1px solid transparent; background: #f3f4f6; cursor: pointer; color: #374151; }
-                 .cal__picker-item:hover { background: #e5e7eb; }
-                 .cal__picker-item[data-active="true"] { background: #3b82f6; color: white; }
-                 .cal__legend { display: flex; gap: 0.5rem; font-size: 0.75rem; margin-bottom: 0.5rem; }
-                 .cal__legend-item { display: flex; align-items: center; gap: 0.25rem; }
-                 .cal__legend-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; }
-               `}</style>
-               <Calendar
-                 selectedDate={selectedDate}
-                 onSelectDate={handleDateSelect}
-                 yearRange={[1300, 1405]}
-                 dayPopup="none"
-               />
-            </div>
-          )}
+        <div className="auth-birth-gender grid grid-cols-1 gap-4 sm:grid-cols-2 items-start">
+          <DatePicker label="تاریخ تولد شمسی" isRequired value={selectedDate} onChange={handleDateSelect} maxDate={new DateObject({ calendar: persian, locale: persian_fa })} error={errors.birthDate} />
+          <RadioGroup label="جنسیت" isRequired options={[{ label: "زن", value: "female" }, { label: "مرد", value: "male" }]} value={formData.gender} onChange={(value) => handleChange("gender", value)} error={errors.gender} />
         </div>
       </div>
 
@@ -269,7 +195,7 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
               disabled={isLoadingOptions}
               error={Boolean(errors.province)}
             />
-            {errors.province && <p className="text-red-500 text-caption mt-1">{errors.province}</p>}
+            {errors.province && <p className="text-error text-caption mt-1">{errors.province}</p>}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -282,7 +208,7 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
               disabled={!formData.province || isLoadingOptions}
               error={Boolean(errors.city)}
             />
-            {errors.city && <p className="text-red-500 text-caption mt-1">{errors.city}</p>}
+            {errors.city && <p className="text-error text-caption mt-1">{errors.city}</p>}
           </div>
         </div>
 
@@ -305,14 +231,14 @@ export function EmployerIdentityForm({ onBack }: { onBack: () => void }) {
         </label>
       </div>
 
-      <div className="flex items-center gap-3 mt-6">
-        <Button type="button" onClick={onBack} className="w-24 border border-action-primary !text-action-primary bg-transparent hover:bg-surface-hover py-2.5 rounded-lg font-bold transition-colors">
-          قبلی
+      <AuthActions>
+          <Button type="button" onClick={onBack} variant="secondary" fullWidth>
+          بازگشت
         </Button>
-        <Button type="submit" className="flex-1 bg-action-primary hover:bg-action-hover text-white py-2.5 rounded-lg font-bold transition-colors">
+          <Button type="submit" fullWidth>
           ادامه؛ بارگذاری مدارک
         </Button>
-      </div>
+        </AuthActions>
     </form>
   );
 }

@@ -1,6 +1,6 @@
 /** Dashed area to add files (click or drop). Generic: it only reports the chosen files. */
 
-import { Paperclip } from "lucide-react";
+import { FileText, Paperclip } from "lucide-react";
 import { useId, useRef, useState, type DragEvent } from "react";
 
 import { cn } from "@/utils/cn";
@@ -69,6 +69,7 @@ export function FileDropZone({ label, files, onChange, hasError = false, accept 
               key={`${file.name}-${index}`}
               className="inline-flex items-center gap-2 rounded-lg bg-background-page px-2.5 py-1 text-caption text-text-primary"
             >
+              <FileText size={16} aria-hidden="true" className="shrink-0 text-text-secondary" />
               <span dir="ltr" className="max-w-40 truncate">
                 {file.name}
               </span>

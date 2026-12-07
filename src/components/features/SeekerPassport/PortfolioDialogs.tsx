@@ -1,0 +1,57 @@
+import { useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { FileText, Pencil, Trash2 } from "lucide-react";
+import { Dialog } from "@/components/ui/Dialog";
+import { Button } from "@/components/ui/Button";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { MultiSelectDropdown } from "@/components/ui/MultiSelectDropdown";
+import { Input } from "@/components/ui/Input";
+import { FileDropZone } from "@/components/ui/FileDropZone";
+import { TabPills } from "@/components/ui/TabPills";
+import { passportKey, usePassportQuery } from "@/hooks/useSeekerPassport";
+import { getRoleToken } from "@/services/api/session";
+import { seekerApiError } from "@/services/Seeker/seekerCollaborationApi";
+import * as api from "@/services/Seeker/seekerPassportApi";
+import { DataState, Empty, FilesAndLinks, Stars, fa, kindLabel } from "./PassportSections";
+
+const TEXTAREA="w-full resize-y rounded-xl border border-border-decorative bg-white px-3 py-2 text-label leading-7 outline-none focus:ring-1 focus:ring-focus-ring disabled:opacity-60";
+export function AboutDialog({initial,onClose}: {initial:string;onClose:()=>void}) {
+  const [text,setText]=useState(initial);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
+  const client=useQueryClient();const token=getRoleToken("jobseeker");
+  async function save(e:FormEvent) { e.preventDefault();if(busy)return;setBusy(true);setError("");try{await api.updateAboutMe(text);if(getRoleToken("jobseeker")===token){await client.invalidateQueries({queryKey:[...passportKey(token),"about"]});onClose();}}catch(e){setError(seekerApiError(e));}finally{setBusy(false);} }
+  return <Dialog isOpen title="ویرایش درباره من" onClose={onClose} isDismissible={!busy}><form className="space-y-4" onSubmit={save}><label className="block text-label font-medium" htmlFor="passport-about">درباره من</label><textarea id="passport-about" value={text} onChange={e=>setText(e.target.value)} maxLength={5000} rows={6} disabled={busy} className={TEXTAREA}/><p className="text-caption text-text-secondary">{fa(text.length,0)} / ۵٬۰۰۰ نویسه</p>{error&&<p role="alert" className="text-error text-label">{error}</p>}<div className="flex gap-2"><Button type="submit" loading={busy} disabled={busy}>ذخیره تغییرات</Button><Button variant="secondary" disabled={busy} onClick={onClose}>انصراف</Button></div></form></Dialog>;
+}
+export function PortfolioEditor({item,onClose,existing}: {item?:api.PortfolioItem;onClose:()=>void;existing:api.PortfolioItem[]}) {
+  const [source,setSource]=useState<"personal"|"project">(item?.source??"personal");
+  const [title,setTitle]=useState(item?.title??"");const [description,setDescription]=useState(item?.description??"");const [skills,setSkills]=useState<string[]>(item?.skills??[]);const [file,setFile]=useState<File>();const [projectId,setProjectId]=useState<number|undefined>(item?.project?.contract_id);
+  const [busy,setBusy]=useState(false);const [error,setError]=useState("");const client=useQueryClient();const token=getRoleToken("jobseeker");
+  const catalog=usePassportQuery("catalog",api.getPassportSkillCatalog,source==="personal");
+  const projects=usePassportQuery("projects",api.getPassportProjects,source==="project"&&!item);
+  const preview=usePassportQuery(`project-${projectId}`,signal=>api.getPassportProject(projectId!,signal),source==="project"&&!item&&projectId!=null);
+  const used=new Set(existing.filter(i=>i.source==="project").map(i=>i.project?.contract_id));
+  const options=(projects.data??[]).filter(p=>!used.has(p.contract_id)).map(p=>({id:p.contract_id,label:`${p.title} · ${kindLabel(p.opportunity_type)} · ${fa(p.contract_id,0)}`}));
+  const selected=options.find(p=>p.id===projectId)?.label??"";
+  async function submit(e:FormEvent) {
+    e.preventDefault();if(busy)return;setError("");
+    if(!description.trim()){setError("توضیحات نمونه‌کار را وارد کنید.");return;}
+    if(source==="personal"&&(!title.trim()||(!item&&!file))){setError("عنوان و فایل نمونه‌کار الزامی هستند.");return;}
+    if(source==="project"&&!item&&(!projectId||!options.some(p=>p.id===projectId)||!preview.data||preview.isError)){setError("یک همکاری تکمیل‌شده را انتخاب و جزئیات آن را بررسی کنید.");return;}
+    setBusy(true);
+    try{
+      if(source==="personal"){const input={title,description,skills,file};if(item)await api.updatePersonalPortfolio(item.id,input);else await api.addPersonalPortfolio(input);}
+      else if(item)await api.updateProjectPortfolio(item.id,description);else await api.addProjectPortfolio(projectId!,description);
+      if(getRoleToken("jobseeker")===token){await client.invalidateQueries({queryKey:passportKey(token)});onClose();}
+    }catch(e){setError(seekerApiError(e));}finally{setBusy(false);}
+  }
+  return <Dialog isOpen title={item?"ویرایش نمونه‌کار":"افزودن نمونه‌کار"} onClose={onClose} isDismissible={!busy} className="md:max-w-[42rem]"><form onSubmit={submit} className="space-y-4" dir="rtl">
+    {!item&&<TabPills<"personal"|"project"> tabs={[{value:"personal",label:"نمونه‌کار شخصی"},{value:"project",label:"از همکاری‌های قبلی"}]} value={source} onChange={v=>{setSource(v);setError("");}} disabled={busy} ariaLabel="منبع نمونه‌کار"/>}
+    {source==="personal"?<><Input label="عنوان نمونه‌کار" isRequired required value={title} onChange={e=>setTitle(e.target.value)} disabled={busy}/><div className="space-y-2"><label htmlFor="portfolio-skills" className="text-label font-medium">مهارت‌ها (اختیاری)</label><DataState query={catalog}><MultiSelectDropdown id="portfolio-skills" options={[...new Set([...(catalog.data??[]),...skills])]} value={skills} onChange={setSkills} disabled={busy} placeholder="انتخاب مهارت‌ها"/></DataState></div>{item&&<><p className="text-label font-medium">فایل فعلی</p><FilesAndLinks files={item.files}/></>}<fieldset disabled={busy}><FileDropZone label={item?"انتخاب فایل جایگزین (اختیاری)":"انتخاب فایل نمونه‌کار (الزامی)"} files={file?[file]:[]} onChange={files=>setFile(files[files.length-1])}/></fieldset></>:item?<p className="rounded-lg bg-info-soft p-3 text-label">{item.title} · {kindLabel(item.project?.opportunity_type)}</p>:<div className="space-y-3"><label htmlFor="passport-project" className="text-label font-medium">انتخاب همکاری تکمیل‌شده *</label><DataState query={projects}>{options.length?<Dropdown id="passport-project" value={selected} options={options.map(p=>p.label)} onChange={label=>setProjectId(options.find(p=>p.label===label)?.id)} disabled={busy}/>:<Empty>همکاری تکمیل‌شده‌ای برای افزودن به نمونه‌کار وجود ندارد.</Empty>}</DataState>{projectId!=null&&<DataState query={preview}>{preview.data&&<div className="space-y-2 rounded-xl border border-border-soft p-3"><b className="text-label">{preview.data.title}</b><div><Stars value={preview.data.rating}/></div><div className="flex flex-wrap gap-1">{(preview.data.skills??[]).map(skill=><span key={skill} className="rounded-md bg-success-soft px-2 py-1 text-caption text-success">{skill}</span>)}</div><FilesAndLinks files={preview.data.files} links={preview.data.links}/></div>}</DataState>}</div>}
+    <div><label htmlFor="portfolio-description" className="mb-1 block text-label font-medium">توضیحات *</label><textarea id="portfolio-description" required rows={4} maxLength={5000} className={TEXTAREA} value={description} onChange={e=>setDescription(e.target.value)} disabled={busy}/></div>
+    {error&&<p role="alert" className="text-error text-label">{error}</p>}<div className="flex gap-2"><Button type="submit" loading={busy} disabled={busy||(source==="project"&&!item&&(!selected||!preview.data||preview.isError))}>ثبت نمونه‌کار</Button><Button variant="secondary" disabled={busy} onClick={onClose}>انصراف</Button></div>
+  </form></Dialog>;
+}
+export function PortfolioDetails({item,onClose,onEdit}: {item:api.PortfolioItem;onClose:()=>void;onEdit:()=>void}) {
+  const [confirm,setConfirm]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState("");const client=useQueryClient();const token=getRoleToken("jobseeker");
+  async function remove(){if(busy)return;setBusy(true);setError("");try{await api.deletePortfolio(item.id);if(getRoleToken("jobseeker")===token){await client.invalidateQueries({queryKey:passportKey(token)});onClose();}}catch(e){setError(seekerApiError(e));}finally{setBusy(false);}}
+  return <Dialog isOpen title="جزئیات نمونه‌کار" onClose={onClose} isDismissible={!busy}><div className="space-y-4"><div className="grid h-32 place-items-center rounded-xl bg-peach-7"><FileText size={32} className="text-text-secondary"/></div><h3 className="text-card-title font-bold">{item.title}</h3><div className="flex flex-wrap gap-3 text-caption text-text-secondary"><span>{item.source==="personal"?"نمونه‌کار شخصی":kindLabel(item.project?.opportunity_type)}</span>{item.source==="project"&&<Stars value={item.project?.rating}/>}</div><p className="whitespace-pre-wrap break-words text-label leading-7">{item.description||"بدون توضیحات"}</p><div className="flex flex-wrap gap-2">{(item.skills??[]).map(skill=><span className="rounded-md bg-background-page px-2 py-1 text-caption" key={skill}>{skill}</span>)}</div><FilesAndLinks files={item.files} links={item.links}/>{error&&<p role="alert" className="text-label text-error">{error}</p>}{confirm?<div className="space-y-3 rounded-xl bg-error-soft p-3"><p className="text-label text-error">نمونه‌کار از پاسپورت حذف شود؟ خود قرارداد یا همکاری حذف نمی‌شود.</p><div className="flex gap-2"><Button color="error" loading={busy} disabled={busy} onClick={()=>void remove()}>حذف نمونه‌کار</Button><Button variant="secondary" disabled={busy} onClick={()=>setConfirm(false)}>انصراف</Button></div></div>:<div className="flex flex-wrap gap-2"><Button variant="secondary" startIcon={<Pencil size={15}/>} onClick={onEdit}>ویرایش نمونه‌کار</Button><Button color="error" variant="text" startIcon={<Trash2 size={15}/>} onClick={()=>setConfirm(true)}>حذف</Button></div>}</div></Dialog>;
+}

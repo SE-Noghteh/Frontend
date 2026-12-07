@@ -1,7 +1,8 @@
+import { AuthHeading } from "../../Shared/AuthHeading";
 import { useForm, Controller, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { Input } from "../../Shared/AuthInputs";
+import { Dropdown } from "@/components/ui/Dropdown";
 import { Button } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { FileUploadBox } from "../FileUploadBox";
@@ -147,8 +148,7 @@ export function BasicInfoStep({ onNext, defaultValues, fieldIssues }: BasicInfoS
     <FormProvider {...methods}>
       <form onSubmit={handleSubmit(onNext)} className="flex flex-col gap-4">
         <div className="text-right mb-2">
-          <h2 className="text-card-title font-bold" style={{ color: "var(--color-text-primary)" }}>اطلاعات پایه</h2>
-          <p className="text-label text-text-secondary mt-1">اول کمی از خودت بگو تا فرصت‌های مناسب تو را پیدا کنیم.</p>
+          <AuthHeading>اطلاعات پایه</AuthHeading>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -167,30 +167,23 @@ export function BasicInfoStep({ onNext, defaultValues, fieldIssues }: BasicInfoS
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Select 
-            label="استان" 
-            isRequired 
-            options={provinceOptions} 
-            {...register("province")} 
-            error={mergeError("province", errors.province?.message, currentValues.province, defaultValues?.province)} 
-          />
-          <Select 
-            label="شهر" 
-            isRequired 
-            options={cityOptions} 
-            disabled={!selectedProvince} 
-            {...register("city")} 
-            error={mergeError("city", errors.city?.message, currentValues.city, defaultValues?.city)} 
-          />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="seeker-province" className="text-label font-bold text-text-primary">استان</label>
+            <Controller control={control} name="province" render={({field}) => <Dropdown id="seeker-province" value={field.value ?? ""} options={provinceOptions.map((option: {value:string}) => option.value)} onChange={value => { field.onChange(value); field.onBlur(); }} error={Boolean(mergeError("province", errors.province?.message, currentValues.province, defaultValues?.province))} />}/>
+            {mergeError("province", errors.province?.message, currentValues.province, defaultValues?.province) && <p className="text-caption text-error">{mergeError("province", errors.province?.message, currentValues.province, defaultValues?.province)}</p>}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="seeker-city" className="text-label font-bold text-text-primary">شهر</label>
+            <Controller control={control} name="city" render={({field}) => <Dropdown id="seeker-city" value={field.value ?? ""} options={cityOptions.map((option: {value:string}) => option.value)} disabled={!selectedProvince || isLoadingCities} onChange={value => { field.onChange(value); field.onBlur(); }} error={Boolean(mergeError("city", errors.city?.message, currentValues.city, defaultValues?.city))} />}/>
+            {mergeError("city", errors.city?.message, currentValues.city, defaultValues?.city) && <p className="text-caption text-error">{mergeError("city", errors.city?.message, currentValues.city, defaultValues?.city)}</p>}
+          </div>
         </div>
-        <p className="text-caption text-text-secondary -mt-2 text-right">با تغییر استان، شهر ناسازگار پاک می‌شود.</p>
 
         <Input 
           label="نشانی کامل محل سکونت" 
           isRequired 
           {...register("address")} 
-          error={mergeError("address", errors.address?.message, currentValues.address, defaultValues?.address)} 
-          helperText="نشانی خصوصی است و در پروفایل عمومی نمایش داده نمی‌شود." 
+          error={mergeError("address", errors.address?.message, currentValues.address, defaultValues?.address)}  
         />
         
         <Input 
@@ -198,8 +191,7 @@ export function BasicInfoStep({ onNext, defaultValues, fieldIssues }: BasicInfoS
           isRequired 
           placeholder="**********" 
           {...register("postalCode")} 
-          error={mergeError("postal_code", errors.postalCode?.message, currentValues.postalCode, defaultValues?.postalCode)} 
-          helperText="عدد انگلیسی وارد شود" 
+          error={mergeError("postal_code", errors.postalCode?.message, currentValues.postalCode, defaultValues?.postalCode)}  
         />
         
         <Input 
@@ -207,29 +199,31 @@ export function BasicInfoStep({ onNext, defaultValues, fieldIssues }: BasicInfoS
           isRequired 
           placeholder="**********" 
           {...register("nationalCode")} 
-          error={mergeError("national_code", errors.nationalCode?.message, currentValues.nationalCode, defaultValues?.nationalCode)} 
-          helperText="بدون خط تیره و فاصله" 
+          error={mergeError("national_code", errors.nationalCode?.message, currentValues.nationalCode, defaultValues?.nationalCode)}  
         />
 
-        <FormBirthDateInput 
-          adminError={getAdminError("birth_date", currentValues.birthDateObj, defaultValues?.birthDateObj)} 
-          initialBirthDate={defaultValues?.birthDateObj as any}
-        />
+        <div className="auth-birth-gender grid grid-cols-1 gap-4 md:grid-cols-2 items-start">
+          <FormBirthDateInput 
+            adminError={getAdminError("birth_date", currentValues.birthDateObj, defaultValues?.birthDateObj)} 
+            initialBirthDate={defaultValues?.birthDateObj as any}
+          />
 
-        <Controller
-          name="gender"
-          control={control}
-          render={({ field }) => (
-            <RadioGroup 
-              label="جنسیت" 
-              isRequired 
-              options={genderOptions} 
-              value={field.value} 
-              onChange={field.onChange} 
-              error={mergeError("gender", errors.gender?.message, currentValues.gender, defaultValues?.gender)} 
-            />
-          )}
-        />
+          <Controller
+            name="gender"
+            control={control}
+            render={({ field }) => (
+              <RadioGroup 
+                label="جنسیت" 
+                isRequired 
+                options={genderOptions} 
+                value={field.value} 
+                onChange={field.onChange} 
+                error={mergeError("gender", errors.gender?.message, currentValues.gender, defaultValues?.gender)} 
+              />
+            )}
+          />
+
+        </div>
 
         <div className="flex flex-col gap-1.5 mt-2">
           <label className="text-label text-text-primary font-medium">تصویر صفحه اول شناسنامه کارجو <span className="text-status-error">*</span></label>
@@ -244,7 +238,7 @@ export function BasicInfoStep({ onNext, defaultValues, fieldIssues }: BasicInfoS
             error={mergeError("identity_document", errors.idCardImage?.message, currentValues.idCardImage, defaultValues?.idCardImage)}
           />
           <p className="text-caption text-text-secondary text-right leading-relaxed mt-1">
-            فرمت مجاز: تصویر JPG یا PNG - حداکثر ۵ مگابایت.<br />تصویر شناسنامه فقط برای بررسی هویت استفاده می‌شود و عمومی نیست.
+            فرمت مجاز: تصویر JPG یا PNG - حداکثر ۵ مگابایت.
           </p>
         </div>
 
@@ -256,9 +250,6 @@ export function BasicInfoStep({ onNext, defaultValues, fieldIssues }: BasicInfoS
             onChange={(file) => setValue("identityVideo", file as any, { shouldValidate: true })} 
             error={mergeError("verification_video", errors.identityVideo?.message, currentValues.identityVideo, defaultValues?.identityVideo)} 
           />
-          <p className="text-caption text-text-secondary text-right leading-relaxed mt-1">
-            ویدیو فقط برای بررسی هویت استفاده می‌شود و عمومی نیست.
-          </p>
         </div>
 
         <Controller
@@ -279,10 +270,6 @@ export function BasicInfoStep({ onNext, defaultValues, fieldIssues }: BasicInfoS
             ادامه، اطلاعات حساب
           </Button>
         </div>
-
-        <p className="text-caption text-text-secondary text-right mt-2">
-          اطلاعات خصوصی است و فقط برای ساخت پروفایل استفاده می‌شود.
-        </p>
       </form>
     </FormProvider>
   );

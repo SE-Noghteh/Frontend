@@ -1,4 +1,7 @@
-import { useMemo, useState } from "react";
+import { scrollAuthForm } from "../Shared/scrollAuthForm";
+import { AuthActions } from "../Shared/AuthActions";
+import { AuthHeading } from "../Shared/AuthHeading";
+import { useEffect, useMemo, useState } from "react";
 import {
   Link,
   useSearchParams,
@@ -14,11 +17,8 @@ import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
 import { ParentConsentVideo } from "@/components/features/Auth/Parent/ParentConsentVideo";
 import { ParentDocumentUpload } from "@/components/features/Auth/Parent/ParentDocumentUpload";
 import { ParentOtpDialog } from "@/components/features/Auth/Parent/ParentOtpDialog";
-import {
-  getParentPasswordChecks,
-  isValidParentPassword,
-  ParentPasswordCriteria,
-} from "@/components/features/Auth/Parent/ParentPasswordCriteria";
+import { ParentPasswordCriteria } from "@/components/features/Auth/Parent/ParentPasswordCriteria";
+import { getParentPasswordError } from "@/utils/passwordValidation";
 import { ParentStepper } from "@/components/features/Auth/Parent/ParentStepper";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -160,6 +160,7 @@ export function ParentSignupFlow() {
     useState<1 | 2 | 3 | 4>(
       restoredDraft?.step ?? 1,
     );
+  useEffect(() => { scrollAuthForm(); }, [step]);
   const [code, setCode] = useState(
     restoredDraft?.code ??
       normalizeInvitationCode(initialCode),
@@ -307,18 +308,8 @@ export function ParentSignupFlow() {
 
   const validateAccount = (): boolean => {
     const next: FormErrors = {};
-    const passwordChecks =
-      getParentPasswordChecks(password);
-
-    if (!isValidParentPassword(password)) {
-      if (!passwordChecks.maxBytes) {
-        next.password =
-          "رمز عبور نباید بیشتر از ۷۲ بایت باشد.";
-      } else {
-        next.password =
-          "رمز عبور باید همه شرایط مشخص‌شده را داشته باشد.";
-      }
-    }
+    const passwordError = getParentPasswordError(password);
+    if (passwordError) next.password = passwordError;
 
     if (
       !confirmPassword ||
@@ -509,9 +500,7 @@ export function ParentSignupFlow() {
       >
         <ParentStepper step={1} />
 
-        <h1 className="text-page-title font-black text-text-primary">
-          ساخت حساب والد
-        </h1>
+        <AuthHeading>ساخت حساب والد</AuthHeading>
 
         <p className="mt-1 text-label leading-7 text-text-secondary">
           برای امنیت کارجو، ساخت حساب والد
@@ -530,7 +519,6 @@ export function ParentSignupFlow() {
             error={
               inviteError ?? undefined
             }
-            helperText="کد را دقیقاً مطابق پیام دعوت وارد کن."
             onChange={(event) => {
               setCode(
                 normalizeInvitationCode(
@@ -542,10 +530,7 @@ export function ParentSignupFlow() {
           />
         </div>
 
-        <div
-          dir="rtl"
-          className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]"
-        >
+        <AuthActions>
           <Link
             to="/parent/login"
             className="btn w-full"
@@ -563,7 +548,7 @@ export function ParentSignupFlow() {
           >
             مرحله بعدی
           </Button>
-        </div>
+        </AuthActions>
       </form>
     );
   }
@@ -587,15 +572,7 @@ export function ParentSignupFlow() {
         ) : null}
 
         <div>
-          <h1 className="text-page-title font-black text-text-primary">
-            اطلاعات والد
-          </h1>
-
-          <p className="mt-1 text-label leading-7 text-text-secondary">
-            اطلاعات دعوت قابل تغییر نیست و
-            مدارک فقط برای احراز هویت استفاده
-            می‌شوند.
-          </p>
+          <AuthHeading>اطلاعات والد</AuthHeading>
         </div>
 
         <div className="mt-5 space-y-4">
@@ -604,7 +581,6 @@ export function ParentSignupFlow() {
             value={parentName}
             disabled
             readOnly
-            helperText="همان نامی که در دعوت ثبت شده است."
           />
 
           <div>
@@ -640,11 +616,7 @@ export function ParentSignupFlow() {
               <p className="mt-1 text-caption text-error">
                 {errors.relationship}
               </p>
-            ) : (
-              <p className="mt-1 text-caption text-text-secondary">
-                مادر، پدر یا سرپرست قانونی.
-              </p>
-            )}
+            ) : null}
           </div>
 
           <AuthField
@@ -656,7 +628,6 @@ export function ParentSignupFlow() {
             disabled
             readOnly
             locked
-            helperText="این شماره از دعوت کارجو آمده و قابل تغییر نیست."
           />
         </div>
 
@@ -678,10 +649,6 @@ export function ParentSignupFlow() {
         <div className="mt-6">
           <ParentConsentVideo
             file={consentVideo}
-            parentName={parentName}
-            jobSeekerName={
-              invitation?.job_seeker_first_name
-            }
             error={errors.video}
             onChange={(file) => {
               setConsentVideo(file);
@@ -694,10 +661,7 @@ export function ParentSignupFlow() {
           />
         </div>
 
-        <div
-          dir="rtl"
-          className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]"
-        >
+        <AuthActions>
           <Button
             type="button"
             variant="secondary"
@@ -716,7 +680,7 @@ export function ParentSignupFlow() {
           >
             مرحله بعدی
           </Button>
-        </div>
+        </AuthActions>
       </div>
     );
   }
@@ -730,9 +694,7 @@ export function ParentSignupFlow() {
         <ParentStepper step={3} />
 
         <div>
-          <h1 className="text-page-title font-black text-text-primary">
-            حساب کاربری
-          </h1>
+          <AuthHeading>حساب کاربری</AuthHeading>
 
           <p className="mt-1 text-label leading-7 text-text-secondary">
             رمز عبور حساب والد را تنظیم کن و
@@ -862,10 +824,7 @@ export function ParentSignupFlow() {
           </AuthNotice>
         ) : null}
 
-        <div
-          dir="rtl"
-          className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]"
-        >
+        <AuthActions>
           <Button
             type="button"
             variant="secondary"
@@ -883,7 +842,7 @@ export function ParentSignupFlow() {
           >
             ارسال کد تأیید
           </Button>
-        </div>
+        </AuthActions>
       </form>
 
       <ParentOtpDialog

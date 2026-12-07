@@ -1,7 +1,9 @@
+import { AuthActions } from "../../Shared/AuthActions";
+import { AuthHeading } from "../../Shared/AuthHeading";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { PhoneInput } from "@/components/ui/PhoneInput";
-import { PasswordInput } from "@/components/ui/PasswordInput";
+import { AuthPhoneInput as PhoneInput } from "../../Shared/AuthPhoneInput";
+import { PasswordInput } from "../../Shared/AuthInputs";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { registerAccountSchema, type RegisterAccountFormValues } from "@/schemas/registerJobSeekerSchema";
@@ -54,7 +56,7 @@ function rawError(error: unknown): string {
 const EDIT_MODE_PASSWORD_PLACEHOLDER = "EditMode@1234";
 
 export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditing, originalPhone, fieldIssues }: AccountStepProps) {
-  const { register, handleSubmit, trigger, getValues, watch, formState: { errors, touchedFields, isValid } } = useForm<RegisterAccountFormValues>({
+  const { register, handleSubmit, trigger, getValues, watch, formState: { errors, isValid } } = useForm<RegisterAccountFormValues>({
     resolver: yupResolver(registerAccountSchema),
     mode: "onTouched",
     defaultValues: {
@@ -188,9 +190,9 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
 
   return (
     <>
-      <form onSubmit={handleSubmit(onSubmitHandler)} className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit(onSubmitHandler)} className="flex flex-col gap-4">
         <div className="text-right mb-2">
-          <h2 className="text-card-title font-bold" style={{ color: "var(--color-text-primary)" }}>اطلاعات حساب</h2>
+          <AuthHeading>اطلاعات حساب</AuthHeading>
           <p className="text-label text-text-secondary mt-2">
             {isEditing
               ? "شماره همراه خود را بررسی کنید. در صورت نیاز می‌توانید آن را تغییر دهید."
@@ -238,7 +240,7 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
               error={errors.password?.message}
               autoComplete="new-password"
             >
-              {password && <PasswordCriteria password={password} isTouched={touchedFields.password} />}
+              <PasswordCriteria password={password} />
             </PasswordInput>
 
             <PasswordInput
@@ -259,21 +261,22 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
             {...register("termsAccepted")}
             disabled={isEditing}
           />
+          <a href="/parent/terms?from=jobseeker" target="_blank" rel="noopener noreferrer" className="self-start text-caption font-bold text-action-primary hover:underline">مشاهده قوانین زدلنسر و حریم خصوصی</a>
         </div>
 
-        <div className="flex gap-3 sm:gap-4 mt-6">
-          <Button type="button" variant="secondary" onClick={onPrev} disabled={busy} className="flex-1 whitespace-nowrap">
+        <AuthActions>
+          <Button type="button" variant="secondary" onClick={onPrev} disabled={busy} fullWidth>
             بازگشت
           </Button>
           <Button
             type="submit"
             variant="primary"
-            className="flex-1 whitespace-nowrap"
+            fullWidth
             disabled={isEditing ? busy : (!isValid || !isCodeSent || busy)}
           >
             {isLoggingIn ? "در حال ورود..." : "ادامه: اطلاعات والد"}
           </Button>
-        </div>
+        </AuthActions>
       </form>
 
       {sendCodeToastError && (

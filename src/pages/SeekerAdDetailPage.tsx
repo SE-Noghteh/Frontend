@@ -33,7 +33,7 @@ export default function SeekerAdDetailPage() {
     isError,
   } = useOpportunity(adId);
 
-  const { requests } = useSeekerRequests();
+  const { requests, isPending: isApplicationPending, isError: isApplicationError, refetch: refetchApplications } = useSeekerRequests();
   const request = requests.find(item => item.sourceOpportunityId === adId);
   const submitOpportunityApplication = useSubmitSeekerApplication();
 
@@ -162,6 +162,9 @@ export default function SeekerAdDetailPage() {
             state={state}
             isSaved={isSaved}
             requestId={request?.id}
+            applicationCheckPending={isApplicationPending}
+            applicationCheckError={isApplicationError}
+            onRetryApplicationCheck={() => void refetchApplications()}
             onApply={() => setIsApplyOpen(true)}
             onToggleSave={handleToggleSave}
           />

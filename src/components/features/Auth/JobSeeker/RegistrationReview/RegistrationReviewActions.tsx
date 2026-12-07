@@ -6,15 +6,16 @@ import type { AdminApprovalStatus } from "@/types/Auth/jobSeeker_registrationRev
 interface Props {
   status: AdminApprovalStatus; 
   onEdit?: () => void;
+  onApproved: () => void;
 }
 
-export function RegistrationReviewActions({ status, onEdit }: Props) {
+export function RegistrationReviewActions({ status, onEdit, onApproved }: Props) {
   const navigate = useNavigate();
 
   return (
     <div className="flex flex-col gap-3 mt-6 w-full">
       {status === "approved" && (
-        <Button variant="primary" fullWidth onClick={() => navigate("/seeker")}>
+        <Button variant="primary" fullWidth onClick={onApproved}>
           ورود به حساب کارجویی
         </Button>
       )}
@@ -42,7 +43,6 @@ export function RegistrationReviewActions({ status, onEdit }: Props) {
       </Button>
 
       <Button variant="secondary" fullWidth onClick={() => {
-        localStorage.removeItem("hasSeenApprovalToast");
         localStorage.removeItem("hasSeenCancelledToast");
         useAuthStore.getState().logout(); 
         navigate("/jobseekerlogin");

@@ -1,5 +1,8 @@
 import * as yup from "yup";
 import { normalizeDigits } from "@/utils/normalizeDigits";
+import { passwordSchema } from "@/schemas/passwordSchema";
+
+export { passwordSchema };
 
 // ==========================================
 // 1. Base Fields (Shared)
@@ -9,15 +12,6 @@ export const phoneSchema = yup
   .required("شماره همراه را وارد کنید")
   .transform((value) => (value ? normalizeDigits(value) : value))
   .matches(/^09\d{9}$/, "شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود");
-
-export const passwordSchema = yup
-  .string()
-  .required("رمز عبور را وارد کنید")
-  .min(12, "رمز عبور باید حداقل ۱۲ کاراکتر باشد")
-  .matches(/[a-z]/, "باید شامل حرف کوچک باشد")
-  .matches(/[A-Z]/, "باید شامل حرف بزرگ باشد")
-  .matches(/[0-9]/, "باید شامل عدد باشد")
-  .matches(/[!@#$%^&*(),.?":{}|<>]/, "باید شامل یک نماد باشد");
 
 // ==========================================
 // 2. Step 1: Basic Info

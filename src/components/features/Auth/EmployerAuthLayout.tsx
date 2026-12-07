@@ -13,12 +13,15 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, activeTab, onTabChange, userType }: AuthLayoutProps) {
   return (
-    <div className={`min-h-screen bg-white flex flex-col w-full${userType === "employer" ? " employer-auth" : ""}`}>
+    <div className={`h-screen overflow-hidden bg-white flex flex-col w-full${userType === "employer" ? " employer-auth" : ""}`}>
       
-      <div className="flex flex-col lg:flex-row-reverse flex-1 w-full relative">
+      <div className="flex flex-col lg:flex-row-reverse flex-1 w-full relative min-h-0">
         
         {/* ستون فرم (در موبایل میاد پایین) */}
-        <div className="w-full lg:w-[59.375%] flex flex-col bg-white z-10 order-last lg:order-none">
+        <div
+          id="auth-form-scroll"
+          className="w-full lg:w-[59.375%] flex flex-col bg-white z-10 order-last lg:order-none overflow-y-auto"
+        >
           
           {/* هدر دسکتاپ: توی ستون فرم */}
           <div className="hidden lg:block px-0 pt-4 pb-2">
@@ -39,15 +42,15 @@ export function AuthLayout({ children, activeTab, onTabChange, userType }: AuthL
         </div>
 
         {/* ستون عکس و هدر موبایل */}
-        <div className="w-full lg:w-[40.625%] relative flex flex-col order-first lg:order-none">
+        <div className="w-full lg:w-[40.625%] relative flex flex-col order-first lg:order-none overflow-hidden">
           
           {/* هدر موبایل: فضای سفید بالای عکس */}
           <div className="block lg:hidden w-full px-0 pt-4 pb-2 bg-white z-10 relative">
             <AuthHeader onLoginClick={() => onTabChange("login")} />
           </div>
 
-          {/* عکس */}
-          <div className="w-full h-45 lg:h-[calc(137vh-0px)] relative overflow-hidden">
+          {/* عکس - ثابت */}
+          <div className="w-full h-45 lg:flex-1 relative overflow-hidden">
             <AuthImagePanel userType={userType} />
           </div>
 
@@ -55,8 +58,8 @@ export function AuthLayout({ children, activeTab, onTabChange, userType }: AuthL
 
       </div>
 
-      {/* فوتر */}
-      <footer className="w-full bg-action-primary text-white py-3 px-8 flex justify-between items-center text-caption z-20 relative">
+      {/* فوتر - نوار آبی */}
+      <footer className="w-full bg-action-primary text-white py-3 px-8 flex justify-between items-center text-caption z-20 relative shrink-0">
         <span>زدلنسر؛ شروع راه تو</span>
         <span><a href="#" className="text-white hover:underline mr-1">نیاز به راهنمایی داری؟ </a></span>
       </footer>

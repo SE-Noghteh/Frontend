@@ -1,3 +1,4 @@
+import { acknowledgeApproval } from "@/utils/approvalAcknowledgement";
 import { getRoleToken, loginDestination } from "@/services/api/session";
 import {
   ArrowLeft,
@@ -148,6 +149,7 @@ export default function ParentCasePage() {
           </AuthNotice>
           <Link
             to="/parent/dashboard"
+            onClick={() => { if (parent.admin_approval_status === "approved") acknowledgeApproval("parent", parent.id); }}
             className="btn w-full"
             data-variant="primary"
             data-size="md"

@@ -1,11 +1,12 @@
 import { getEmployerAccessToken, PostingApiError } from "@/services/Employer/postingApi";
 import type { AgreementStatus, AgreementScenario, EmployerAgreement } from "@/types/Agreement/agreement";
 
-import type { ServerTerms, ServerWorkflow, ServerSchedule, ServerPaymentMode } from "./agreementWorkflowApi";
+import { parentPaymentAllowed, parentPaymentError } from "@/utils/contractParentApproval";
+import type { ServerTerms, ServerWorkflow, ServerSchedule, ServerPaymentMode, ServerVersion } from "./agreementWorkflowApi";
 
 interface ApiAgreement {
   id: number; title: string; description?: string; status: AgreementStatus; amount_toman: number;
-  held_amount_toman?: number; requires_parent_approval: boolean; terms?: Record<string, unknown>;
+  held_amount_toman?: number; requires_parent_approval?: boolean; terms?: Record<string, unknown>;
   created_at?: string; updated_at?: string;
   active_version_id?:number; allowed_actions?:string[]; workflow?:ServerWorkflow; opportunity_type?:"work"|"internship"; payment_schedule?:ServerSchedule; payment_mode?:ServerPaymentMode;
   delivery_status?:string; dispute_status?:string; settlement_status?:string; delivery_deadline?:string; ends_at?:string; delivery_overdue?:boolean; seeker_decision_deadline?:string; parent_decision_deadline?:string; payment_deadline?:string;
@@ -48,7 +49,7 @@ export function agreementFromApi(value: ApiAgreement): EmployerAgreement {
   return {
     id: String(value.id), adId: String(value.job_posting_id), title: value.title, description: value.description ?? "",
     applicantName: "کارجوی انتخاب‌شده", applicantInitial: "ک", applicantAge: 0, applicantRole: "",
-    requiresParentApproval: value.requires_parent_approval, status: value.status, scenario: scenarioByStatus[value.status],
+    requiresParentApproval: typeof value.requires_parent_approval === "boolean" ? value.requires_parent_approval : undefined, status: value.status, scenario: scenarioByStatus[value.status],
     employerId: value.employer_id, createdAt: value.created_at, updatedAt: value.updated_at, startDate: typeof terms.start_date === "string" ? terms.start_date : value.starts_at,
     workMode: terms.work_mode === "online" || terms.work_mode === "onsite" || terms.work_mode === "hybrid" ? terms.work_mode : undefined,
     amount: value.amount_toman, heldAmount: value.held_amount_toman ?? 0,
@@ -76,7 +77,17 @@ export async function getEmployerAgreements() {
     if (values.length < 100) return agreements;
   }
 }
-export async function getEmployerAgreement(id: number) { return agreementFromApi(await agreementRequest<ApiAgreement>(`/contracts/${id}`)); }
+export async function getEmployerAgreement(id: number) {
+  const agreement = agreementFromApi(await agreementRequest<ApiAgreement>(`/contracts/${id}`));
+  // Read the documented version approvals if they are omitted from the detail.
+  if (agreement.requiresParentApproval !== false && agreement.activeVersionId && !agreement.serverWorkflow?.versions?.find(v => v.id === agreement.activeVersionId)?.approvals) {
+    try {
+      const versions = await agreementRequest<ServerVersion[]>(`/contracts/${id}/versions`);
+      if (Array.isArray(versions)) agreement.serverWorkflow = { ...agreement.serverWorkflow, versions };
+    } catch { /* Missing evidence leaves payment blocked, not implicitly approved. */ }
+  }
+  return agreement;
+}
 export async function cancelEmployerAgreement(id: number) { return agreementFromApi(await agreementRequest<ApiAgreement>(`/employer/contracts/${id}/cancellation`, { method: "PUT" })); }
 export type AgreementPaymentStatus = NonNullable<EmployerAgreement["paymentStatus"]>;
 export interface AgreementPayment {
@@ -89,6 +100,8 @@ export interface AgreementPayment {
 
 export async function createAgreementPayment(id: number, idempotencyKey: string) {
   if (!Number.isSafeInteger(id) || id < 1 || !idempotencyKey || idempotencyKey.length > 128) throw new Error("شناسه پرداخت معتبر نیست.");
+  const fresh = await getEmployerAgreement(id);
+  if (fresh.status !== "awaiting_employer_payment" || !parentPaymentAllowed(fresh)) throw new Error(parentPaymentError);
   const result = await agreementRequest<AgreementPayment>(`/employer/contracts/${id}/payments`, { method: "POST", headers: { "Idempotency-Key": idempotencyKey } });
   if (!result || result.contract_id !== id || !["pending", "failed", "held", "simulated", "requires_reconciliation"].includes(result.status)) throw new Error("پاسخ پرداخت معتبر نیست؛ وضعیت توافق را بررسی کنید.");
   return result;

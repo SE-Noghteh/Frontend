@@ -1,6 +1,10 @@
+import { AuthActions } from "../Shared/AuthActions";
+import { scrollAuthForm } from "../Shared/scrollAuthForm";
+import { EmployerStepper } from "./EmployerStepper";
+import { AuthHeading } from "../Shared/AuthHeading";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Input } from "../Shared/AuthInputs";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { legalEntityLabels, representativePositionLabels, optionKey } from "./employerSelectOptions";
 import { EmployerDocumentsForm } from "./EmployerDocumentsForm";
@@ -41,7 +45,7 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
   const [step, setStep] = useState(2);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollAuthForm();
   }, [step]);
 
   const handleChange = (field: string, value: string | boolean | string[]) => {
@@ -151,19 +155,11 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full text-right font-vazirmatn pb-12 mt-2" dir="rtl">
-      <div className="flex items-center justify-between w-full border-b border-border-decorative pb-3 mb-2 text-[13px] font-medium text-text-secondary">
-        <div>نوع کارفرما</div>
-        <div className="text-text-primary border-b-2 border-action-primary pb-3 -mb-3.5">اطلاعات هویتی</div>
-        <div>مدارک</div>
-        <div>حساب کاربری</div>
-        <div>پایان</div>
-      </div>
+    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4 text-right" dir="rtl">
+      <EmployerStepper step={2} />
 
-      <div className="text-right mb-1 mt-[-10px]">
-        <h1 style={{ fontFamily: "Vazirmatn", fontSize: "28px", fontWeight: "bold", color: "#262321" }}>
-          اطلاعات سازمان و نماینده
-        </h1>
+      <div className="text-right">
+        <AuthHeading>اطلاعات سازمان و نماینده</AuthHeading>
       </div>
 
       <div className="flex flex-col gap-5">
@@ -199,7 +195,7 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
               disabled={isLoadingOptions}
               error={Boolean(errors.province)}
             />
-            {errors.province && <p className="text-red-500 text-caption">{errors.province}</p>}
+            {errors.province && <p className="text-error text-caption">{errors.province}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="legal-city" className="text-label text-text-primary font-medium">شهر <span className="text-status-error">*</span></label>
@@ -211,7 +207,7 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
               disabled={!formData.province || isLoadingOptions}
               error={Boolean(errors.city)}
             />
-            {errors.city && <p className="text-red-500 text-caption">{errors.city}</p>}
+            {errors.city && <p className="text-error text-caption">{errors.city}</p>}
           </div>
         </div>
 
@@ -278,7 +274,7 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
                   <button 
                     type="button" 
                     onClick={() => handleActivityToggle(activity)} 
-                    className="hover:text-red-500 transition-colors"
+                    className="hover:text-error transition-colors"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -290,20 +286,20 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
             </div>
           )}
 
-          {errors.activities && <p className="text-red-500 text-caption mt-1">{errors.activities}</p>}
+          {errors.activities && <p className="text-error text-caption mt-1">{errors.activities}</p>}
         </div>
 
         <Input label="وب‌سایت یا صفحه کسب‌وکار" placeholder="https://example.com" type="url" dir="ltr" value={formData.website} onChange={(e) => handleChange("website", e.target.value)} />
       </div>
 
-      <div className="flex items-center gap-3 mt-6">
-        <Button type="button" onClick={onBack} className="w-24 border border-action-primary !text-action-primary bg-transparent hover:bg-surface-hover py-2.5 rounded-lg font-bold transition-colors">
-          قبلی
+      <AuthActions>
+          <Button type="button" onClick={onBack} variant="secondary" fullWidth>
+          بازگشت
         </Button>
-        <Button type="submit" className="flex-1 bg-action-primary hover:bg-action-hover text-white py-2.5 rounded-lg font-bold transition-colors">
+          <Button type="submit" fullWidth>
           ادامه؛ بارگذاری مدارک
         </Button>
-      </div>
+        </AuthActions>
     </form>
   );
 }

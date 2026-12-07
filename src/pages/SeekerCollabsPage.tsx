@@ -14,7 +14,7 @@ const tabs:{value:CollaborationTab;label:string}[]=[{value:"all",label:"همه"}
 export default function SeekerCollabsPage() {
   const [tab,setTab]=useState<CollaborationTab>("all"); const query=useSeekerCollaborationCards(tab); const collabs=query.data?.data??[];
   return <div className="flex flex-col gap-4 lg:gap-5">
-    <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/seeker/collabs"},{label:"فهرست"}]} title="همکاری‌ها" subtitle={query.data?`${toPersianDigits(query.data.active_count)} همکاری فعال · ${toPersianDigits(query.data.total)} همکاری در این دسته`:undefined} action={<Button variant="secondary" onClick={()=>void query.refetch()} loading={query.isFetching}>به‌روزرسانی</Button>}/>
+    <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/seeker/collabs"},{label:"فهرست"}]} title="همکاری‌ها" subtitle={query.data?`${toPersianDigits(query.data.active_count)} همکاری فعال · ${toPersianDigits(query.data.total)} همکاری در این دسته`:undefined}/>
     <TabPills tabs={tabs} value={tab} onChange={setTab} ariaLabel="وضعیت همکاری‌ها"/>
     {query.isPending?<SectionCard>در حال دریافت همکاری‌ها...</SectionCard>:null}
     {query.isError?<SectionCard><p role="alert" className="text-error">{seekerApiError(query.error)}</p><Button variant="secondary" onClick={()=>void query.refetch()}>تلاش مجدد</Button></SectionCard>:null}

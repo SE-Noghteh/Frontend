@@ -1,10 +1,10 @@
-import { SessionExpiredNotice } from "@/components/features/Auth/SessionExpiredNotice";
+import { hasAcknowledgedApproval } from "@/utils/approvalAcknowledgement";
+import { useAuthStore } from "@/store/auth/useAuthStore";
+import { getSignupStatus } from "@/services/Auth/employerAuthService";
 import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { PasswordInput } from "@/components/ui/PasswordInput";
+import { SharedLoginForm } from "../Shared/SharedLoginForm";
 import { Toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useToastStore } from "@/store/ui/useToastStore";
@@ -76,69 +76,41 @@ export function EmployerLoginForm() {
       return;
     }
 
-    // The auth hook returns true only when the employer login request succeeds.
-    // Do not use a possibly stale localStorage token as the success condition.
     const loginSucceeded = await login(formData, "employer");
     if (!loginSucceeded) return;
 
     showGlobalToast({
       tone: "success",
       title: "ورود موفقیت‌آمیز",
-      description: "خوش آمدید! در حال ورود به داشبورد کارفرما هستید.",
+      description: "خوش آمدید!",
     });
-    navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/ads", { replace: true });
+
+    const userId = useAuthStore.getState().user?.id;
+    const type = localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real";
+    if (userId && hasAcknowledgedApproval("employer", `${type}:${userId}`)) {
+      try {
+        const review = await getSignupStatus(type);
+        if (review.status === "approved") {
+          navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/ads", { replace: true });
+          return;
+        }
+      } catch { /* The status page displays the backend error. */ }
+    }
+    const target = safeReturnTo("employer", params.get("returnTo"));
+    navigate(target ? `/employer/status?${new URLSearchParams({ returnTo: target })}` : "/employer/status", { replace: true });
   };
 
   return (
-    <form
+    <SharedLoginForm
+      title="ورود کارفرما"
+      description="با شمارهٔ موبایل و رمز عبور وارد پنل کارفرما شو و آگهی‌ها و همکاری‌هایت را مدیریت کن."
+      mobile={{ value: formData.mobile, error: fieldErrors.mobile, onChange: (e) => handleChange("mobile", e.target.value) }}
+      password={{ value: formData.password, error: fieldErrors.password, onChange: (e) => handleChange("password", e.target.value) }}
+      forgotPasswordTo="/employer/forgot-password"
+      signupTo="/employerlogin?mode=signup"
+      isLoading={isLoading}
       onSubmit={handleSubmit}
-      className="flex flex-col gap-6 w-full text-right font-vazirmatn pb-12 relative"
-      dir="rtl"
     >
-      <div className="text-right mb-3">
-        <h1 style={{ fontFamily: "Vazirmatn", fontSize: "32px", fontWeight: "bold", color: "#262321" }}>
-          ورود کارفرما
-        </h1>
-        <p className="text-label text-text-secondary leading-relaxed">
-          با شمارهٔ موبایل و رمز عبور وارد پنل کارفرما شو و آگهی‌ها و همکاری‌هایت را مدیریت کن.
-        </p>
-      </div>
-
-      <SessionExpiredNotice />
-
-      <Input
-        label="شماره موبایل"
-        isRequired
-        type="tel"
-        dir="rtl"
-        placeholder="09xx xxx xxxx"
-        helperText="شماره موبایل خود را وارد کنید."
-        value={formData.mobile}
-        onChange={(e) => handleChange("mobile", e.target.value)}
-        error={fieldErrors.mobile}
-      />
-
-      <PasswordInput
-        label="رمز عبور"
-        isRequired
-        placeholder="••••••••"
-        helperText="رمز عبور خود را وارد کنید."
-        value={formData.password}
-        onChange={(e) => handleChange("password", e.target.value)}
-        error={fieldErrors.password}
-      >
-        <a
-          href="/employer/forgot-password"
-          className="text-label font-bold text-action-primary hover:underline mt-2 inline-block"
-        >
-          فراموشی رمز
-        </a>
-      </PasswordInput>
-
-      <Button type="submit" loading={isLoading} fullWidth className="mt-2">
-        {isLoading ? "در حال ورود..." : "ورود"}
-      </Button>
-
       {showToast && (
         <Toast
           type="error"
@@ -148,7 +120,7 @@ export function EmployerLoginForm() {
         />
       )}
 
-      {localError && <div className="text-red-500 text-sm mt-2">{localError}</div>}
-    </form>
+      {localError && <div className="text-error text-sm mt-2">{localError}</div>}
+    </SharedLoginForm>
   );
 }

@@ -55,7 +55,6 @@ function buildSignupFormData(
     if (data.website) formData.append("website", data.website);
     data.activities.forEach((activity) => formData.append("activities", activity));
     
-    // 🔥 فایل‌های حقوقی جداگانه ارسال می‌شن
     if (documents.establishmentDocument) {
       formData.append("establishment_document", documents.establishmentDocument);
     }
@@ -137,6 +136,139 @@ export async function resetPassword(resetToken: string, newPassword: string, acc
     : "/legal-employers/reset-password";
   const response = await axiosInstance.post(endpoint, { reset_token: resetToken, new_password: newPassword });
   return response.data;
+}
+
+// ========== وضعیت و فرم ثبت‌نام (Status & Edit) ==========
+
+export type SignupStatus = "pending" | "needs_correction" | "approved" | "rejected";
+
+export interface SignupStatusResponse {
+  status: SignupStatus;
+  correction_attempts: number;
+  corrections_remaining: number;
+  max_corrections: number;
+  tracking_code: string;
+  review_message: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  submitted_at: string | null;
+  field_issues: Array<{ field: string; message: string }>;
+}
+
+export interface SignupFormResponse extends SignupStatusResponse {
+  data: Record<string, any>;
+  document_urls: Record<string, string>;
+}
+
+export async function getSignupStatus(accountType: "real" | "legal"): Promise<SignupStatusResponse> {
+  const endpoint = accountType === "real"
+    ? "/individual-employers/signup/status"
+    : "/legal-employers/signup/status";
+  const response = await axiosInstance.get(endpoint);
+  return response.data;
+}
+
+export async function getSignupForm(accountType: "real" | "legal"): Promise<SignupFormResponse> {
+  const endpoint = accountType === "real"
+    ? "/individual-employers/signup"
+    : "/legal-employers/signup";
+  const response = await axiosInstance.get(endpoint);
+  const data = response.data;
+
+  // 🔥 تبدیل birth_date به سه فیلد جدا
+  if (data?.data?.birth_date && typeof data.data.birth_date === "string") {
+    const parts = data.data.birth_date.split("/");
+    if (parts.length === 3) {
+      data.data.birth_year = parts[0];
+      data.data.birth_month = parts[1];
+      data.data.birth_day = parts[2];
+    }
+  }
+
+  return data;
+}
+
+export async function updateSignup(
+  accountType: "real" | "legal",
+  correctionAttempts: number,
+  dataFields: Record<string, any>,
+  files: {
+    identity_document?: File | null;
+    business_license?: File | null;
+    verification_video?: File | null;
+    establishment_document?: File | null;
+    activity_license?: File | null;
+    authorization_document?: File | null;
+  }
+): Promise<SignupStatusResponse> {
+  const endpoint = accountType === "real"
+    ? "/individual-employers/signup"
+    : "/legal-employers/signup";
+
+  const formData = new FormData();
+  formData.append("correction_attempts", String(correctionAttempts));
+
+  if (Object.keys(dataFields).length > 0) {
+    formData.append("data", JSON.stringify(dataFields));
+  }
+
+  if (files.identity_document) formData.append("identity_document", files.identity_document);
+  if (files.business_license) formData.append("business_license", files.business_license);
+  if (files.verification_video) formData.append("verification_video", files.verification_video);
+  if (files.establishment_document) formData.append("establishment_document", files.establishment_document);
+  if (files.activity_license) formData.append("activity_license", files.activity_license);
+  if (files.authorization_document) formData.append("authorization_document", files.authorization_document);
+
+  const response = await axiosInstance.put(endpoint, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data;
+}
+
+export async function getDocumentUrl(
+  accountType: "real" | "legal",
+  kind: "identity" | "business_license" | "verification_video" | "establishment" | "activity_license" | "authorization"
+): Promise<{ url: string; expires_in: number }> {
+  const endpoint = accountType === "real"
+    ? `/individual-employers/documents/${kind}`
+    : `/legal-employers/documents/${kind}`;
+  const response = await axiosInstance.get(endpoint);
+  return response.data;
+}
+
+// ========== ترجمه پیام‌های خطای فیلدها ==========
+
+const fieldIssueMessageTranslations: Record<string, string> = {
+  "Upload a clearer image": "لطفاً تصویر واضح‌تری آپلود کنید.",
+  "Please submit a clearer video": "لطفاً ویدیوی واضح‌تری ارسال کنید.",
+  "Please submit a clear video": "لطفاً ویدیوی واضح ارسال کنید.",
+  "Video must be clear and loud": "ویدیو باید واضح و با صدای بلند باشد.",
+  "Image is not clear": "تصویر واضح نیست.",
+  "The image is not clear": "تصویر واضح نیست.",
+  "National code does not match": "کد ملی مطابقت ندارد.",
+  "Name does not match": "نام مطابقت ندارد.",
+  "Postal code does not match": "کد پستی مطابقت ندارد.",
+  "Address is not complete": "آدرس کامل نیست.",
+  "Invalid format": "فرمت نامعتبر است.",
+  "This field is required": "این فیلد الزامی است.",
+};
+
+export function translateFieldIssueMessage(message: string): string {
+  if (!message) return "";
+  if (fieldIssueMessageTranslations[message]) {
+    return fieldIssueMessageTranslations[message];
+  }
+  const lower = message.toLowerCase();
+  if (lower.includes("clearer image") || lower.includes("image is not clear")) {
+    return "لطفاً تصویر واضح‌تری آپلود کنید.";
+  }
+  if (lower.includes("clearer video") || lower.includes("clear video")) {
+    return "لطفاً ویدیوی واضح‌تری ارسال کنید.";
+  }
+  if (lower.includes("does not match")) {
+    return "اطلاعات وارد شده مطابقت ندارد.";
+  }
+  return "این فیلد نیاز به اصلاح دارد.";
 }
 
 // ========== توابع ترجمه و مدیریت خطا ==========

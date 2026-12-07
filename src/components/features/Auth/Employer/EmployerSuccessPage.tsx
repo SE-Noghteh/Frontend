@@ -1,3 +1,5 @@
+import { EmployerStepper } from "./EmployerStepper";
+import { AuthHeading } from "../Shared/AuthHeading";
 import { Button } from "@/components/ui/Button";
 import { useNavigate } from "react-router-dom";
 
@@ -5,21 +7,13 @@ export function EmployerSuccessPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="flex flex-col gap-6 w-full text-right font-vazirmatn pb-12 mt-2" dir="rtl">
+    <div className="flex w-full flex-col gap-4 text-right" dir="rtl">
       
       {/* استپر مراحل */}
-      <div className="flex items-center justify-between w-full border-b border-border-decorative pb-3 mb-2 text-[13px] font-medium text-text-secondary">
-        <div>نوع کارفرما</div>
-        <div>اطلاعات هویتی</div>
-        <div>مدارک</div>
-        <div>حساب کاربری</div>
-        <div className="text-text-primary border-b-2 border-action-primary pb-3 -mb-3.5">پایان</div>
-      </div>
+      <EmployerStepper step={5} />
 
-      <div className="text-right -mb-4 -mt-2">
-        <h1 style={{ fontFamily: "Vazirmatn", fontSize: "28px", fontWeight: "bold", color: "#000000" }}>
-          پرونده شما ثبت شد
-        </h1>
+      <div className="text-right">
+        <AuthHeading>پرونده شما ثبت شد</AuthHeading>
       </div>
 
       {/* برچسب در حال بررسی */}

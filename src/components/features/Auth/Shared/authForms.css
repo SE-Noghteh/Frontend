@@ -1,0 +1,97 @@
+/* Hide visual required markers throughout the shared authentication flows.
+   Validation remains active; only the decorative asterisks are removed. */
+.shared-auth-layout label > span.text-label > span.text-error,
+.shared-auth-layout label:has(+ .dd) > span.text-error,
+.shared-auth-layout p.text-label > span.text-error {
+  display: none !important;
+}
+
+.shared-auth-layout .shared-signup label.text-label > span.text-status-error,
+.shared-auth-layout .shared-signup p.text-label > span.text-status-error {
+  display: none !important;
+}
+.shared-auth-layout .shared-signup select {
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  border-color: var(--color-ocean-blue);
+  background-color: white;
+}
+.shared-auth-layout .shared-signup select:focus {
+  border-color: var(--color-action-primary);
+}
+.shared-auth-layout .shared-signup select:disabled {
+  background-color: var(--color-background-page);
+}
+
+
+/* Shared compact authentication rhythm, including the calendar/radio row. */
+.auth-heading {
+  font-size: var(--text-page-title, 28px);
+  line-height: 1.45;
+  letter-spacing: normal;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+.auth-stepper-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: center;
+  min-width: 0;
+  padding: .5rem .125rem .85rem;
+  border-bottom: 1px solid var(--color-green-7, #e1e9d0);
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption, 13px);
+  line-height: 1.5;
+  position: relative;
+}
+.auth-stepper-item-active {
+  font-weight: 700;
+  color: var(--color-action-primary);
+}
+.auth-stepper-item-active::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  inset-inline: 0;
+  height: 3px;
+  background: var(--color-action-primary);
+}
+.auth-birth-gender > * { min-width: 0; }
+.auth-birth-gender .rmdp-container { width: 100%; }
+.auth-birth-gender .auth-date-trigger {
+  height: 2.75rem;
+  border-radius: .5rem;
+}
+.auth-birth-gender .auth-date-trigger.border-border-decorative { border-color: var(--color-ocean-blue); }
+.auth-birth-gender > div:last-child > div:nth-child(2) { min-height: 2.75rem; margin-top: 0; }
+.auth-birth-gender label { font-weight: 700; }
+.auth-birth-gender > div:last-child { gap: .375rem; }
+.shared-auth-layout .text-status-error,
+.shared-auth-layout .text-error { color: var(--color-error); }
+.shared-auth-layout .border-status-error,
+.shared-auth-layout .border-error { border-color: var(--color-error); }
+
+/* Fixed image panel: only the form scrolls on desktop. */
+.auth-image-panel { position: relative; width: 100%; height: 100%; overflow: hidden; color: white; isolation: isolate; }
+.auth-image-photo, .auth-image-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.auth-image-photo { object-fit: cover; object-position: center; }
+.auth-image-panel--jobseeker .auth-image-photo,
+.auth-image-panel--parent .auth-image-photo { object-position: center 45%; }
+.auth-image-shade { background: linear-gradient(180deg, transparent 26%, rgba(19,31,34,.10) 43%, rgba(19,31,34,.68) 100%); }
+.auth-image-panel--employer .auth-image-shade { background: linear-gradient(180deg, rgba(91,104,57,.16), rgba(91,104,57,.13) 37%, rgba(17,43,59,.82) 100%); }
+.auth-image-copy { position: absolute; inset-inline: clamp(1.25rem, 3vw, 3rem); bottom: clamp(1.75rem, 5vh, 4rem); text-align: right; }
+.auth-image-badge { display: table; margin-inline-start: auto; margin-bottom: 1.2rem; background: var(--color-brand-peach, #f8b6b5); color: var(--color-action-primary); border-radius: .45rem; padding: .55rem .8rem; font-size: var(--text-caption, 13px); font-weight: 600; }
+.auth-image-title { font-size: clamp(1.45rem, 2.6vw, 2.75rem); line-height: 1.65; font-weight: 800; color: white; margin: 0; }
+.auth-image-title span { display: block; }
+.auth-image-description { margin-top: 1rem; line-height: 1.9; font-size: clamp(.85rem, 1.2vw, 1.05rem); color: white; }
+.auth-image-notes { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1.35rem; font-size: var(--text-caption, 13px); color: white; }
+@media (max-width: 1023px) {
+  .auth-image-copy { bottom: .85rem; inset-inline: 1rem; }
+  .auth-image-title { font-size: 1.25rem; line-height: 1.45; }
+  .auth-image-description { margin-top: .25rem; font-size: .75rem; }
+  .auth-image-badge { font-size: .65rem; margin-bottom: .35rem; padding: .25rem .4rem; }
+  .auth-image-notes { display: none; }
+  .auth-image-photo { object-position: center 43%; }
+}

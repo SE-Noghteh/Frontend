@@ -47,8 +47,6 @@ export function ApplyDialog({
 
     try {
       const requestId = await onSubmit(message.trim());
-      onClose();
-
       if (!requestId) {
         showToast({
           tone: "error",
@@ -59,6 +57,8 @@ export function ApplyDialog({
         return;
       }
 
+      setMessage("");
+      onClose();
       showToast({
         tone: "success",
         title: "درخواست ثبت شد",

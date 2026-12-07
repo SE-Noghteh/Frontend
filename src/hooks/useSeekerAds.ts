@@ -117,7 +117,7 @@ export function useSeekerAds() {
         requests
           .filter(
             (request) =>
-              !request.demoOnly && request.sourceOpportunityId,
+              request.sourceOpportunityId,
           )
           .map((request) => request.sourceOpportunityId as string),
       ),

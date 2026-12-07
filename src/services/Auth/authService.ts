@@ -49,6 +49,7 @@ function mapResponseToAuthResponse(data: any, employerType: "individual" | "lega
       fullName: `${userData?.first_name || ""} ${userData?.last_name || ""}`.trim() || "کاربر",
       email: userData?.email || "",
     },
+    employerType,
     accessToken: token || "",
   };
 }

@@ -55,7 +55,8 @@ export function PhoneInput({
                     : "border-border-decorative text-text-primary bg-surface-card focus:ring-focus-ring"
               }
               focus:outline-none focus:ring-1 disabled:opacity-100 disabled:cursor-default pl-10 ${className}`}
-            dir="rtl"
+            dir="ltr"
+            placeholder={props.placeholder ?? "09123456789"}
             disabled={isCodeSent || props.disabled}
           />
 

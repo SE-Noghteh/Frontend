@@ -8,36 +8,36 @@ import { RequestsEmptyState } from "@/components/features/SeekerRequests/Request
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { TabPills } from "@/components/ui/TabPills";
-import { useSeekerRequests } from "@/hooks/useSeekerCollaboration";
+import { useSeekerRequests, type SeekerApplicationView } from "@/hooks/useSeekerCollaboration";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { Button } from "@/components/ui/Button";
-import type { RequestTab, SeekerRequest } from "@/types/Seeker/seeker";
+import type { RequestTab } from "@/types/Seeker/seeker";
 import { toPersianDigits } from "@/utils/toPersianDigits";
 
 const TABS: { value: RequestTab; label: string }[] = [
   { value: "all", label: "همه" },
-  { value: "reviewing", label: "آخرین رسید" },
-  { value: "accepted", label: "دارای قرارداد" },
+  { value: "reviewing", label: "در حال بررسی" },
+  { value: "accepted", label: "پذیرفته‌شده / در توافق" },
   { value: "rejected", label: "رد یا بسته‌شده" },
 ];
 
 const TAB_SUFFIX: Record<RequestTab, string> = {
   all: "",
-  reviewing: " دارای رسید ثبت",
-  accepted: " دارای قرارداد",
+  reviewing: " در حال بررسی",
+  accepted: " پذیرفته‌شده یا در توافق",
   rejected: " رد یا بسته‌شده",
 };
 
-function matchesTab(request: SeekerRequest, tab: RequestTab): boolean {
+function matchesTab(request: SeekerApplicationView, tab: RequestTab): boolean {
   switch (tab) {
     case "all":
       return true;
     case "reviewing":
-      return !request.collabId && !["rejected","closed"].includes(request.serverApplicationStatus??"");
+      return request.status === "pending";
     case "accepted":
-      return !!request.collabId;
+      return request.status === "negotiating" || request.status === "selected";
     case "rejected":
-      return !request.collabId && ["rejected","closed"].includes(request.serverApplicationStatus??"");
+      return request.status === "rejected" || request.status === "closed";
   }
 }
 
@@ -47,8 +47,8 @@ export default function SeekerRequestsPage() {
   const visible = requests.filter((request) => matchesTab(request, tab));
   const isFirstTime = requests.length === 0;
 
-  const subtitle = isFirstTime
-    ? "درخواستی در اطلاعات قابل دریافت یافت نشد"
+  const subtitle = isPending || isError ? undefined : isFirstTime
+    ? "هنوز درخواستی ثبت نکرده‌ای"
     : `${toPersianDigits(visible.length)} درخواست${TAB_SUFFIX[tab]}`;
   const trailLabel = tab === "all" ? "فهرست" : (TABS.find((item) => item.value === tab)?.label ?? "فهرست");
 
@@ -67,9 +67,8 @@ export default function SeekerRequestsPage() {
 
       <TabPills tabs={TABS} value={tab} onChange={setTab} ariaLabel="وضعیت درخواست‌ها" />
 
-      <SectionCard><p className="text-caption text-text-secondary">درخواست‌های ثبت‌شده در این نشست و درخواست‌هایی که قراردادشان در سرور موجود است نمایش داده می‌شوند. تا زمان ارائه API فهرست درخواست‌ها، وضعیت سایر درخواست‌ها قابل پیگیری نیست.</p></SectionCard>
-      {isError && <SectionCard><p className="text-error">دریافت اطلاعات همکاری‌ها ناموفق بود.</p><Button variant="secondary" onClick={()=>void refetch()}>تلاش مجدد</Button></SectionCard>}
-      {isPending ? <SectionCard>در حال دریافت اطلاعات...</SectionCard> : visible.length === 0 ? (
+      {isError && <SectionCard><p className="text-error">دریافت وضعیت درخواست‌ها ناموفق بود.</p><Button variant="secondary" onClick={()=>void refetch()}>تلاش مجدد</Button></SectionCard>}
+      {isPending ? <SectionCard>در حال دریافت اطلاعات...</SectionCard> : isError && requests.length === 0 ? null : visible.length === 0 ? (
         <RequestsEmptyState isFirstTime={isFirstTime} />
       ) : (
         <ul className="flex flex-col gap-3">

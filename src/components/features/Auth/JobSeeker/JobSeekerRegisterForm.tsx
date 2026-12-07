@@ -1,16 +1,15 @@
+import { scrollAuthForm } from "../Shared/scrollAuthForm";
 import { useState } from "react";
 import { RegisterStepper } from "./RegisterStepper";
 import { BasicInfoStep } from "./steps/BasicInfoStep";
 import { AccountStep } from "./steps/AccountStep";
 import { ParentInfoStep } from "./steps/ParentInfoStep";
 import { FinishStep } from "./steps/FinishStep";
-import { useNavigate } from "react-router-dom";
 import { getDetailedAge } from "@/utils/getDetailedAge";
 
 export function JobSeekerRegisterForm() {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<Record<string, any>>({});
-  const navigate = useNavigate();
 
   let isUnder18 = false;
   const birthDateObj = formData.birthDateObj;
@@ -51,7 +50,7 @@ export function JobSeekerRegisterForm() {
       setCurrentStep((prev) => prev + 1);
     }
     
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollAuthForm();
   };
 
   const handlePrevStep = () => {
@@ -67,18 +66,18 @@ export function JobSeekerRegisterForm() {
         
         if (totalYears >= 18) {
           setCurrentStep(2);
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          scrollAuthForm();
           return;
         }
       }
     }
     
     setCurrentStep((prev) => prev - 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollAuthForm();
   };
 
   return (
-    <div className="w-full flex flex-col gap-6">
+    <div className="w-full flex flex-col gap-3">
       <RegisterStepper currentStep={currentStep} />
 
       <div style={{ display: currentStep === 1 ? "block" : "none" }} aria-hidden={currentStep !== 1}>
@@ -105,10 +104,9 @@ export function JobSeekerRegisterForm() {
 
       <div style={{ display: currentStep === 4 ? "block" : "none" }} aria-hidden={currentStep !== 4}>
         <FinishStep
-          onPrev={handlePrevStep}
-          onDashboard={() => navigate("/dashboard")}
-          parentPhone={formData.parentPhone}
           parentInvitationCode={formData.parentInvitationCode}
+          parentConnected={formData.parentConnected}
+          registeredParentRequest={formData.registeredParentRequest}
           isUnder18={isUnder18}
         />
       </div>

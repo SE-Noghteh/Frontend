@@ -64,7 +64,7 @@ export default function SeekerOpportunityDetailPage() {
     isError,
   } = useOpportunity(opportunityId);
 
-  const { requests } = useSeekerRequests();
+  const { requests, isPending: isApplicationPending, isError: isApplicationError, refetch: refetchApplications } = useSeekerRequests();
   const request = requests.find(item => item.sourceOpportunityId === opportunityId);
   const submitOpportunityApplication = useSubmitSeekerApplication();
 
@@ -203,6 +203,9 @@ export default function SeekerOpportunityDetailPage() {
             state={state}
             isSaved={isSaved}
             requestId={request?.id}
+            applicationCheckPending={isApplicationPending}
+            applicationCheckError={isApplicationError}
+            onRetryApplicationCheck={() => void refetchApplications()}
             onApply={() => setIsApplyOpen(true)}
             onToggleSave={handleToggleSave}
           />

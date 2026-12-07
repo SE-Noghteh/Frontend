@@ -1,7 +1,7 @@
 /**
  * Single entry point for the sidebar toggle.
  * `toggle` does the right thing for the current device:
- * desktop -> collapse / expand, phone -> open the drawer.
+ * desktop -> collapse / expand, phone -> toggle the drawer.
  */
 
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -17,7 +17,7 @@ export function useSidebar() {
   const openDrawer = useSidebarStore((state) => state.openDrawer);
   const closeDrawer = useSidebarStore((state) => state.closeDrawer);
 
-  const toggle = isDesktop ? toggleCollapsed : openDrawer;
+  const toggle = isDesktop ? toggleCollapsed : drawerOpen ? closeDrawer : openDrawer;
   /** Whether the sidebar is currently shown in its wide / open form (for aria-expanded). */
   const expanded = isDesktop ? !collapsed : drawerOpen;
 
