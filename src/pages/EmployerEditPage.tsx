@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
+import { Dropdown } from "@/components/ui/Dropdown";
 import { Input } from "@/components/ui/Input";
 import { AuthLayout } from "@/components/features/Auth/EmployerAuthLayout";
 import { useSignupOptions } from "@/hooks/useSignupOptions";
@@ -15,6 +16,12 @@ import {
   type SignupFormResponse,
 } from "@/services/Auth/employerAuthService";
 
+const LEGAL_ENTITY_LABELS: Record<string, string> = {
+  limited_liability: "مسئولیت محدود", private_joint_stock: "سهامی خاص", public_joint_stock: "سهامی عام", cooperative: "تعاونی", institution: "مؤسسه", organization: "سازمان",
+};
+const REPRESENTATIVE_LABELS: Record<string, string> = {
+  ceo: "مدیرعامل", authorized_signatory: "عضو هیئت‌مدیره", attorney: "وکیل",
+};
 const ACTIVITY_OPTIONS = [
   "طراحی", "تولید محتوا", "برنامه‌ نویسی", "بازاریابی",
   "ترجمه", "آموزش", "حسابداری", "فروش", "مهندسی", "پشتیبانی"
@@ -871,10 +878,7 @@ export function EmployerEditPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-label text-text-primary font-medium">استان {hasIssue("province") && <span className="text-caption text-[#991b1b] mr-1">(نیازمند اصلاح)</span>}</label>
                   {isEditable("province") ? (
-                    <select value={textFields.province || ""} onChange={(e) => { handleTextChange("province", e.target.value); handleTextChange("city", ""); }} className={`w-full appearance-none rounded-md border py-2 pr-3 pl-10 bg-white bg-no-repeat ${hasIssue("province") ? "border-status-error" : "border-[#457b9d]"}`} style={{ backgroundImage: "url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2220%22 height=%2220%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23457b9d%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E')", backgroundPosition: "left 12px center", backgroundSize: "16px 16px" }} disabled={isLoadingOptions}>
-                      <option value="">انتخاب کنید</option>
-                      {options?.provinces?.map((p: string) => <option key={p} value={p}>{p}</option>)}
-                    </select>
+                    <Dropdown value={textFields.province || ""} options={options?.provinces ?? []} onChange={value => { handleTextChange("province", value); handleTextChange("city", ""); }} error={hasIssue("province")} disabled={isLoadingOptions} />
                   ) : (
                     <div className={`w-full rounded-md border px-3 py-2 text-body text-text-secondary ${hasIssue("province") ? "border-status-error bg-red-50" : "border-[#e5e7eb] bg-gray-50"}`}>{textFields.province || "---"}</div>
                   )}
@@ -882,10 +886,7 @@ export function EmployerEditPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-label text-text-primary font-medium">شهر {hasIssue("city") && <span className="text-caption text-[#991b1b] mr-1">(نیازمند اصلاح)</span>}</label>
                   {isEditable("city") ? (
-                    <select value={textFields.city || ""} onChange={(e) => handleTextChange("city", e.target.value)} className={`w-full appearance-none rounded-md border py-2 pr-3 pl-10 bg-white bg-no-repeat ${hasIssue("city") ? "border-status-error" : "border-[#457b9d]"}`} style={{ backgroundImage: "url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2220%22 height=%2220%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23457b9d%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E')", backgroundPosition: "left 12px center", backgroundSize: "18px 18px" }} disabled={!textFields.province || isLoadingOptions}>
-                      <option value="">انتخاب کنید</option>
-                      {textFields.province && options?.cities_by_province?.[textFields.province]?.map((c: string) => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                    <Dropdown value={textFields.city || ""} options={options?.cities_by_province?.[textFields.province] ?? []} onChange={value => handleTextChange("city", value)} error={hasIssue("city")} disabled={!textFields.province || isLoadingOptions} />
                   ) : (
                     <div className={`w-full rounded-md border px-3 py-2 text-body text-text-secondary ${hasIssue("city") ? "border-status-error bg-red-50" : "border-[#e5e7eb] bg-gray-50"}`}>{textFields.city || "---"}</div>
                   )}
@@ -909,9 +910,7 @@ export function EmployerEditPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-label text-text-primary font-medium">نوع شخص حقوقی {hasIssue("legal_entity_type") && <span className="text-caption text-[#991b1b] mr-1">(نیازمند اصلاح)</span>}</label>
                   {isEditable("legal_entity_type") ? (
-                    <select value={textFields.legal_entity_type || ""} onChange={(e) => handleTextChange("legal_entity_type", e.target.value)} className={`w-full rounded-md border px-3 py-2 bg-white ${hasIssue("legal_entity_type") ? "border-status-error" : "border-[#457b9d]"}`}>
-                      <option value="limited_liability">مسئولیت محدود</option><option value="private_joint_stock">سهامی خاص</option><option value="public_joint_stock">سهامی عام</option><option value="cooperative">تعاونی</option><option value="institution">مؤسسه</option><option value="organization">سازمان</option>
-                    </select>
+                    <Dropdown value={LEGAL_ENTITY_LABELS[textFields.legal_entity_type] ?? ""} options={Object.values(LEGAL_ENTITY_LABELS)} onChange={label => {const value=Object.keys(LEGAL_ENTITY_LABELS).find(key=>LEGAL_ENTITY_LABELS[key]===label);if(value)handleTextChange("legal_entity_type",value);}} error={hasIssue("legal_entity_type")} />
                   ) : (
                     <div className={`w-full rounded-md border px-3 py-2 text-body text-text-secondary ${hasIssue("legal_entity_type") ? "border-status-error bg-red-50" : "border-[#e5e7eb] bg-gray-50"}`}>{textFields.legal_entity_type || "---"}</div>
                   )}
@@ -925,10 +924,7 @@ export function EmployerEditPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-label text-text-primary font-medium">استان {hasIssue("province") && <span className="text-caption text-[#991b1b] mr-1">(نیازمند اصلاح)</span>}</label>
                   {isEditable("province") ? (
-                    <select value={textFields.province || ""} onChange={(e) => { handleTextChange("province", e.target.value); handleTextChange("city", ""); }} className={`w-full appearance-none rounded-md border py-2 pr-3 pl-10 bg-white bg-no-repeat ${hasIssue("province") ? "border-status-error" : "border-[#457b9d]"}`} style={{ backgroundImage: "url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2220%22 height=%2220%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23457b9d%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E')", backgroundPosition: "left 12px center", backgroundSize: "16px 16px" }} disabled={isLoadingOptions}>
-                      <option value="">انتخاب کنید</option>
-                      {options?.provinces?.map((p: string) => <option key={p} value={p}>{p}</option>)}
-                    </select>
+                    <Dropdown value={textFields.province || ""} options={options?.provinces ?? []} onChange={value => { handleTextChange("province", value); handleTextChange("city", ""); }} error={hasIssue("province")} disabled={isLoadingOptions} />
                   ) : (
                     <div className={`w-full rounded-md border px-3 py-2 text-body text-text-secondary ${hasIssue("province") ? "border-status-error bg-red-50" : "border-[#e5e7eb] bg-gray-50"}`}>{textFields.province || "---"}</div>
                   )}
@@ -936,10 +932,7 @@ export function EmployerEditPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-label text-text-primary font-medium">شهر {hasIssue("city") && <span className="text-caption text-[#991b1b] mr-1">(نیازمند اصلاح)</span>}</label>
                   {isEditable("city") ? (
-                    <select value={textFields.city || ""} onChange={(e) => handleTextChange("city", e.target.value)} className={`w-full appearance-none rounded-md border py-2 pr-3 pl-10 bg-white bg-no-repeat ${hasIssue("city") ? "border-status-error" : "border-[#457b9d]"}`} style={{ backgroundImage: "url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2220%22 height=%2220%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23457b9d%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E')", backgroundPosition: "left 12px center", backgroundSize: "18px 18px" }} disabled={!textFields.province || isLoadingOptions}>
-                      <option value="">انتخاب کنید</option>
-                      {textFields.province && options?.cities_by_province?.[textFields.province]?.map((c: string) => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                    <Dropdown value={textFields.city || ""} options={options?.cities_by_province?.[textFields.province] ?? []} onChange={value => handleTextChange("city", value)} error={hasIssue("city")} disabled={!textFields.province || isLoadingOptions} />
                   ) : (
                     <div className={`w-full rounded-md border px-3 py-2 text-body text-text-secondary ${hasIssue("city") ? "border-status-error bg-red-50" : "border-[#e5e7eb] bg-gray-50"}`}>{textFields.city || "---"}</div>
                   )}
@@ -954,9 +947,7 @@ export function EmployerEditPage() {
                 <div className="flex flex-col gap-1.5">
                   <label className="text-label text-text-primary font-medium">سمت نماینده {hasIssue("representative_position") && <span className="text-caption text-[#991b1b] mr-1">(نیازمند اصلاح)</span>}</label>
                   {isEditable("representative_position") ? (
-                    <select value={textFields.representative_position || ""} onChange={(e) => handleTextChange("representative_position", e.target.value)} className={`w-full rounded-md border px-3 py-2 bg-white ${hasIssue("representative_position") ? "border-status-error" : "border-[#457b9d]"}`}>
-                      <option value="ceo">مدیرعامل</option><option value="authorized_signatory">عضو هیئت‌مدیره</option><option value="attorney">وکیل</option>
-                    </select>
+                    <Dropdown value={REPRESENTATIVE_LABELS[textFields.representative_position] ?? ""} options={Object.values(REPRESENTATIVE_LABELS)} onChange={label => {const value=Object.keys(REPRESENTATIVE_LABELS).find(key=>REPRESENTATIVE_LABELS[key]===label);if(value)handleTextChange("representative_position",value);}} error={hasIssue("representative_position")} />
                   ) : (
                     <div className={`w-full rounded-md border px-3 py-2 text-body text-text-secondary ${hasIssue("representative_position") ? "border-status-error bg-red-50" : "border-[#e5e7eb] bg-gray-50"}`}>{textFields.representative_position || "---"}</div>
                   )}
@@ -970,10 +961,7 @@ export function EmployerEditPage() {
                 <label className="text-label text-text-primary font-medium">حوزه‌های فعالیت {hasIssue("activities") && <span className="text-caption text-[#991b1b] mr-1">(نیازمند اصلاح)</span>}</label>
                 {isEditable("activities") ? (
                   <>
-                    <select value="" onChange={(e) => { if (e.target.value) handleActivityToggle(e.target.value); }} className={`w-full rounded-md border px-3 py-2 bg-white ${hasIssue("activities") ? "border-status-error" : "border-[#457b9d]"}`}>
-                      <option value="" disabled>انتخاب کنید...</option>
-                      {ACTIVITY_OPTIONS.map((activity) => <option key={activity} value={activity} disabled={Array.isArray(textFields.activities) && textFields.activities.includes(activity)}>{activity}</option>)}
-                    </select>
+                    <Dropdown value="" options={ACTIVITY_OPTIONS.filter(activity => !Array.isArray(textFields.activities) || !textFields.activities.includes(activity))} onChange={handleActivityToggle} error={hasIssue("activities")} />
                     {Array.isArray(textFields.activities) && textFields.activities.length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-1">
                         {textFields.activities.map((activity: string) => (

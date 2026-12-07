@@ -1,4 +1,6 @@
-import { ChevronDown, Search } from "lucide-react";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { seekerDropdownColors } from "@/data/seekerDropdownColors";
+import { Search } from "lucide-react";
 
 import type { SeekerAdsSort } from "@/types/Seeker/seeker";
 
@@ -26,25 +28,7 @@ export function AdsToolbar({ query, onQueryChange, sort, onSortChange }: AdsTool
         <label htmlFor="ads-sort" className="mb-1 block text-[11px] font-bold text-text-primary">
           مرتب‌سازی
         </label>
-        <div className="relative">
-          <select
-            id="ads-sort"
-            value={sort}
-            onChange={(event) => onSortChange(event.target.value as SeekerAdsSort)}
-            className={`${FIELD} appearance-none ps-9 pe-3`}
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            size={14}
-            aria-hidden="true"
-            className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-text-secondary"
-          />
-        </div>
+        <Dropdown id="ads-sort" value={SORT_OPTIONS.find(option => option.value === sort)?.label ?? ""} options={SORT_OPTIONS.map(option => option.label)} onChange={label => { const next = SORT_OPTIONS.find(option => option.label === label); if (next) onSortChange(next.value); }} colors={seekerDropdownColors} />
       </div>
 
       <div className="min-w-0 flex-1">

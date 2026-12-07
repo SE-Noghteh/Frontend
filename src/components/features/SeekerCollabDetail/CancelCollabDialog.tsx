@@ -1,4 +1,6 @@
-import { ChevronDown, TriangleAlert } from "lucide-react";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { seekerDropdownColors } from "@/data/seekerDropdownColors";
+import { TriangleAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -41,33 +43,7 @@ export function CancelCollabDialog({ isOpen, onConfirm, onClose }: CancelCollabD
           <label htmlFor="cancel-reason" className="mb-1.5 block text-label font-bold text-text-primary">
             دلیل لغو
           </label>
-          <div className="relative">
-            <select
-              id="cancel-reason"
-              value={reason}
-              aria-invalid={hasError}
-              onChange={(event) => {
-                setReason(event.target.value);
-                setHasError(false);
-              }}
-              className={cn(
-                "h-10 w-full appearance-none rounded-xl border bg-white ps-9 pe-3 text-label text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-                hasError ? "border-error" : "border-ocean-blue",
-              )}
-            >
-              <option value="">انتخاب کن</option>
-              {REASONS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={14}
-              aria-hidden="true"
-              className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-text-secondary"
-            />
-          </div>
+          <Dropdown id="cancel-reason" value={reason} options={REASONS} placeholder="انتخاب کن" error={hasError} onChange={value => { setReason(value); setHasError(false); }} colors={seekerDropdownColors} />
           <p className={cn("mt-1 text-caption", hasError ? "text-error" : "text-text-secondary")} role={hasError ? "alert" : undefined}>
             {hasError ? "دلیل لغو را انتخاب کن." : "یکی از گزینه‌ها را انتخاب کن."}
           </p>

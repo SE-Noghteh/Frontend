@@ -1,3 +1,4 @@
+import { settlementPreviewFromApi } from "@/services/Collaboration/settlementPreview";
 import type { ServerSettlement, ServerDispute, ServerSchedule, ServerApproval } from "@/services/Employer/agreementWorkflowApi";
 import { parentHttpClient } from "@/services/Auth/Parent/parentHttpClient";
 import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
@@ -36,6 +37,7 @@ export interface ParentAgreement {
     id: number;
     job_seeker_id: number;
     employer_id?: number;
+    completionEvidenceReady?: boolean;
     title: string;
     description?: string;
     opportunity_type?: "work" | "internship";
@@ -170,4 +172,110 @@ export async function getAgreement(contractId: number): Promise<ParentAgreement>
     if (getParentAccessToken() !== token)
         throw new Error("نشست ورود تغییر کرده است.");
     return value;
+}
+
+// Parent lists can omit the delivery, approval and settlement details needed by
+// the shared completion projection. Keep raw server status for decisions.
+async function readParentContractResource<T>(contractId: number, resource: string, token: string, optional = false): Promise<T | undefined> {
+    const base = import.meta.env.DEV ? "/api/v1" : ((import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") || "https://senoghteh.fpna.ir/v1");
+    const response = await fetch(`${base}/contracts/${id(contractId)}/${resource}`, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) });
+    if (response.status === 401) expireSession("parent", token);
+    if (getParentAccessToken() !== token) throw new Error("نشست ورود تغییر کرده است.");
+    if (optional && response.status === 404) return undefined;
+    if (!response.ok) throw new Error("دریافت جزئیات همکاری انجام نشد.");
+    const value = await response.json();
+    if (optional && value == null) return undefined;
+    if (resource === "versions" || resource === "deliveries" || resource === "change-requests") {
+        if (value === null) return [] as T;
+        if (!Array.isArray(value) || value.some(v => !v || !Number.isSafeInteger(v.id) || v.id < 1)) throw new Error("پاسخ فهرست همکاری معتبر نیست.");
+    } else if (!value || typeof value !== "object" || Array.isArray(value)) {
+        throw new Error("پاسخ جزئیات همکاری معتبر نیست.");
+    }
+    return value as T;
+}
+export async function getParentAgreementView(contractId: number): Promise<ParentAgreement> {
+    const token = getParentAccessToken();
+    if (!token || !checkSessionToken("parent", token)) throw new Error("نشست ورود معتبر نیست.");
+    const agreement = await getAgreement(contractId);
+    if (getParentAccessToken() !== token) throw new Error("نشست ورود تغییر کرده است.");
+    if (agreement.status !== "in_progress" || (agreement.delivery_status && !["approve", "approved"].includes(agreement.delivery_status))) return agreement;
+    // The same complete detail that qualifies for employer/seeker also qualifies for parent.
+    if (settlementPreviewFromApi(agreement)) return { ...agreement, completionEvidenceReady: true };
+    type Workflow = NonNullable<ParentAgreement["workflow"]>;
+    const original = agreement.workflow;
+    const [versions, changes, deliveries, settlement, dispute, schedule] = await Promise.allSettled([
+        readParentContractResource<NonNullable<Workflow["versions"]>>(contractId, "versions", token),
+        readParentContractResource<ParentChange[]>(contractId, "change-requests", token),
+        readParentContractResource<NonNullable<Workflow["deliveries"]>>(contractId, "deliveries", token),
+        readParentContractResource<ServerSettlement>(contractId, "settlement", token),
+        readParentContractResource<ServerDispute>(contractId, "disputes", token, true),
+        agreement.opportunity_type === "internship" ? readParentContractResource<ServerSchedule>(contractId, "payment-schedule", token) : Promise.resolve(undefined),
+    ]);
+    if (getParentAccessToken() !== token) throw new Error("نشست ورود تغییر کرده است.");
+    // A role-specific API may omit a field; use embedded evidence from the same
+    // freshly fetched agreement as fallback, never from a cached summary.
+    const value = <T,>(result: PromiseSettledResult<T | undefined>, fallback: T | undefined): T | undefined => result.status === "fulfilled" && result.value !== undefined ? result.value : fallback;
+    const resolvedVersions = value(versions, original?.versions);
+    const resolvedChanges = value(changes, original?.change_requests);
+    const resolvedDeliveries = value(deliveries, original?.deliveries);
+    const resolvedSettlement = value(settlement, original?.settlement);
+    const resolvedDispute = value(dispute, original?.dispute) ?? original?.dispute;
+    const resolvedSchedule = value(schedule, agreement.payment_schedule);
+    const disputeKnown = dispute.status === "fulfilled" || original?.dispute !== undefined || Array.isArray(original?.disputes) || !!agreement.dispute_status;
+    // Preserve parent approval evidence embedded in a version if a list view
+    // omits the approvals array. Never replace an explicit empty/rejected list.
+    const mergedVersions = resolvedVersions?.map(version => ({ ...version, approvals: version.approvals ?? original?.versions?.find(v => v.id === version.id)?.approvals }));
+    return {
+        ...agreement,
+        workflow: { ...original, versions: mergedVersions, change_requests: resolvedChanges, deliveries: resolvedDeliveries, settlement: resolvedSettlement, dispute: resolvedDispute },
+        payment_schedule: resolvedSchedule,
+        completionEvidenceReady: !!mergedVersions && !!resolvedChanges && !!resolvedDeliveries && !!resolvedSettlement && disputeKnown && (agreement.opportunity_type !== "internship" || !!resolvedSchedule),
+    };
+}
+// Parent's end-of-work step is a read-only presentation. It does not need
+// the timestamps/participant keys used to store ratings, or payout amounts.
+// Trust the server's in-progress + approved-delivery state for prior consent,
+// while honoring explicit contradictory evidence and real-payment states.
+export function parentWorkFinished(agreement: ParentAgreement): boolean {
+    if (agreement.status === "completed") return true;
+    if (agreement.status !== "in_progress") return false;
+    const workflow = agreement.workflow;
+    const approved = (decision?: string) => decision === "approve" || decision === "approved";
+    const latest = [...(workflow?.deliveries ?? [])].sort((a, b) => a.id - b.id).at(-1);
+    if (agreement.delivery_status && !approved(agreement.delivery_status)) return false;
+    if (latest?.decision && !approved(latest.decision)) return false;
+    if (!approved(agreement.delivery_status) && !approved(latest?.decision)) return false;
+    const terminalChanges = ["approved", "applied", "rejected", "reject", "cancelled", "expired", "failed"];
+    if (workflow?.change_requests?.some(change => !terminalChanges.includes(change.status ?? ""))) return false;
+    const parentDecision = workflow?.versions?.find(v => v.id === agreement.active_version_id)?.approvals?.filter(v => v.role === "parent").at(-1)?.decision;
+    if (parentDecision && !approved(parentDecision)) return false;
+    const closedDisputes = ["resolved", "completed", "closed", "cancelled"];
+    if (agreement.dispute_status && !["none", "not_started", ...closedDisputes].includes(agreement.dispute_status)) return false;
+    if ([workflow?.dispute, ...(workflow?.disputes ?? [])].some(d => d?.id && !closedDisputes.includes(d.status ?? ""))) return false;
+    if (agreement.settlement_status && agreement.settlement_status !== "pending") return false;
+    const settlement = workflow?.settlement;
+    if (settlement?.status && settlement.status !== "pending") return false;
+    if (settlement?.recorded_at || settlement?.reference || (settlement?.seeker_amount_toman ?? 0) !== 0 || (settlement?.employer_amount_toman ?? 0) !== 0) return false;
+    // Keep the full installment checks for internships. For work, an explicit
+    // simulated payment and confirmed delivery are enough for the parent view.
+    if (agreement.opportunity_type === "internship") return !!settlementPreviewFromApi(agreement);
+    return agreement.opportunity_type === "work" && agreement.payment_status === "simulated" && (agreement.held_amount_toman === undefined || agreement.held_amount_toman === 0);
+}
+export async function getParentAgreementsView(): Promise<ParentAgreement[]> {
+    const token = getParentAccessToken();
+    const agreements = await getAgreements();
+    if (!token || getParentAccessToken() !== token) throw new Error("نشست ورود تغییر کرده است.");
+    const candidates = agreements.map((a, i) => ({ a, i })).filter(({ a }) => a.status === "in_progress");
+    // Bound concurrent detail reads; a failing contract must not hide the others.
+    for (let start = 0; start < candidates.length; start += 4) {
+        const batch = candidates.slice(start, start + 4);
+        const results = await Promise.allSettled(batch.map(({ a }) => getParentAgreementView(a.id)));
+        if (getParentAccessToken() !== token) throw new Error("نشست ورود تغییر کرده است.");
+        results.forEach((result, offset) => {
+            const { a, i } = batch[offset];
+            if (result.status === "fulfilled" && result.value.id === a.id && result.value.job_seeker_id === a.job_seeker_id) agreements[i] = result.value;
+            else agreements[i] = { ...a, completionEvidenceReady: false };
+        });
+    }
+    return agreements;
 }

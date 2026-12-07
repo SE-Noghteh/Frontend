@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import { DashboardHeader } from "@/components/shared/DashboardHeader/DashboardHeader";
+import { Header } from "@/components/shared/Header/Header";
 import { Sidebar } from "@/components/shared/Sidebar/Sidebar";
 import { ToastViewport } from "@/components/ui/ToastViewport";
 import {
@@ -85,19 +85,9 @@ export default function SeekerDashboardLayout() {
   };
 
   return (
-    <div className="min-h-svh bg-background-page text-text-primary">
+    <div className="min-h-svh bg-background-page text-text-primary" dir="rtl">
+      <Header onMenuToggle={toggle} menuExpanded={expanded} onDashboardLogout={handleLogout} />
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 pb-24 lg:gap-6 lg:p-6">
-        <DashboardHeader
-          userName={user.fullName}
-          userEmail={user.email}
-          userRoleLabel="کارجو"
-          role="seeker"
-          homeTo="/"
-          onLogout={handleLogout}
-          onMenuToggle={toggle}
-          menuExpanded={expanded}
-        />
-
         <div className="flex items-start gap-6">
           <Sidebar
             items={seekerSidebarItems}
@@ -115,7 +105,7 @@ export default function SeekerDashboardLayout() {
         </div>
       </div>
 
-      <ToastViewport />
+      <ToastViewport placement="bottom-right" />
     </div>
   );
 }

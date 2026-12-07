@@ -1,6 +1,8 @@
 import { CheckCircle2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { Dropdown } from "@/components/ui/Dropdown";
+import type { UserRole } from "@/types/Landing/landing";
 import { ROLE_ORDER, ROLE_STYLES } from "@/constants/roles";
 
 const FIELD_CLASS =
@@ -9,6 +11,7 @@ const FIELD_CLASS =
 /** Support contact form. */
 export function SupportForm() {
   const [isSent, setIsSent] = useState(false);
+  const [role, setRole] = useState<UserRole>("seeker");
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -45,16 +48,10 @@ export function SupportForm() {
         </span>
         <input required className={FIELD_CLASS} placeholder="۰۹۱۲…" />
       </label>
-      <label className="block">
-        <span className="mb-1.5 block text-label font-bold text-text-primary">نقش تو</span>
-        <select className={FIELD_CLASS} defaultValue="seeker">
-          {ROLE_ORDER.map((role) => (
-            <option key={role} value={role}>
-              {ROLE_STYLES[role].name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div>
+        <label htmlFor="support-role" className="mb-1.5 block text-label font-bold text-text-primary">نقش تو</label>
+        <Dropdown id="support-role" value={ROLE_STYLES[role].name} options={ROLE_ORDER.map(item => ROLE_STYLES[item].name)} onChange={label => { const next = ROLE_ORDER.find(item => ROLE_STYLES[item].name === label); if (next) setRole(next); }} />
+      </div>
       <label className="block">
         <span className="mb-1.5 block text-label font-bold text-text-primary">پیام</span>
         <textarea required rows={5} className={FIELD_CLASS} placeholder="چه کمکی از ما برمیاد؟" />
