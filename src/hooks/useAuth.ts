@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearRoleSession } from "@/services/api/session";
 import { isAxiosError } from "axios";
 
 import {
@@ -25,6 +27,7 @@ import type {
 } from "@/types/Auth/authTypes";
 
 export function useAuth() {
+  const queryClient = useQueryClient();
   const user = useAuthStore(state => state.user);
 
   const isAuthenticated = useAuthStore(
@@ -62,8 +65,7 @@ export function useAuth() {
       if (role === "jobseeker") {
         response = await loginJobSeekerService(values);
 
-        localStorage.removeItem("employerAccessToken");
-        clearEmployerSession();
+        clearRoleSession("employer");
 
       } else {
         if (
@@ -77,38 +79,43 @@ export function useAuth() {
 
         response = await loginEmployerService(values);
 
-        localStorage.removeItem("accessToken");
+        clearRoleSession("jobseeker");
         clearEmployerSession();
       }
 
-      const token = response.accessToken || (response as any).access_token;
-      if (token) {
-        localStorage.setItem("accessToken", token);
-      }
       // A successful role switch must not leave the previous parent session
       // active alongside the shared authentication state.
       useParentAuthStore.getState().clearSession();
 
+      const token = response.accessToken || (response as any).access_token;
+      if (token) {
+        localStorage.setItem("accessToken", token);
+        if (role === "employer") {
+          localStorage.setItem("employerAccessToken", token);
+        }
+      }
+
+      queryClient.clear();
       setUser({
         ...response.user,
-        role, 
+        role,
       });
+
+      // 🔥 ذخیره نوع کارفرما برای استفاده در صفحه وضعیت
+      const employerType = (response as any).user?.employer_type || "individual";
+      localStorage.setItem("employerAccountType", employerType === "legal" ? "legal" : "real");
 
       return true;
 
     } catch (error: unknown) {
 
       if (role === "jobseeker") {
-
         setGlobalError(
           resolveLoginErrorMessage(error),
         );
-
       } else {
-
         const translated =
           getBackendFieldErrors(error);
-
         setGlobalError(
           translated.message ||
           (
@@ -122,22 +129,23 @@ export function useAuth() {
       return false;
 
     } finally {
-
       setLoading(false);
-
     }
   };
 
   const logout = () => {
-
     localStorage.removeItem("employerAccessToken");
     localStorage.removeItem("accessToken");
     localStorage.removeItem("token");
     localStorage.removeItem("access_token");
+    localStorage.removeItem("employerAccountType");
 
     clearEmployerSession();
+    clearRoleSession("employer");
+    clearRoleSession("jobseeker");
 
     logoutStore();
+    queryClient.clear();
 
     setGlobalError(null);
   };
@@ -157,9 +165,7 @@ function resolveLoginErrorMessage(
 ): string {
 
   if (!isAxiosError(error) || !error.response) {
-
     return "خطا در برقراری ارتباط با سرور. لطفا اتصال اینترنت خود را بررسی کنید.";
-
   }
 
   const { status, data } = error.response;
@@ -174,7 +180,6 @@ function resolveLoginErrorMessage(
       : "";
 
   switch (status) {
-
     case 400:
     case 422:
       return (

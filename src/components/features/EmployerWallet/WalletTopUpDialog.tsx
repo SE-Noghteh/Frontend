@@ -1,3 +1,4 @@
+import { Notice } from "@/components/ui/Notice";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -69,7 +70,7 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
   }
 
   return (
-    <Dialog isOpen title="شارژ کیف پول" onClose={() => { if (!lock.current) onClose(); }}
+    <Dialog showCloseButton={false} isOpen title="شارژ کیف پول" onClose={() => { if (!lock.current) onClose(); }}
       isDismissible={!loading} className="md:max-w-[480px]! md:p-[26px]! [&>div:first-child>button]:bg-transparent!">
       <form dir="rtl" className="flex min-w-0 flex-col gap-4" onSubmit={submitTopUp}>
         <label className="flex flex-col gap-2 text-label font-medium">
@@ -93,7 +94,7 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
             ? `کسری موجودی: ${formatToman(minimumNeeded)}`
             : "مبلغ نهایی شارژ بر اساس کسری موجودی تعیین می‌شود."}
         </p>
-        {error && <p role="alert" className="rounded-lg bg-error-soft p-3 text-caption text-error">{error}</p>}
+        {error && <Notice tone="error">{error}</Notice>}
         <div className="flex gap-2.5">
           <Button variant="secondary" disabled={loading} onClick={onClose}>انصراف</Button>
           <Button type="submit" className="flex-1" loading={loading} disabled={loading || !valid}>ادامه و شارژ کیف پول</Button>

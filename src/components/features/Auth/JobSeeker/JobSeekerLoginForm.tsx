@@ -1,7 +1,8 @@
+import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useLocation, useNavigate  } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { SharedLoginForm } from "../Shared/SharedLoginForm";
 import { Toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -41,7 +42,10 @@ export function JobSeekerLoginForm() {
         isLoading={isLoading}
         onSubmit={handleSubmit(async (values) => {
           const isSuccess = await login(values, "jobseeker");
-          if (isSuccess) navigate("/jobseekerlogin/review");
+          if (isSuccess) {
+            const target = safeReturnTo("jobseeker", new URLSearchParams(location.search).get("returnTo"));
+            navigate(target?.startsWith("/seeker") ? `/jobseekerlogin/review?${new URLSearchParams({ returnTo: target })}` : "/jobseekerlogin/review", { replace: true });
+          }
         })}
       />
 

@@ -89,3 +89,41 @@ export function validateAdDates(
 
   return errors;
 }
+
+// Work postings require three ordered Gregorian calendar dates.
+// Existing dates may be preserved when editing an already published posting.
+export function validateWorkAdDates(
+  deadline: string,
+  startDate: string,
+  deliveryDate: string,
+  original?: { deadline: string; startDate: string; deliveryDate: string },
+) {
+  const errors: { deadline?: string; startDate?: string; deliveryDate?: string } =
+    validateAdDates(deadline, deliveryDate);
+
+  if (original && deadline === original.deadline && errors.deadline?.includes("قبل از امروز")) {
+    delete errors.deadline;
+  }
+  if (original && deliveryDate === original.deliveryDate && errors.deliveryDate?.includes("قبل از امروز")) {
+    delete errors.deliveryDate;
+  }
+
+  if (!startDate) {
+    errors.startDate = "تاریخ شروع همکاری را انتخاب کنید";
+  } else if (!isValidISODate(startDate)) {
+    errors.startDate = "تاریخ واردشده معتبر نیست";
+  } else if (startDate < getTodayISO() && startDate !== original?.startDate) {
+    errors.startDate = "تاریخ شروع همکاری نمی‌تواند قبل از امروز باشد";
+  } else if (isValidISODate(deadline) && startDate <= deadline) {
+    errors.startDate = "تاریخ شروع همکاری باید بعد از مهلت درخواست باشد";
+  }
+
+  if (isValidISODate(startDate) && isValidISODate(deliveryDate) && deliveryDate <= startDate) {
+    errors.deliveryDate = "مهلت تحویل باید بعد از تاریخ شروع همکاری باشد";
+  }
+  // Check ordering even when an unchanged past date was allowed above.
+  if (!errors.deliveryDate && isValidISODate(deadline) && isValidISODate(deliveryDate) && deliveryDate <= deadline) {
+    errors.deliveryDate = "مهلت تحویل باید بعد از مهلت درخواست باشد";
+  }
+  return errors;
+}

@@ -1,3 +1,5 @@
+import { ClipboardList, LayoutDashboard, Megaphone, Settings, UserRound, Wallet } from "lucide-react";
+import { AccountDropdown } from "@/components/shared/DashboardHeader/AccountDropdown";
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -303,145 +305,26 @@ const isParent = Boolean(parentSession);
 
               </button>
 
-              {/* User profile */}
-              <div className="relative">
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setIsDropdownOpen(previous => !previous)
-                  }
-                  aria-label="منوی حساب کاربری"
-                  aria-expanded={isDropdownOpen}
-                  className="flex items-center gap-3 p-1.5 lg:pl-3 rounded-xl border border-border-decorative hover:bg-gray-50 transition-colors h-10 lg:h-[52px] cursor-pointer"
-                >
-
-                  {/* Avatar */}
-                  <div className="w-9 h-9 bg-gray-100 rounded-lg flex items-center justify-center text-action-primary font-bold">
-                    {displayName[0] || "ک"}
-                  </div>
-
-                  {/* User information */}
-                  <div className="hidden lg:flex flex-col items-start">
-                    <span className="text-label font-bold text-text-primary leading-tight">
-                      {displayName}
-                    </span>
-
-                    <span className="text-[11px] text-text-secondary leading-tight">
-                      {roleLabel}
-                    </span>
-                  </div>
-
-                  {/* Dropdown icon */}
-                  <svg
-                    className={`hidden lg:block w-4 h-4 text-text-secondary transition-transform ${
-                      isDropdownOpen ? "rotate-180" : ""
-                    }`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-
-                </button>
-
-                {/* Account dropdown */}
-                {isDropdownOpen && (
-                  <div className="absolute left-0 mt-2 w-48 bg-white border border-border-decorative rounded-xl shadow-lg py-2 z-50">
-
-                    {isParent ? (
-                      <>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigateFromMenu("/parent/dashboard")
-                          }
-                          className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
-                        >
-                          داشبورد من
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigateFromMenu("/parent/case")
-                          }
-                          className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
-                        >
-                          پیگیری پرونده
-                        </button>
-
-                      </>
-                    ) : isEmployer ? (
-                      <>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigateFromMenu("/employer/ads")
-                          }
-                          className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
-                        >
-                          آگهی‌های من
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigateFromMenu("/employer/wallet")
-                          }
-                          className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
-                        >
-                          کیف پول
-                        </button>
-
-                      </>
-                    ) : (
-                      <>
-
-                        <button
-                          type="button"
-                          onClick={() => navigate("/")}
-                          className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
-                        >
-                          پروفایل من
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => navigate("/")}
-                          className="block w-full text-right px-4 py-2 text-label text-text-primary hover:bg-gray-50 cursor-pointer"
-                        >
-                          تنظیمات
-                        </button>
-
-                      </>
-                    )}
-
-                    <hr className="my-1 border-border-decorative" />
-
-                    <button
-                      type="button"
-                      disabled={parentSession?.isLoggingOut}
-                      onClick={() => void handleLogout()}
-                      className="w-full text-right px-4 py-2 text-label text-red-500 hover:bg-red-50 cursor-pointer disabled:opacity-50"
-                    >
-                      {parentSession?.isLoggingOut
-                        ? "در حال خروج..."
-                        : "خروج از حساب"}
-                    </button>
-
-                  </div>
-                )}
-
-              </div>
+              <AccountDropdown
+                userName={displayName}
+                role={isParent ? "parent" : isEmployer ? "employer" : "seeker"}
+                roleLabel={roleLabel}
+                open={isDropdownOpen}
+                onToggle={() => setIsDropdownOpen(previous => !previous)}
+                onClose={() => setIsDropdownOpen(false)}
+                items={isParent ? [
+                  { label: "داشبورد من", icon: LayoutDashboard, onClick: () => navigateFromMenu("/parent/dashboard") },
+                  { label: "پیگیری پرونده", icon: ClipboardList, onClick: () => navigateFromMenu("/parent/case") },
+                ] : isEmployer ? [
+                  { label: "آگهی‌های من", icon: Megaphone, onClick: () => navigateFromMenu("/employer/ads") },
+                  { label: "کیف پول", icon: Wallet, onClick: () => navigateFromMenu("/employer/wallet") },
+                ] : [
+                  { label: "پروفایل من", icon: UserRound, onClick: () => navigateFromMenu("/") },
+                  { label: "تنظیمات", icon: Settings, onClick: () => navigateFromMenu("/") },
+                ]}
+                onLogout={handleLogout}
+                loggingOut={parentSession?.isLoggingOut}
+              />
 
             </>
           )}

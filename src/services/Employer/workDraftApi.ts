@@ -1,5 +1,8 @@
+import { paidInternshipMode } from "./internshipPlan";
+import type { ServerPaymentMode } from "./agreementWorkflowApi";
+import { checkSessionToken, clearRoleSession, expireSession } from "@/services/api/session";
 import type { CreateAdForm } from "@/types/Employer/createAd";
-import { validateAdDates } from "@/utils/dateValidation";
+import { validateAdDates, validateWorkAdDates } from "@/utils/dateValidation";
 import { validateAttachments, normalizeWeeklyHours, validWeeklyHours } from "@/utils/employerAdFields";
 
 // Existing Vite proxy forwards /v1 to the backend. Keep employer auth separate
@@ -26,6 +29,7 @@ export interface WorkDraftInput {
     accept_under_18: boolean;
     requires_parent_approval: boolean;
     apply_deadline: string;
+    start_date: string;
     delivery_deadline: string;
     budget_toman: number;
     deliverables: string[];
@@ -37,7 +41,7 @@ export interface WorkDraftInput {
 export interface InternshipDraftInput {
   title: string;
   description: string;
-  details: Omit<WorkDraftInput["details"], "opportunity_type" | "delivery_deadline" | "budget_toman" | "deliverables" | "delivery_formats" | "duration_days"> & {
+  details: Omit<WorkDraftInput["details"], "opportunity_type" | "start_date" | "delivery_deadline" | "budget_toman" | "deliverables" | "delivery_formats" | "duration_days"> & {
     opportunity_type: "internship";
     internship: {
       duration_months: number;
@@ -48,6 +52,7 @@ export interface InternshipDraftInput {
       start_date: string;
       has_monthly_stipend: boolean;
       monthly_stipend_toman: number;
+      payment_mode?: ServerPaymentMode;
       issues_certificate?: boolean;
     };
   };
@@ -62,7 +67,6 @@ export function readEmployerSession(): EmployerSession | null {
   try {
     const s = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as EmployerSession | null;
     if (!s || !["individual", "legal"].includes(s.type) || !Number.isSafeInteger(s.id) || s.id < 1 || typeof s.token !== "string" || !s.token) return null;
-    if (s.expiresAt && Date.parse(s.expiresAt) <= Date.now()) { clearEmployerSession(); return null; }
     return s;
   } catch { return null; }
 }
@@ -70,11 +74,13 @@ export function clearEmployerSession() { sessionStorage.removeItem(KEY); }
 export function ownerKey(s: EmployerSession) { return `${s.type}:${s.id}`; }
 function authPath(type: EmployerType) { return type === "individual" ? "/individual-employers" : "/legal-employers"; }
 async function request<T>(path: string, init: RequestInit = {}, session?: EmployerSession): Promise<T> {
+  if (session && !checkSessionToken("employer", session.token)) throw new DraftApiError(401, "نشست ورود معتبر نیست؛ دوباره وارد شوید.");
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (session) headers.set("Authorization", `Bearer ${session.token}`);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const response = await fetch(`/v1${path}`, { ...init, headers, credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(30000) });
+  if (response.status === 401 && session && !path.endsWith("/logout")) expireSession("employer", session.token);
   if (!response.ok) {
     const data = await response.json().catch(() => null) as { message?: unknown } | null;
     throw new DraftApiError(response.status, typeof data?.message === "string" ? data.message : `HTTP ${response.status}`);
@@ -98,6 +104,7 @@ export async function loginEmployer(type: EmployerType, phone: string, password:
   if (!result?.access_token || !Number.isSafeInteger(result.data?.id) || result.data.id < 1 || result.data.employer_type !== type) throw new Error("پاسخ ورود معتبر نیست.");
   const session = {type, id:result.data.id, token:result.access_token, expiresAt:result.expires_at};
   if (result.data.review_status !== "approved") throw new Error("حساب کارفرما هنوز مورد تأیید مدیر نیست.");
+  clearRoleSession("employer");
   sessionStorage.setItem(KEY, JSON.stringify(session));
   return session;
 }
@@ -126,16 +133,14 @@ export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): Wor
   if (!/^\d+$/.test(budget) || !Number.isSafeInteger(Number(budget)) || Number(budget) < 1) throw new Error("بودجه باید عدد صحیح مثبت به تومان باشد.");
   const age = ages[form.ageRange], mode = modes[form.collaborationMode];
   if (!age || !mode) throw new Error("بازه سنی و نحوه همکاری را بررسی کنید.");
-  const dateErrors = validateAdDates(form.deadline, form.deliveryDate, false);
-  if (original && form.deadline === original.deadline && dateErrors.deadline?.includes("قبل از امروز")) delete dateErrors.deadline;
-  if (original && form.deliveryDate === original.deliveryDate && dateErrors.deliveryDate?.includes("قبل از امروز")) delete dateErrors.deliveryDate;
-  if (original && form.deliveryDate && form.deadline && form.deliveryDate <= form.deadline) throw new Error("تاریخ تحویل یا شروع دوره باید بعد از مهلت درخواست باشد.");
-  if (dateErrors.deadline || dateErrors.deliveryDate) throw new Error(dateErrors.deadline ?? dateErrors.deliveryDate);
+  const dateErrors = validateWorkAdDates(form.deadline, form.startDate, form.deliveryDate, original);
+  const dateError = dateErrors.deadline ?? dateErrors.startDate ?? dateErrors.deliveryDate;
+  if (dateError) throw new Error(dateError);
   const attachmentError = validateAttachments(form.attachments);
   if (attachmentError) throw new Error(attachmentError);
   if (!form.acceptedTerms) throw new Error("اطلاعات آگهی را تأیید کنید.");
   // Per-skill levels have no corresponding field; do not collapse them into skill_level.
-  return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
+  return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, start_date:form.startDate, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
 }
 export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm): InternshipDraftInput {
   if (form.kind !== "internship") throw new Error("نوع آگهی کارآموزی نیست.");
@@ -158,7 +163,7 @@ export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm
   if (!/^\d+$/.test(stipend) || !Number.isSafeInteger(Number(stipend)) || (form.hasAllowance && Number(stipend) < 1)) throw new Error("کمک‌هزینه ماهانه باید عدد صحیح مثبت به تومان باشد.");
   if (!form.deliverables.trim()) throw new Error("اهداف یادگیری را در مرحله مشخصات کارآموزی وارد کنید.");
   if (!form.acceptedTerms) throw new Error("اطلاعات آگهی را تأیید کنید.");
-  return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:description, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:Number(stipend)}}};
+  return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:description, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:Number(stipend),payment_mode:form.hasAllowance?paidInternshipMode(form.internshipPaymentMode):"unpaid"}}};
 }
 export function draftInput(form: CreateAdForm, original?: CreateAdForm): DraftInput {
   if (form.kind === "work") return workDraftInput(form, original);

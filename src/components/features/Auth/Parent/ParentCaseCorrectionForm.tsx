@@ -305,9 +305,8 @@ export function ParentCaseCorrectionForm({
       navigate("/parent/case", { replace: true });
     } catch (submitError) {
       if (axios.isAxiosError(submitError) && submitError.response?.status === 401) {
-        clearSession();
-        queryClient.removeQueries({ queryKey: ["parent"] });
-        navigate("/parent/login", { replace: true });
+        // The shared session interceptor handles a 401 for the current token.
+        return;
       } else if (
         axios.isAxiosError(submitError) &&
         submitError.response?.status === 409

@@ -1,8 +1,8 @@
-import { Bell, Check, ChevronDown, Pencil, Search, UserRound, Wallet, X } from "lucide-react";
+import { Bell, Check, Pencil, Search, UserRound, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { InitialAvatar } from "@/components/ui/InitialAvatar";
+import { AccountDropdown } from "./AccountDropdown";
 import type { UserRole } from "@/types/Landing/landing";
 
 type HeaderPanel = "notifications" | "all-notifications" | "account" | "profile" | null;
@@ -32,20 +32,18 @@ export function DashboardHeader({ userName, userEmail, userRoleLabel, role, home
   const [loggingOut, setLoggingOut] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLButtonElement>(null);
-  const accountRef = useRef<HTMLButtonElement>(null);
   const notificationsOpen = activePanel === "notifications" || activePanel === "all-notifications";
   const accountOpen = activePanel === "account" || activePanel === "profile";
 
   useEffect(() => {
-    if (!activePanel) return;
+    if (!notificationsOpen) return;
     const onOutside = (event: PointerEvent) => {
       if (event.target instanceof Node && !actionsRef.current?.contains(event.target)) setActivePanel(null);
     };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setActivePanel(null);
-      if (activePanel === "notifications" || activePanel === "all-notifications") notificationsRef.current?.focus();
-      else accountRef.current?.focus();
+      notificationsRef.current?.focus();
     };
     document.addEventListener("pointerdown", onOutside);
     document.addEventListener("keydown", onEscape);
@@ -53,7 +51,7 @@ export function DashboardHeader({ userName, userEmail, userRoleLabel, role, home
       document.removeEventListener("pointerdown", onOutside);
       document.removeEventListener("keydown", onEscape);
     };
-  }, [activePanel]);
+  }, [notificationsOpen]);
 
   const handleLogout = async () => {
     if (!onLogout || loggingOut) return;
@@ -84,14 +82,25 @@ export function DashboardHeader({ userName, userEmail, userRoleLabel, role, home
         <button ref={notificationsRef} type="button" aria-label="اعلان‌ها" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? "dashboard-notifications" : undefined} onClick={() => setActivePanel(notificationsOpen ? null : "notifications")} className={`grid size-10 place-items-center ${TRIGGER}`}>
           <Bell size={18} aria-hidden="true" />
         </button>
-        <button ref={accountRef} type="button" aria-label="منوی حساب کاربری" aria-expanded={accountOpen} aria-controls={accountOpen ? "dashboard-account" : undefined} onClick={() => setActivePanel(accountOpen ? null : "account")} className={`flex h-10 items-center gap-2 ps-2 pe-3 ${TRIGGER}`}>
-          <InitialAvatar name={userName} role={role} className="size-7 text-caption" />
-          <span className="hidden text-start md:block">
-            <span className="block max-w-36 truncate text-[12px] leading-4 font-bold text-text-primary">{userName}</span>
-            <span className="block text-[10px] leading-3 text-text-secondary">{userRoleLabel}</span>
-          </span>
-          <ChevronDown size={14} aria-hidden="true" className={`text-text-secondary transition-transform ${accountOpen ? "rotate-180" : ""}`} />
-        </button>
+        <AccountDropdown
+          userName={userName}
+          role={role}
+          roleLabel={userRoleLabel}
+          statusLabel={role === "seeker" ? "کارجوی تأییدشده" : userRoleLabel}
+          open={accountOpen}
+          onToggle={() => setActivePanel(accountOpen ? null : "account")}
+          onClose={() => setActivePanel(current => current === "account" || current === "profile" ? null : current)}
+          items={[{ label: "پروفایل", icon: UserRound, onClick: () => setActivePanel("profile") }]}
+          detail={activePanel === "profile" ? (
+            <>
+              <p className="mb-1 text-label font-bold">اطلاعات پروفایل</p>
+              <p className="break-all text-caption text-text-secondary">{userEmail || "نشانی ایمیل ثبت نشده است"}</p>
+              <button type="button" onClick={() => setActivePanel("account")} className="mt-3 text-caption font-bold text-action-primary hover:underline">بازگشت به منو</button>
+            </>
+          ) : undefined}
+          onLogout={onLogout ? handleLogout : undefined}
+          loggingOut={loggingOut}
+        />
 
         {notificationsOpen && (
           <section id="dashboard-notifications" aria-label="اعلان‌ها" className={`${PANEL} w-[min(400px,calc(100vw-2rem))]`}>
@@ -116,32 +125,6 @@ export function DashboardHeader({ userName, userEmail, userRoleLabel, role, home
           </section>
         )}
 
-        {accountOpen && (
-          <section id="dashboard-account" aria-label="حساب کاربری" className={`${PANEL} w-[min(264px,calc(100vw-2rem))]`}>
-            <div className="border-b border-border-decorative pb-4">
-              <h2 className="break-words text-body font-bold">{userName}</h2>
-              <p className="mt-1 text-caption text-text-secondary">{role === "seeker" ? "کارجوی تأییدشده" : userRoleLabel}</p>
-            </div>
-            {activePanel === "profile" ? (
-              <div className="border-b border-border-decorative py-4">
-                <p className="mb-1 text-label font-bold">اطلاعات پروفایل</p>
-                <p className="break-all text-caption text-text-secondary">{userEmail || "نشانی ایمیل ثبت نشده است"}</p>
-                <button type="button" onClick={() => setActivePanel("account")} className="mt-3 text-caption font-bold text-action-primary hover:underline">بازگشت به منو</button>
-              </div>
-            ) : (
-              <button type="button" onClick={() => setActivePanel("profile")} className="flex w-full items-center gap-3 border-b border-border-decorative py-4 text-start text-label font-bold hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
-                <span className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-background-page text-text-secondary"><UserRound size={20} aria-hidden="true" /></span>
-                پروفایل
-              </button>
-            )}
-            {onLogout && (
-              <button type="button" disabled={loggingOut} onClick={() => void handleLogout()} className="flex w-full items-center gap-3 pt-4 text-start text-label font-bold hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring disabled:opacity-60">
-                <span className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-[#faeeee] text-[#ae3935]"><X size={20} aria-hidden="true" /></span>
-                {loggingOut ? "در حال خروج..." : "خروج"}
-              </button>
-            )}
-          </section>
-        )}
       </div>
     </header>
   );

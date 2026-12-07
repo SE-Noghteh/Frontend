@@ -1,7 +1,7 @@
+import { clearRoleSession, getRoleToken } from "@/services/api/session";
 import { create } from "zustand";
 
 import { parentTokenStorageKeys } from "@/services/Auth/Parent/parentToken";
-import { clearEmployerSession } from "@/services/Employer/workDraftApi";
 import { useAuthStore } from "@/store/auth/useAuthStore";
 import type {
   ParentAccount,
@@ -41,25 +41,7 @@ function readStoredParent(): ParentAccount | null {
 }
 
 function clearStoredSession() {
-  if (typeof window === "undefined") return;
-
-  for (const storage of [
-    window.localStorage,
-    window.sessionStorage,
-  ]) {
-    const hadParentState = Boolean(
-      storage.getItem(PARENT_STORAGE_KEY),
-    );
-
-    storage.removeItem(PARENT_STORAGE_KEY);
-    storage.removeItem(parentTokenStorageKeys.token);
-
-    // Clean only the legacy parent token from the old implementation.
-    // Never remove a generic job-seeker token from an unrelated storage.
-    if (hadParentState) {
-      storage.removeItem(parentTokenStorageKeys.legacyToken);
-    }
-  }
+  if (typeof window !== "undefined") clearRoleSession("parent");
 }
 
 const initialParent = readStoredParent();
@@ -67,15 +49,15 @@ const initialParent = readStoredParent();
 export const useParentAuthStore =
   create<ParentAuthState>((set) => ({
     parent: initialParent,
-    isAuthenticated: Boolean(initialParent),
+    isAuthenticated: Boolean(initialParent && getRoleToken("parent")),
 
     setSession: (response, rememberMe) => {
+      if (typeof response.access_token !== "string" || !response.access_token.trim()) throw new Error("توکن ورود والد از سرور دریافت نشد.");
       clearStoredSession();
 
       // Parent login switches away from the previous seeker/employer session.
       useAuthStore.getState().logout();
-      window.localStorage.removeItem("employerAccessToken");
-      clearEmployerSession();
+      clearRoleSession("employer");
 
       const storage = rememberMe
         ? window.localStorage
@@ -101,15 +83,15 @@ export const useParentAuthStore =
     },
 
     setParent: (parent) => {
+      if (!getRoleToken("parent")) return;
       const storage =
         window.localStorage.getItem(PARENT_STORAGE_KEY)
           ? window.localStorage
           : window.sessionStorage;
 
-      storage.setItem(
-        PARENT_STORAGE_KEY,
-        JSON.stringify({ parent }),
-      );
+      let previous = {};
+      try { previous = JSON.parse(storage.getItem(PARENT_STORAGE_KEY) ?? "{}"); } catch { /* Replace invalid old metadata. */ }
+      storage.setItem(PARENT_STORAGE_KEY, JSON.stringify({ ...previous, parent }));
 
       set({
         parent,

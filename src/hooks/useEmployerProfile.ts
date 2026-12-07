@@ -1,6 +1,6 @@
+import { checkSessionToken, expireSession, getEmployerLoginType } from "@/services/api/session";
 import { useEffect, useState } from "react";
 import { getEmployerAccessToken } from "@/services/Employer/postingApi";
-import { readEmployerSession } from "@/services/Employer/workDraftApi";
 
 type EmployerType = "individual" | "legal";
 
@@ -32,13 +32,11 @@ async function fetchName(
   token: string,
   signal: AbortSignal,
 ): Promise<string> {
-  const session = readEmployerSession();
+  const employerType = getEmployerLoginType(token);
+  const types: EmployerType[] = employerType ? [employerType] : ["individual", "legal"];
 
-  const types: EmployerType[] =
-    session?.token === token
-      ? [session.type]
-      : ["individual", "legal"];
-
+  if (!checkSessionToken("employer", token)) throw new Error("نشست ورود منقضی شده است.");
+  let unauthorized = 0;
   for (const type of types) {
     const response = await fetch(
       `/v1/${type}-employers/me`,
@@ -54,6 +52,7 @@ async function fetchName(
     );
 
     if (!response.ok) {
+      if (response.status === 401) unauthorized += 1;
       if ([401, 403, 404].includes(response.status)) {
         continue;
       }
@@ -91,6 +90,7 @@ async function fetchName(
     if (name) return name;
   }
 
+  if (unauthorized === types.length) expireSession("employer", token);
   throw new Error("Employer profile unavailable");
 }
 

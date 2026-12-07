@@ -1,5 +1,5 @@
-import type { DraftInput, DraftReview, EmployerSession } from "./workDraftApi";
-import { readEmployerSession } from "./workDraftApi";
+import { getRoleToken, checkSessionToken, expireSession } from "@/services/api/session";
+import type { DraftInput, DraftReview } from "./workDraftApi";
 
 export type PostingKind = "work" | "internship";
 export type PostingInput = DraftInput;
@@ -60,10 +60,7 @@ export class PostingApiError extends Error {
  * Both existing authentication paths are accepted without changing either.
  */
 export function getEmployerAccessToken(): string | null {
-  const localToken = localStorage.getItem("employerAccessToken");
-  if (localToken) return localToken;
-  const session: EmployerSession | null = readEmployerSession();
-  return session?.token ?? null;
+  return getRoleToken("employer");
 }
 
 function requireToken(token?: string): string {
@@ -77,6 +74,7 @@ async function request<T>(
   token: string,
   init: RequestInit = {},
 ): Promise<T> {
+  if (!checkSessionToken("employer", token)) throw new PostingApiError(401, "نشست ورود معتبر نیست؛ دوباره وارد شوید.");
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   headers.set("Authorization", `Bearer ${token}`);
@@ -92,6 +90,7 @@ async function request<T>(
     signal: init.signal ?? AbortSignal.timeout(30000),
   });
 
+  if (response.status === 401) expireSession("employer", token);
   if (response.status === 204) return undefined as T;
 
   const payload = await response.json().catch(() => null) as

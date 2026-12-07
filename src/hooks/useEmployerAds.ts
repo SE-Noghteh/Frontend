@@ -1,3 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import { getEmployerAgreements } from "@/services/Employer/agreementApi";
+import { readWorkflow, workflowFunded, activePhase } from "@/services/Employer/agreementWorkflow";
+import { useLocalWorkflowRevision } from "@/hooks/useLocalAgreementWorkflow";
 import { useEffect, useMemo, useState } from "react";
 import { getEmployerPostings, getEmployerAccessToken, postingApiErrorMessage } from "@/services/Employer/postingApi";
 import { summaryToAd } from "@/services/Employer/postingView";
@@ -10,6 +14,8 @@ export function useEmployerAds() {
   const today = useAdClock();
   const demoAds = useEmployerStore(state => state.ads);
   const token = getEmployerAccessToken();
+  const localRevision = useLocalWorkflowRevision();
+  const agreements = useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:!!token,retry:false,refetchOnMount:"always",refetchOnWindowFocus:"always",refetchInterval:8000});
   const [serverResult, setServerResult] = useState<{ token: string | null; ads: EmployerAd[] }>({ token: null, ads: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -38,7 +44,17 @@ export function useEmployerAds() {
     return () => { active = false; };
   }, [reload, token]);
 
-  const allAds = useMemo(() => [...(serverResult.token === token && token ? serverResult.ads : []), ...demoAds.filter(ad => ad.id.startsWith("mock-") && ad.source !== "backend")], [serverResult, token, demoAds]);
+  const allAds = useMemo(() => {
+    void localRevision; // Recompute when local collaboration storage changes.
+    const allContracts=agreements.data??[];
+    const backend = (serverResult.token === token && token ? serverResult.ads : []).map(ad=>{
+      const active=allContracts.find(item=>item.adId===ad.id&&["awaiting_job_seeker_approval","awaiting_parent_approval","awaiting_employer_payment","scheduled","in_progress"].includes(item.status));
+      const funded=allContracts.find(item=>item.adId===ad.id&&["scheduled","in_progress","completed"].includes(item.status));
+      return {...ad,status:funded?"closed" as const:ad.status,activeAgreementId:active?.id,collaborationId:(active??funded)?.id};
+    });
+    const local = demoAds.filter(ad=>ad.id.startsWith("mock-")&&ad.source!=="backend").map(ad=>{const flow=readWorkflow(ad.id);return flow?{...ad,status:workflowFunded(flow)?"closed" as const:ad.status,activeAgreementId:activePhase(flow.phase)?ad.id:undefined,collaborationId:flow.phase!=="cancelled"?ad.id:undefined}:ad;});
+    return [...backend,...local];
+  }, [serverResult, token, demoAds, agreements.data, localRevision]);
   const ads = useMemo(() => {
     let result = [...allAds];
     if (tab === "inactive") {

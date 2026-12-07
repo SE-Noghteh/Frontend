@@ -3,6 +3,8 @@ import { EmployerStepper } from "./EmployerStepper";
 import { AuthHeading } from "../Shared/AuthHeading";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { legalEntityLabels, optionKey } from "./employerSelectOptions";
 import { EmployerIdentityForm } from "./EmployerIdentityForm";
 import { EmployerLegalIdentityForm } from "./EmployerLegalIdentityForm";
 import { useEmployerSignup } from "@/providers/EmployerSignupProvider";
@@ -111,23 +113,10 @@ export function EmployerSignupForm() {
 
       {accountType === "legal" && (
         <div className="flex flex-col gap-1.5 w-full mt-2">
-          <label className="text-label text-text-primary font-medium">
+          <label htmlFor="signup-legal-type" className="text-label text-text-primary font-medium">
             نوع شخص حقوقی <span className="text-status-error">*</span>
           </label>
-          <select
-            value={legalType}
-            onChange={(e) => setLegalType(e.target.value)}
-            className="w-full rounded-md border px-3 py-2 text-body text-text-primary focus:outline-none focus:ring-1 focus:ring-focus-ring transition-colors border-border-decorative bg-surface-card appearance-none cursor-pointer"
-            style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E\")", backgroundRepeat: "no-repeat", backgroundPosition: "left 12px center" }}
-          >
-            <option value="" disabled>انتخاب کنید</option>
-            <option value="limited_liability">مسئولیت محدود</option>
-            <option value="private_joint_stock">سهامی خاص</option>
-            <option value="public_joint_stock">سهامی عام</option>
-            <option value="cooperative">تعاونی</option>
-            <option value="institution">مؤسسه</option>
-            <option value="organization">سازمان</option>
-          </select>
+          <Dropdown id="signup-legal-type" value={legalEntityLabels[legalType] ?? ""} options={Object.values(legalEntityLabels)} onChange={label => { const key = optionKey(legalEntityLabels, label); if (key) setLegalType(key); }} />
         </div>
       )}
 

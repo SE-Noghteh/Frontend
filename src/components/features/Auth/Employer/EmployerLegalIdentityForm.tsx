@@ -5,6 +5,8 @@ import { AuthHeading } from "../Shared/AuthHeading";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "../Shared/AuthInputs";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { legalEntityLabels, representativePositionLabels, optionKey } from "./employerSelectOptions";
 import { EmployerDocumentsForm } from "./EmployerDocumentsForm";
 import { useEmployerSignup } from "@/providers/EmployerSignupProvider";
 import { useSignupOptions } from "@/hooks/useSignupOptions";
@@ -166,27 +168,8 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
         <div className="grid grid-cols-2 gap-4">
           <Input label="نام شرکت یا سازمان" isRequired placeholder=" " value={formData.companyName} onChange={(e) => handleChange("companyName", e.target.value)} error={errors.companyName} />
           <div className="flex flex-col gap-1.5">
-            <label className="text-label text-text-primary font-medium">نوع شخص حقوقی <span className="text-status-error">*</span></label>
-            <select 
-              value={formData.legalEntityType} 
-              onChange={(e) => handleChange("legalEntityType", e.target.value)} 
-              className="w-full rounded-md border border-[#457b9d] px-3 py-2 text-body text-text-primary focus:outline-none bg-surface-card cursor-pointer"
-              style={{
-                appearance: "none",
-                backgroundImage: "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23457b9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",
-                backgroundRepeat: "no-repeat",
-                backgroundPosition: "left 12px center",
-                backgroundSize: "16px",
-                paddingLeft: "2.5rem"
-              }}
-            >
-              <option value="limited_liability">مسئولیت محدود</option>
-              <option value="private_joint_stock">سهامی خاص</option>
-              <option value="public_joint_stock">سهامی عام</option>
-              <option value="cooperative">تعاونی</option>
-              <option value="institution">مؤسسه</option>
-              <option value="organization">سازمان</option>
-            </select>
+            <label htmlFor="legal-entity-type" className="text-label text-text-primary font-medium">نوع شخص حقوقی <span className="text-status-error">*</span></label>
+            <Dropdown id="legal-entity-type" value={legalEntityLabels[formData.legalEntityType] ?? ""} options={Object.values(legalEntityLabels)} onChange={label => { const key = optionKey(legalEntityLabels, label); if (key) handleChange("legalEntityType", key); }} />
           </div>
         </div>
 
@@ -203,45 +186,27 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-label text-text-primary font-medium">استان <span className="text-status-error">*</span></label>
-            <select
+            <label htmlFor="legal-province" className="text-label text-text-primary font-medium">استان <span className="text-status-error">*</span></label>
+            <Dropdown
+              id="legal-province"
               value={formData.province}
-              onChange={(e) => { handleChange("province", e.target.value); handleChange("city", ""); }}
-              className="w-full rounded-md border border-[#457b9d] px-3 py-2 text-body text-text-primary focus:outline-none bg-surface-card cursor-pointer disabled:opacity-50"
+              options={Array.isArray(options?.provinces) ? options.provinces : []}
+              onChange={value => { handleChange("province", value); handleChange("city", ""); }}
               disabled={isLoadingOptions}
-              style={{
-                appearance: "none",
-                backgroundImage: "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23457b9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",
-                backgroundRepeat: "no-repeat",
-                backgroundPosition: "left 12px center",
-                backgroundSize: "16px",
-                paddingLeft: "2.5rem"
-              }}
-            >
-              <option value="" disabled>انتخاب کنید</option>
-              {options?.provinces.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
+              error={Boolean(errors.province)}
+            />
             {errors.province && <p className="text-error text-caption">{errors.province}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-label text-text-primary font-medium">شهر <span className="text-status-error">*</span></label>
-            <select
+            <label htmlFor="legal-city" className="text-label text-text-primary font-medium">شهر <span className="text-status-error">*</span></label>
+            <Dropdown
+              id="legal-city"
               value={formData.city}
-              onChange={(e) => handleChange("city", e.target.value)}
+              options={formData.province ? options?.cities_by_province?.[formData.province] ?? [] : []}
+              onChange={value => handleChange("city", value)}
               disabled={!formData.province || isLoadingOptions}
-              className="w-full rounded-md border border-[#457b9d] px-3 py-2 text-body text-text-primary focus:outline-none bg-surface-card cursor-pointer disabled:opacity-50"
-              style={{
-                appearance: "none",
-                backgroundImage: "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23457b9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",
-                backgroundRepeat: "no-repeat",
-                backgroundPosition: "left 12px center",
-                backgroundSize: "16px",
-                paddingLeft: "2.5rem"
-              }}
-            >
-              <option value="" disabled>انتخاب کنید</option>
-              {formData.province && options?.cities_by_province[formData.province]?.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+              error={Boolean(errors.city)}
+            />
             {errors.city && <p className="text-error text-caption">{errors.city}</p>}
           </div>
         </div>
@@ -260,24 +225,8 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-label text-text-primary font-medium">سمت نماینده <span className="text-status-error">*</span></label>
-            <select 
-              value={formData.representativePosition} 
-              onChange={(e) => handleChange("representativePosition", e.target.value)} 
-              className="w-full rounded-md border border-[#457b9d] px-3 py-2 text-body text-text-primary focus:outline-none bg-surface-card cursor-pointer"
-              style={{
-                appearance: "none",
-                backgroundImage: "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23457b9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",
-                backgroundRepeat: "no-repeat",
-                backgroundPosition: "left 12px center",
-                backgroundSize: "16px",
-                paddingLeft: "2.5rem"
-              }}
-            >
-              <option value="ceo">مدیرعامل</option>
-              <option value="authorized_signatory">عضو هیئت‌مدیره / مدیر داخلی</option>
-              <option value="attorney">وکیل با وکالت‌نامه</option>
-            </select>
+            <label htmlFor="legal-representative-position" className="text-label text-text-primary font-medium">سمت نماینده <span className="text-status-error">*</span></label>
+            <Dropdown id="legal-representative-position" value={representativePositionLabels[formData.representativePosition] ?? ""} options={Object.values(representativePositionLabels)} onChange={label => { const key = optionKey(representativePositionLabels, label); if (key) handleChange("representativePosition", key); }} />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-label text-text-primary font-medium">جنسیت <span className="text-status-error">*</span></label>
@@ -306,33 +255,12 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
         <p style={{ fontFamily: "Vazirmatn", fontSize: "16px", fontWeight: "bold", color: "#1d3557" }} className="mb-2">حوزه فعالیت</p>
         
         <div className="flex flex-col gap-2">
-          <label className="text-label text-text-primary font-medium">
+          <label htmlFor="legal-activity" className="text-label text-text-primary font-medium">
             حوزه‌های فعالیت <span className="text-status-error">*</span>
           </label>
           
           {/* لیست کشویی برای اضافه کردن (بعد از انتخاب، لیست خالی میشه) */}
-          <select
-            value=""
-            onChange={(e) => {
-              if (e.target.value) handleActivityToggle(e.target.value);
-            }}
-            className="w-full rounded-md border border-[#457b9d] px-3 py-2 text-body text-text-primary focus:outline-none bg-surface-card cursor-pointer"
-            style={{
-              appearance: "none",
-              backgroundImage: "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23457b9d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",
-              backgroundRepeat: "no-repeat",
-              backgroundPosition: "left 12px center",
-              backgroundSize: "16px",
-              paddingLeft: "2.5rem"
-            }}
-          >
-            <option value="" disabled>انتخاب کنید...</option>
-            {ACTIVITY_OPTIONS.map((activity) => (
-              <option key={activity} value={activity} disabled={formData.activities.includes(activity)}>
-                {activity}
-              </option>
-            ))}
-          </select>
+          <Dropdown id="legal-activity" value="" options={ACTIVITY_OPTIONS.filter(activity => !formData.activities.includes(activity))} onChange={handleActivityToggle} disabled={ACTIVITY_OPTIONS.every(activity => formData.activities.includes(activity))} placeholder="انتخاب کنید..." error={Boolean(errors.activities)} />
 
           {/* نمایش چیپ‌های انتخاب شده */}
           {formData.activities.length > 0 && (
@@ -340,7 +268,7 @@ export function EmployerLegalIdentityForm({ onBack }: { onBack: () => void }) {
               {formData.activities.map((activity) => (
                 <div 
                   key={activity} 
-                  className="flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full text-sm font-medium"
+                  className="flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-md text-sm font-medium"
                 >
                   <span>{activity}</span>
                   <button 

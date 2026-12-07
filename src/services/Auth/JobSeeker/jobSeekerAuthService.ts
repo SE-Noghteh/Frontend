@@ -1,3 +1,4 @@
+import { rememberExpiry, clearRoleSession } from "@/services/api/session";
 import { apiClient } from "@/lib/apiClient";
 import type { LoginFormValues, AuthResponse } from "@/types/Auth/authTypes";
 import type { User } from "@/types/User/user";
@@ -45,6 +46,7 @@ export async function login(values: LoginFormValues): Promise<AuthResponse> {
   // The legacy snake_case storage key would take precedence in getAccessToken.
   localStorage.removeItem("access_token");
   localStorage.setItem("accessToken", token);
+  rememberExpiry("jobseeker", token, response.expires_at);
 
   return { user, accessToken: token };
 }
@@ -56,5 +58,5 @@ export async function getCurrentUser(): Promise<User> {
 
 export async function logout(): Promise<void> {
   await apiClient.post("/job-seekers/logout");
-  localStorage.removeItem("accessToken");
+  clearRoleSession("jobseeker");
 }

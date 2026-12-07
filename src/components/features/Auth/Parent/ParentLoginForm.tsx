@@ -1,9 +1,11 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { safeReturnTo } from "@/services/api/session";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { SharedLoginForm } from "../Shared/SharedLoginForm";
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
-import { loginParent } from "@/services/Auth/Parent/parentAuthService";
+import { getStoredParentSignupTrackingCode, loginParent } from "@/services/Auth/Parent/parentAuthService";
 import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { normalizePhone } from "@/utils/normalizeDigits";
@@ -12,6 +14,8 @@ const PHONE_PATTERN = /^09\d{9}$/;
 
 export function ParentLoginForm() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [params] = useSearchParams();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   
@@ -61,6 +65,7 @@ export function ParentLoginForm() {
         password,
       );
 
+      queryClient.clear();
       setSession(response, false);
 
       const reviewStatus =
@@ -77,8 +82,9 @@ export function ParentLoginForm() {
             : "پرونده والد در انتظار بررسی مدیر سامانه است.",
       });
 
+      const target = safeReturnTo("parent", params.get("returnTo"));
       navigate(
-        isApproved ? "/parent/dashboard" : "/parent/case",
+        isApproved ? (target ?? "/parent/dashboard") : "/parent/case",
         { replace: true },
       );
     } catch {
@@ -103,6 +109,11 @@ export function ParentLoginForm() {
       forgotPasswordTo="/parent/forgot-password"
       signupTo="/parent/signup"
       signupPrompt="هنوز حساب والد نداری؟"
+      notice={params.get("session") === "expired" && getStoredParentSignupTrackingCode() ? (
+        <Link to="/parent/case" className="text-caption font-bold text-action-primary hover:underline">
+          پیگیری نتیجه پرونده با کد پیگیری ذخیره‌شده
+        </Link>
+      ) : null}
       isLoading={isLoading}
       onSubmit={handleSubmit}
     >

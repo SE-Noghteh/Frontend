@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
+import { attachSessionInterceptors } from "@/services/api/sessionInterceptors";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { getApiErrorMessage } from "@/utils/getApiErrorMessage";
 
@@ -31,15 +31,7 @@ export const parentHttpClient = axios.create({
   },
 });
 
-parentHttpClient.interceptors.request.use((config) => {
-  const token = getParentAccessToken();
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-
-  return config;
-});
+attachSessionInterceptors(parentHttpClient, "parent");
 
 parentHttpClient.interceptors.response.use(
   (response) => response,

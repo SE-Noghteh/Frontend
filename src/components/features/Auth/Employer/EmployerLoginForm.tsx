@@ -1,5 +1,6 @@
+import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { SharedLoginForm } from "../Shared/SharedLoginForm";
 import { Toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,6 +9,7 @@ import type { LoginFormValues } from "@/types/Auth/authTypes";
 
 export function EmployerLoginForm() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { login, isLoading, globalError } = useAuth();
   const showGlobalToast = useToastStore((state) => state.showToast);
 
@@ -71,17 +73,17 @@ export function EmployerLoginForm() {
       return;
     }
 
-    // The auth hook returns true only when the employer login request succeeds.
-    // Do not use a possibly stale localStorage token as the success condition.
     const loginSucceeded = await login(formData, "employer");
     if (!loginSucceeded) return;
 
     showGlobalToast({
       tone: "success",
       title: "ورود موفقیت‌آمیز",
-      description: "خوش آمدید! در حال ورود به داشبورد کارفرما هستید.",
+      description: "خوش آمدید! در حال انتقال به صفحه وضعیت پرونده...",
     });
-    navigate("/employer/ads", { replace: true });
+
+    // هدایت به صفحه وضعیت، ولی اگه returnTo توی URL بود، از safeReturnTo استفاده کن
+    navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/status", { replace: true });
   };
 
   return (
