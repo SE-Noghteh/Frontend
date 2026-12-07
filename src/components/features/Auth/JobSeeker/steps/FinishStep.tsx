@@ -1,3 +1,4 @@
+import { AuthHeading } from "../../Shared/AuthHeading";
 import { Button } from "@/components/ui/Button";
 import { useNavigate } from "react-router-dom";
 
@@ -35,12 +36,12 @@ export function FinishStep({
   };
     
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="text-right mb-2">
         <p className="text-caption text-text-secondary mb-1">پایان ثبت‌نام</p>
-        <h2 className="text-card-title font-bold" style={{ color: "var(--color-text-primary)" }}>
+        <AuthHeading>
           حساب ساخته شد؛ هویتت در حال بررسی است
-        </h2>
+        </AuthHeading>
         <p className="text-label text-text-secondary mt-2">
           معمولاً تا ۲۴ ساعت کاری طول می‌کشد؛ نتیجه را با پیامک و اعلان خبر می‌دهیم.
         </p>
@@ -109,7 +110,7 @@ export function FinishStep({
                 </span>
               ) : (
                 <span className="text-caption text-text-disabled mr-6 block">
-                  در انتظار تکمیل در پروفایل
+                  در انتظار تأیید اطلاعات والد
                 </span>
               )}
             </li>

@@ -1,33 +1,43 @@
-export function AuthImagePanel({ userType }: { userType: "jobseeker" | "employer" }) {
-  const images = {
-    jobseeker: {
-      mobile: "/images/login-images/jobseeker-mobile-background.svg",
-      desktop: "/images/login-images/Jobseeker-desktop.png",
-    },
-    employer: {
-      mobile: "/images/login-images/employer-mobile-bg.svg",
-      desktop: "/images/login-images/employer-background.svg",
-    }
-  };
+type AuthImageRole = "jobseeker" | "employer" | "parent";
 
-  const currentImages = images[userType];
+const content = {
+  jobseeker: {
+    image: "/images/login-images/jobseeker-auth-photo.webp",
+    badge: "یک شروع تازه، یک راه تازه",
+    title: ["استعدادت را بشناس،", "راه خودت را بساز."],
+    description: "از اولین مهارت تا اولین تجربه کاری، زدلنسر کنار توست.",
+    rightNote: "ویژه ۱۵ تا ۲۲ سال",
+    leftNote: "یادگیری · تجربه · رشد",
+  },
+  employer: {
+    image: "/images/login-images/employer-auth-photo.webp",
+    badge: null,
+    title: ["یک همکاری خوب،", "با اعتماد آغاز می‌شود."],
+    description: "کنار استعدادهای جوان، فرصت‌های روشن بسازید؛ با مسیری شفاف و مسئولانه.",
+    rightNote: "",
+    leftNote: "بررسی روشن · اطلاعات خصوصی · همکاری مسئولانه",
+  },
+  parent: {
+    image: "/images/login-images/jobseeker-auth-photo.webp",
+    badge: "ویژه والدین و سرپرستان",
+    title: ["کنار نوجوانت،", "با آرامش."],
+    description: "با کد دعوت وصل شو؛ پروژه‌ها، رضایت‌ها و اعلان‌های ضروری را یکجا ببین.",
+    rightNote: "حساب والد",
+    leftNote: "دعوت · رضایت · اطلاع",
+  },
+} satisfies Record<AuthImageRole, { image: string; badge: string | null; title: string[]; description: string; rightNote: string; leftNote: string }>;
 
+export function AuthImagePanel({ userType }: { userType: AuthImageRole }) {
+  const item = content[userType];
   return (
-    <div className="w-full h-full relative">
-      <div className="block lg:hidden w-full h-48 relative overflow-hidden"> 
-        <img 
-          src={currentImages.mobile} 
-          alt="Mobile background" 
-          className="absolute inset-0 w-full h-full object-contain lg:object-cover object-center" 
-        />
-      </div>
-
-      <div className="hidden lg:block w-full h-full">
-        <img 
-          src={currentImages.desktop} 
-          alt="Desktop background" 
-          className="w-full h-full object-top" 
-        />
+    <div className={`auth-image-panel auth-image-panel--${userType}`} dir="rtl">
+      <img src={item.image} alt="" aria-hidden="true" className="auth-image-photo" />
+      <div className="auth-image-shade" aria-hidden="true" />
+      <div className="auth-image-copy">
+        {item.badge && <span className="auth-image-badge">{item.badge}</span>}
+        <p className="auth-image-title">{item.title.map((line) => <span key={line}>{line}</span>)}</p>
+        <p className="auth-image-description">{item.description}</p>
+        <div className="auth-image-notes"><span>{item.rightNote}</span><span>{item.leftNote}</span></div>
       </div>
     </div>
   );

@@ -10,7 +10,6 @@ import { SeekerParentFooter } from "@/components/features/Seeker/SeekerParentFoo
 import { DashboardHeader } from "@/components/shared/DashboardHeader/DashboardHeader";
 import { Sidebar } from "@/components/shared/Sidebar/Sidebar";
 import { ToastViewport } from "@/components/ui/ToastViewport";
-import { mockParent } from "@/data/mockSeeker";
 import {
   SEEKER_MORE_KEY,
   seekerBottomBarItems,
@@ -102,7 +101,7 @@ export default function SeekerDashboardLayout() {
             onSelect={handleSelect}
             drawerOpen={drawerOpen}
             onDrawerClose={closeDrawer}
-            footer={<SeekerParentFooter parent={mockParent} />}
+            footer={<SeekerParentFooter userId={user.id} />}
             className="sticky top-6 min-h-[calc(100svh-7.5rem)] self-start"
           />
           <main className="min-w-0 flex-1">

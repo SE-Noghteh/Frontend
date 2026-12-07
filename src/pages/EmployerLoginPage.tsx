@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router-dom";
-import { AuthLayout } from "@/components/features/Auth/EmployerAuthLayout";
+import { SharedAuthLayout } from "@/components/features/Auth/Shared/SharedAuthLayout";
+import { SignupFrame } from "@/components/features/Auth/Shared/SignupFrame";
 import { EmployerLoginForm } from "@/components/features/Auth/Employer/EmployerLoginForm";
 import { EmployerSignupForm } from "@/components/features/Auth/Employer/EmployerSignupForm";
 import { EmployerSignupProvider } from "@/providers/EmployerSignupProvider";
@@ -19,16 +20,16 @@ export function EmployerLoginPage() {
   }
 
   return (
-    <AuthLayout activeTab={activeTab} onTabChange={setActiveTab} userType="employer">
+    <SharedAuthLayout role="employer" activeTab={activeTab} onTabChange={setActiveTab}>
       <div className="w-full">
         {activeTab === "login" ? (
           <EmployerLoginForm />
         ) : (
-          <EmployerSignupProvider>
-            <EmployerSignupForm />
-          </EmployerSignupProvider>
+          <SignupFrame>
+            <EmployerSignupProvider><EmployerSignupForm /></EmployerSignupProvider>
+          </SignupFrame>
         )}
       </div>
-    </AuthLayout>
+    </SharedAuthLayout>
   );
 }

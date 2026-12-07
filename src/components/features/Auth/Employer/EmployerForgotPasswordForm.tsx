@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { PasswordCriteria } from "@/components/ui/PasswordCriteria";
+import { getPasswordError } from "@/utils/passwordValidation";
 import { Modal } from "@/components/ui/Modal";
 import { Toast } from "@/components/ui/Toast";
 import { forgotPassword, verifyResetOtp, resetPassword, getBackendFieldErrors } from "@/services/Auth/employerAuthService";
@@ -150,22 +152,13 @@ export function EmployerForgotPasswordForm() {
 
   const isOtpComplete = otp.every((digit) => digit !== "");
 
-  const passwordChecks = {
-    length: newPassword.length >= 12,
-    upperLower: (/[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword)),
-    number: /\d/.test(newPassword),
-    special: /[!@#$%^&*(),.?":{}|<>]/.test(newPassword),
-  };
-
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     const errs: Record<string, string> = {};
-    if (!passwordChecks.length) errs.newPassword = "رمز باید حداقل ۱۲ نویسه باشد";
-    else if (!passwordChecks.upperLower) errs.newPassword = "رمز باید حرف بزرگ و کوچک داشته باشد";
-    else if (!passwordChecks.number) errs.newPassword = "رمز باید عدد داشته باشد";
-    else if (!passwordChecks.special) errs.newPassword = "رمز باید یک نشانه داشته باشد";
+    const passwordError = getPasswordError(newPassword);
+    if (passwordError) errs.newPassword = passwordError;
     if (newPassword !== confirmPassword) errs.confirmPassword = "تکرار رمز مطابقت ندارد";
 
     if (Object.keys(errs).length > 0) { setPasswordErrors(errs); return; }
@@ -240,31 +233,19 @@ export function EmployerForgotPasswordForm() {
 
           <div className="flex flex-col gap-2 w-full">
             <label className="text-label font-medium text-text-primary">رمز عبور جدید</label>
-            <PasswordInput label="" placeholder="••••••••" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} error={passwordErrors.newPassword} />
-            <div className="flex flex-col gap-1.5 mt-2 w-full">
-              {[
-                { key: "length", text: "حداقل ۱۲ نویسه" },
-                { key: "upperLower", text: "حرف بزرگ و کوچک لاتین" },
-                { key: "number", text: "حداقل یک عدد" },
-                { key: "special", text: "حداقل یک نشانه" },
-              ].map((item) => (
-                <div key={item.key} className="flex items-center justify-start gap-2 text-caption w-full">
-                  <div className={`w-4 h-4 rounded-full border flex-shrink-0 ${passwordChecks[item.key as keyof typeof passwordChecks] ? "bg-green-500 border-green-500" : "border-gray-400"} flex items-center justify-center`}>
-                    {passwordChecks[item.key as keyof typeof passwordChecks] && (
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                      </svg>
-                    )}
-                  </div>
-                  <span className={passwordChecks[item.key as keyof typeof passwordChecks] ? "text-green-600" : "text-text-secondary"}>{item.text}</span>
-                </div>
-              ))}
-            </div>
+            <PasswordInput label="" placeholder="••••••••" value={newPassword} onChange={(e) => {
+              setNewPassword(e.target.value);
+              setPasswordErrors((prev) => ({ ...prev, newPassword: "", confirmPassword: "" }));
+            }} error={passwordErrors.newPassword} />
+            <PasswordCriteria password={newPassword} />
           </div>
 
           <div className="flex flex-col gap-2 w-full">
             <label className="text-label font-medium text-text-primary">تکرار رمز عبور</label>
-            <PasswordInput label="" placeholder="••••••••" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} error={passwordErrors.confirmPassword} />
+            <PasswordInput label="" placeholder="••••••••" value={confirmPassword} onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              setPasswordErrors((prev) => ({ ...prev, confirmPassword: "" }));
+            }} error={passwordErrors.confirmPassword} />
           </div>
 
           {error && <p className="text-status-error text-label mt-1 font-medium">{error}</p>}

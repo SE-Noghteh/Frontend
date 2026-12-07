@@ -1,3 +1,6 @@
+import { scrollAuthForm } from "../Shared/scrollAuthForm";
+import { EmployerStepper } from "./EmployerStepper";
+import { AuthHeading } from "../Shared/AuthHeading";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -15,7 +18,7 @@ export function EmployerSignupForm() {
 
   // 🔥 اسکرول به بالا با تغییر مرحله
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollAuthForm();
   }, [step]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -37,21 +40,13 @@ export function EmployerSignupForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-5 w-full text-right font-vazirmatn pb-12 mt-2"
+      className="flex w-full flex-col gap-4 text-right"
       dir="rtl"
     >
-      <div className="flex items-center justify-between w-full border-b border-border-decorative pb-3 mb-2 text-[13px] font-medium text-text-secondary">
-        <div className="text-text-primary border-b-2 border-action-primary pb-3 -mb-3.5">نوع کارفرما</div>
-        <div>اطلاعات هویتی</div>
-        <div>مدارک</div>
-        <div>حساب کاربری</div>
-        <div>پایان</div>
-      </div>
+      <EmployerStepper step={1} />
 
       <div className="text-right mb-1 mt-2">
-        <h1 style={{ fontFamily: "Vazirmatn", fontSize: "28px", fontWeight: "bold", color: "#262321" }}>
-          به‌عنوان کارفرما شروع کنید
-        </h1>
+        <AuthHeading>به‌عنوان کارفرما شروع کنید</AuthHeading>
         <p className="text-label text-text-secondary leading-relaxed mt-2">
           نوع حساب را انتخاب کنید تا فقط اطلاعات و مدارک مرتبط را از شما بخواهیم.
         </p>
@@ -81,9 +76,6 @@ export function EmployerSignupForm() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
               </svg>
             </div>
-            {accountType === "real" && (
-              <span className="text-caption text-action-primary font-medium">انتخاب‌شده</span>
-            )}
           </div>
           <p className="text-caption text-text-secondary mt-2 leading-relaxed">
             برای کارفرمای مستقل، صاحب کسب‌وکار خانگی یا سفارش‌دهنده شخصی.<br />اطلاعات شخصی و مدارک هویتی آزمایشی
@@ -112,9 +104,6 @@ export function EmployerSignupForm() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
               </svg>
             </div>
-            {accountType === "legal" && (
-              <span className="text-caption text-action-primary font-medium">انتخاب‌شده</span>
-            )}
           </div>
           <p className="text-caption text-text-secondary mt-2 leading-relaxed">
             برای شرکت، مؤسسه، آموزشگاه یا سازمان ثبت‌شده.<br />اطلاعات سازمان و نماینده مجاز، مدارک ثبتی آزمایشی

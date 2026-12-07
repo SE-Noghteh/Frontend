@@ -1,3 +1,7 @@
+import { AuthActions } from "../Shared/AuthActions";
+import { scrollAuthForm } from "../Shared/scrollAuthForm";
+import { EmployerStepper } from "./EmployerStepper";
+import { AuthHeading } from "../Shared/AuthHeading";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { VideoRecorder } from "./VideoRecorder";
@@ -25,7 +29,7 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
   const establishmentDocRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollAuthForm();
   }, [step]);
 
   useEffect(() => {
@@ -152,19 +156,11 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full text-right font-vazirmatn pb-12 mt-2" dir="rtl">
-      <div className="flex items-center justify-between w-full border-b border-border-decorative pb-3 mb-0 text-[13px] font-medium text-text-secondary">
-        <div>نوع کارفرما</div>
-        <div>اطلاعات هویتی</div>
-        <div className="text-text-primary border-b-2 border-action-primary pb-3 -mb-3.5">مدارک</div>
-        <div>حساب کاربری</div>
-        <div>پایان</div>
-      </div>
+    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4 text-right" dir="rtl">
+      <EmployerStepper step={3} />
 
-      <div className="text-right -mb-4 -mt-4">
-        <h1 style={{ fontFamily: "Vazirmatn", fontSize: "28px", fontWeight: "bold", color: "#000000" }}>
-          مدارک نمونه را آماده کنید
-        </h1>
+      <div className="text-right">
+        <AuthHeading>مدارک نمونه را آماده کنید</AuthHeading>
       </div>
 
       {accountType === "legal" && (
@@ -189,12 +185,12 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
               </div>
               <div className="flex flex-row gap-1">
                 <button type="button" onClick={() => establishmentDocRef.current?.click()} className="text-[#457b9d] text-caption font-bold hover:underline px-2 py-0.5 border border-[#457b9d] rounded-md whitespace-nowrap">جایگزینی</button>
-                <button type="button" onClick={() => setEstablishmentDocument(null)} className="text-red-500 text-caption font-bold hover:underline px-2 py-0.5 border border-red-200 rounded-md whitespace-nowrap">حذف</button>
+                <button type="button" onClick={() => setEstablishmentDocument(null)} className="text-error text-caption font-bold hover:underline px-2 py-0.5 border border-error rounded-md whitespace-nowrap">حذف</button>
               </div>
               <input type="file" className="hidden" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => handleFileChange(e, setEstablishmentDocument, "establishmentDocument", ["image/jpeg", "image/png", "application/pdf"], 5)} ref={establishmentDocRef} />
             </div>
           )}
-          {errors.establishmentDocument && <p className="text-red-500 text-caption mt-1">{errors.establishmentDocument}</p>}
+          {errors.establishmentDocument && <p className="text-error text-caption mt-1">{errors.establishmentDocument}</p>}
         </div>
       )}
 
@@ -225,12 +221,12 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
             </div>
             <div className="flex flex-row gap-1">
               <button type="button" onClick={() => nationalCardRef.current?.click()} className="text-[#457b9d] text-caption font-bold hover:underline px-2 py-0.5 border border-[#457b9d] rounded-md whitespace-nowrap">جایگزینی</button>
-              <button type="button" onClick={() => setNationalCard(null)} className="text-red-500 text-caption font-bold hover:underline px-2 py-0.5 border border-red-200 rounded-md whitespace-nowrap">حذف</button>
+              <button type="button" onClick={() => setNationalCard(null)} className="text-error text-caption font-bold hover:underline px-2 py-0.5 border border-error rounded-md whitespace-nowrap">حذف</button>
             </div>
             <input type="file" className="hidden" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => handleFileChange(e, setNationalCard, "nationalCard", ["image/jpeg", "image/png", "application/pdf"], 5)} ref={nationalCardRef} />
           </div>
         )}
-        {errors.nationalCard && <p className="text-red-500 text-caption mt-1">{errors.nationalCard}</p>}
+        {errors.nationalCard && <p className="text-error text-caption mt-1">{errors.nationalCard}</p>}
       </div>
 
       <div className={`relative p-4 rounded-xl border bg-white ${errors.businessLicense ? "border-status-error" : "border-[#b5c98a]"}`}>
@@ -260,12 +256,12 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
             </div>
             <div className="flex flex-row gap-1">
               <button type="button" onClick={() => businessLicenseRef.current?.click()} className="text-[#457b9d] text-caption font-bold hover:underline px-2 py-0.5 border border-[#457b9d] rounded-md whitespace-nowrap">جایگزینی</button>
-              <button type="button" onClick={() => setBusinessLicense(null)} className="text-red-500 text-caption font-bold hover:underline px-2 py-0.5 border border-red-200 rounded-md whitespace-nowrap">حذف</button>
+              <button type="button" onClick={() => setBusinessLicense(null)} className="text-error text-caption font-bold hover:underline px-2 py-0.5 border border-error rounded-md whitespace-nowrap">حذف</button>
             </div>
             <input type="file" className="hidden" accept=".jpg,.jpeg,.png,.pdf" onChange={(e) => handleFileChange(e, setBusinessLicense, "businessLicense", ["image/jpeg", "image/png", "application/pdf"], 5)} ref={businessLicenseRef} />
           </div>
         )}
-        {errors.businessLicense && <p className="text-red-500 text-caption mt-1">{errors.businessLicense}</p>}
+        {errors.businessLicense && <p className="text-error text-caption mt-1">{errors.businessLicense}</p>}
       </div>
 
       <div className="flex flex-col gap-4 mt-2">
@@ -283,7 +279,6 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
                 ? `«من ${fullName}، نماینده‌ی مجاز شرکت، قوانین زدلنسر را می‌پذیرم و مسئول درستی اطلاعاتم هستم.»`
                 : `«من ${fullName}، به‌عنوان کارفرما در زدلنسر، قوانین را می‌پذیرم و مسئول درستی اطلاعاتم هستم.»`}
             </span>
-            <p className="text-sm text-text-secondary mt-1">نام و تاریخ تولد خودکار از فرم‌های بالا پر می‌شود.</p>
           </div>
         </div>
 
@@ -322,7 +317,7 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
               </div>
             </div>
             <div className="flex flex-row gap-2 justify-end mt-2">
-              <button type="button" onClick={handleResetVideo} className="text-red-500 text-label font-bold hover:underline px-4 py-1.5 border border-red-200 rounded-md w-auto">حذف</button>
+              <button type="button" onClick={handleResetVideo} className="text-error text-label font-bold hover:underline px-4 py-1.5 border border-error rounded-md w-auto">حذف</button>
               <button type="button" onClick={handleResetVideo} className="text-[#457b9d] text-label font-bold hover:underline px-4 py-1.5 border border-[#457b9d] rounded-md w-auto">ضبط دوباره</button>
               <button 
                 type="button" 
@@ -362,19 +357,18 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
           </div>
         )}
         
-        {errors.video && <p className="text-red-500 text-caption mt-1">{errors.video}</p>}
+        {errors.video && <p className="text-error text-caption mt-1">{errors.video}</p>}
         <p className="text-sm text-text-secondary mt-1">فرمت مجاز: MP4 یا MOV · بین ۵ تا ۲۰ ثانیه · حداکثر ۵۰ مگابایت</p>
-        <p className="text-sm text-text-secondary">ویدیو فقط برای بررسی هویت استفاده می‌شود و عمومی نیست.</p>
       </div>
 
-      <div className="flex flex-row items-center gap-3 mt-6">
-        <Button type="button" onClick={onBack} className="w-24 flex-shrink-0 border border-action-primary !text-action-primary bg-transparent hover:bg-surface-hover py-2.5 rounded-lg font-bold transition-colors">
-          قبلی
+      <AuthActions>
+          <Button type="button" onClick={onBack} variant="secondary" fullWidth>
+          بازگشت
         </Button>
-        <Button type="submit" className="flex-1 bg-action-primary hover:bg-action-hover text-white py-2.5 rounded-lg font-bold transition-colors">
+          <Button type="submit" fullWidth>
           ادامه؛ اطلاعات حساب
         </Button>
-      </div>
+        </AuthActions>
 
       {isRecorderOpen && (
         <VideoRecorder onClose={() => setIsRecorderOpen(false)} onRecordingComplete={handleRecordingComplete} />

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getParentPasswordError } from "@/utils/passwordValidation";
 
 import { parentHttpClient } from "@/services/Auth/Parent/parentHttpClient";
 import type {
@@ -202,10 +203,8 @@ export async function submitParentSignupCorrection(
   }
 
   if (payload.password !== undefined) {
-    const passwordBytes = new TextEncoder().encode(payload.password).length;
-    if (passwordBytes < 8 || passwordBytes > 72) {
-      throw new Error("رمز عبور باید بین ۸ تا ۷۲ بایت باشد.");
-    }
+    const passwordError = getParentPasswordError(payload.password);
+    if (passwordError) throw new Error(passwordError);
   }
 
   const form = new FormData();

@@ -40,9 +40,6 @@ export function IdentityInstructionsBox({ fullName, birthDate }: IdentityInstruc
         <p className="text-label font-medium text-text-primary leading-relaxed">
           من {fullName || "..."} متولد {formatDate(birthDate)}، قوانین زدلنسر را خوانده‌ام و می‌پذیرم.
         </p>
-        <p className="text-caption text-text-secondary mt-1">
-          نام و تاریخ تولد خودکار از فرم‌های بالا پر می‌شود.
-        </p>
       </div>
     </div>
   );
