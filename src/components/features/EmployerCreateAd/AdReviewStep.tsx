@@ -20,6 +20,7 @@ import type {
 interface AdReviewStepProps {
   form: CreateAdForm;
   hideAttachments?: boolean;
+  preservedAttachmentNames?: string[];
   error?: string;
   onAccept: (value: boolean) => void;
   onEdit: (step: CreateAdStep) => void;
@@ -48,6 +49,7 @@ export function AdReviewStep({
   onAccept,
   onEdit,
   hideAttachments = false,
+  preservedAttachmentNames,
 }: AdReviewStepProps) {
   const isInternship =
     form.kind === "internship";
@@ -62,7 +64,7 @@ export function AdReviewStep({
     ["شرح", form.description],
     ["خروجی", form.deliverables],
     ["فرمت تحویل", form.deliveryFormat],
-    ...(!isInternship && !hideAttachments ? [["پیوست‌ها", form.attachments.map(file => file.name).join("\n")]] : []),
+    ...(!isInternship && (!hideAttachments || preservedAttachmentNames) ? [["پیوست‌ها", (preservedAttachmentNames ?? form.attachments.map(file => file.name)).join("\n")]] : []),
   ];
 
   const conditions = [

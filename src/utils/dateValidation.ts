@@ -81,16 +81,18 @@ export function validateAdDates(
       `${dateLabel} نمی‌تواند قبل از امروز باشد`;
   } else if (
     isValidISODate(deadline) &&
-    deliveryDate <= deadline
+    deliveryDate < deadline
   ) {
     errors.deliveryDate =
-      `${dateLabel} باید بعد از مهلت درخواست باشد`;
+      isInternship
+        ? "تاریخ شروع دوره نمی‌تواند قبل از مهلت درخواست باشد"
+        : "مهلت تحویل نمی‌تواند قبل از مهلت درخواست باشد";
   }
 
   return errors;
 }
 
-// Work postings require three ordered Gregorian calendar dates.
+// The application deadline, start date and delivery date may fall on the same day.
 // Existing dates may be preserved when editing an already published posting.
 export function validateWorkAdDates(
   deadline: string,
@@ -114,16 +116,16 @@ export function validateWorkAdDates(
     errors.startDate = "تاریخ واردشده معتبر نیست";
   } else if (startDate < getTodayISO() && startDate !== original?.startDate) {
     errors.startDate = "تاریخ شروع همکاری نمی‌تواند قبل از امروز باشد";
-  } else if (isValidISODate(deadline) && startDate <= deadline) {
-    errors.startDate = "تاریخ شروع همکاری باید بعد از مهلت درخواست باشد";
+  } else if (isValidISODate(deadline) && startDate < deadline) {
+    errors.startDate = "تاریخ شروع همکاری نمی‌تواند قبل از مهلت درخواست باشد";
   }
 
-  if (isValidISODate(startDate) && isValidISODate(deliveryDate) && deliveryDate <= startDate) {
-    errors.deliveryDate = "مهلت تحویل باید بعد از تاریخ شروع همکاری باشد";
+  if (isValidISODate(startDate) && isValidISODate(deliveryDate) && deliveryDate < startDate) {
+    errors.deliveryDate = "مهلت تحویل نمی‌تواند قبل از تاریخ شروع همکاری باشد";
   }
   // Check ordering even when an unchanged past date was allowed above.
-  if (!errors.deliveryDate && isValidISODate(deadline) && isValidISODate(deliveryDate) && deliveryDate <= deadline) {
-    errors.deliveryDate = "مهلت تحویل باید بعد از مهلت درخواست باشد";
+  if (!errors.deliveryDate && isValidISODate(deadline) && isValidISODate(deliveryDate) && deliveryDate < deadline) {
+    errors.deliveryDate = "مهلت تحویل نمی‌تواند قبل از مهلت درخواست باشد";
   }
   return errors;
 }

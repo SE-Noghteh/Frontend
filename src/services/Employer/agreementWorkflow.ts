@@ -1,4 +1,5 @@
 import { makeInternshipPlan, nextInternshipFunding, tehranDay, type InternshipPlan, type InternshipPaymentMode } from "./internshipPlan";
+import { isValidISODate } from "@/utils/dateValidation";
 import type { AgreementScenario } from "@/types/Agreement/agreement";
 
 export type WorkflowPhase = "agreement" | "parent" | "payment" | "scheduled" | "work" | "review" | "revision" | "settlement" | "completed" | "cancelled" | "dispute";
@@ -13,7 +14,7 @@ export type WorkflowAction =
   | { type: "internshipPlan"; mode: InternshipPaymentMode; total: number; months: number }
   | { type: "fundInternship" }
   | { type: "recordReceipt"; channel: "onsite" | "external"; receivedOn: string; description: string }
-  | { type: "review"; decision: "approve" | "revision" | "reject"; comment: string }
+  | { type: "review"; decision: "approve" | "revision" | "reject"; comment: string; deadline?: string }
   | { type: "rate"; stars: number; comment: string }
   | { type: "report"; subject: string; description: string };
 export const RESPONSE_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -72,7 +73,8 @@ export function transitionWorkflow(flow: AgreementWorkflow, action: WorkflowActi
     case "review": {
       if (flow.phase !== "review" || !flow.versions.length || flow.versions.at(-1)?.review) return fail();
       if (action.decision !== "approve" && !action.comment.trim()) return fail("بازخورد خود را وارد کنید.");
-      const versions = flow.versions.map((v,i) => i === flow.versions.length-1 ? {...v, review:{decision:action.decision, comment:action.comment.trim(), at}} : v);
+      if (action.decision === "revision" && (!action.deadline || !isValidISODate(action.deadline) || action.deadline < tehranDay(at))) return fail("مهلت اصلاح معتبر نیست.");
+      const versions = flow.versions.map((v,i) => i === flow.versions.length-1 ? {...v, review:{decision:action.decision, comment:action.comment.trim(), at, ...(action.decision === "revision" ? {deadline:action.deadline} : {})}} : v);
       return enter(action.decision === "approve" ? flow.internship?.mode === "unpaid" ? "completed" : "settlement" : action.decision === "revision" ? "revision" : "dispute", {versions});
     }
     case "rate": {

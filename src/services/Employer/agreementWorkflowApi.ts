@@ -3,13 +3,15 @@ import type { EmployerAgreement } from "@/types/Agreement/agreement";
 import type { AgreementChangeTerms } from "./agreementChangeRequests";
 import type { ExternalReceipt } from "@/components/features/EmployerAgreement/ExternalReceiptDialog";
 import { normalizeAdDeadline } from "@/utils/employerAdStatus";
+import { isValidISODate } from "@/utils/dateValidation";
+import { tehranDay } from "./internshipPlan";
 
 export type ServerPaymentMode = "unpaid" | "monthly" | "funded_monthly" | "upfront" | "end";
 export interface ServerTerms { amount_toman?: number; deliverables: string[]; delivery_deadline?: string; description?: string; duration_months?: number; payment_mode?: ServerPaymentMode; start_date?: string }
 export interface ServerApproval { role?: string; decision?: string; created_at?: string; actor_id?: number; reason?: string }
 export interface ServerVersion { id: number; terms: ServerTerms; approvals?: ServerApproval[]; created_at?: string }
 export interface ServerChange { id: number; version_id: number; proposed_by?: string; status?: string; terms: ServerTerms; previous_terms?: ServerTerms; reason?: string; created_at?: string; decisions?: ServerApproval[]; financial_reference?: string }
-export interface ServerDelivery { id: number; channel?: string; comment?: string; created_at?: string; decided_at?: string; decision?: string; description?: string; files?: string[]; links?: string[]; received_on?: string; submitted_by?: string; attachments?: {id:number;name:string;size?:number;content_type?:string}[] }
+export interface ServerDelivery { id: number; channel?: string; comment?: string; created_at?: string; decided_at?: string; decision?: string; description?: string; files?: string[]; links?: string[]; received_on?: string; revision_deadline?: string; submitted_by?: string; attachments?: {id:number;name:string;size?:number;content_type?:string}[] }
 export interface ServerInstallment { id:number; number:number; amount_toman:number; due_at?:string; payout_due_at?:string; funding_status?:string; payout_status?:string; funded_at?:string; paid_out_at?:string }
 export interface ServerSchedule { mode:ServerPaymentMode; total_toman:number; funded_toman:number; paid_out_toman:number; installments?:ServerInstallment[] }
 export interface ServerRating { role?:string; score:number; comment?:string; created_at?:string }
@@ -47,7 +49,15 @@ export function proposeChange(agreement:EmployerAgreement, terms:AgreementChange
 }
 export const decideChange = (id:string, requestId:number, decision:"approve"|"reject",comment:string) => agreementRequest<ServerChange>(`${root(id)}/change-requests/${positiveId(requestId)}/decision`,json("PUT",{decision,comment}));
 export const recordReceipt = (id:string, receipt:ExternalReceipt) => agreementRequest<ServerDelivery>(`/employer${root(id)}/delivery-receipts`,json("POST",{channel:receipt.channel,received_on:receipt.receivedOn,description:receipt.description}));
-export const decideDelivery = (id:string, deliveryId:number, decision:"approve"|"revision"|"reject",comment:string) => agreementRequest<ServerDelivery>(`/employer${root(id)}/deliveries/${positiveId(deliveryId)}/decision`,json("PUT",{decision:decision==="revision"?"request_revision":decision,comment}));
+export function decideDelivery(id:string, deliveryId:number, decision:"approve"|"revision"|"reject", comment:string, deadline?:string) {
+  if (decision === "revision" && (!deadline || !isValidISODate(deadline) || deadline < tehranDay())) throw new Error("مهلت اصلاح معتبر نیست.");
+  return agreementRequest<ServerDelivery>(`/employer${root(id)}/deliveries/${positiveId(deliveryId)}/decision`,json("PUT",{
+    decision:decision==="revision"?"request_revision":decision,
+    comment:comment.trim(),
+    // The API expects RFC3339. The chosen calendar day ends in Tehran, not the browser timezone.
+    ...(decision === "revision" ? {revision_deadline:`${deadline}T23:59:59+03:30`} : {}),
+  }));
+}
 export const reportProblem = (id:string,subject:string,description:string) => agreementRequest<ServerReport>(`${root(id)}/reports`,json("POST",{subject,description}));
 export const openDispute = (id:string,reason:string) => agreementRequest<ServerDispute>(`${root(id)}/disputes`,json("POST",{reason}));
 export const rateAgreement = (id:string,score:number,comment:string) => agreementRequest<ServerRating>(`${root(id)}/ratings`,json("POST",{score,comment}));

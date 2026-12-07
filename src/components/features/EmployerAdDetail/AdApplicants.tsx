@@ -1,8 +1,12 @@
 import { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getApplicantDetail, getApplicantResume, getApplicantPortfolio } from "@/services/Employer/applicationApi";
+import { getEmployerAccessToken } from "@/services/Employer/postingApi";
+import { useToastStore } from "@/store/ui/useToastStore";
+import { ApplicantLoadState, RemotePortfolio, applicantProfileSkills, printApplicantResume } from "./ApplicantRemoteContent";
 import { ApplicantResume } from "./ApplicantResume";
 
 import {
-  File,
   UsersRound,
   Briefcase,
   ShieldCheck,
@@ -249,55 +253,8 @@ function SkillTags({
   );
 }
 
-function PortfolioItems({
-  applicant,
-}: {
-  applicant: AdApplicant;
-}) {
-  const items = applicant.portfolio ?? [];
-
-  if (!items.length) {
-    return (
-      <p className="rounded-xl bg-background-page p-4 text-center text-caption text-text-secondary">
-        نمونه‌کار در دسترس نیست.
-      </p>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {items.map((item, index) => (
-        <div
-          key={`${item.title}-${index}`}
-          className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border-soft bg-white"
-        >
-          <div className="grid aspect-[1.7] place-items-center bg-background-page">
-            <File
-              size={26}
-              className="text-text-secondary"
-            />
-          </div>
-
-          <div className="flex min-h-12 flex-1 items-center justify-center border-t border-border-soft p-3">
-            {item.url ? (
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noreferrer"
-                className="break-words text-center text-caption font-medium text-blue"
-              >
-                {item.title}
-              </a>
-            ) : (
-              <p className="break-words text-center text-caption font-medium">
-                {item.title}
-              </p>
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+function PortfolioItems({ applicant }: { applicant: AdApplicant }) {
+  return <RemotePortfolio key={applicant.id} items={(applicant.portfolio ?? []).map((item,index)=>({id:index+1,title:item.title,links:item.url?[item.url]:[]}))} />;
 }
 export function AdApplicants({
   applicants,
@@ -354,13 +311,32 @@ export function AdApplicants({
       );
     });
 
-  const selected =
+  const selectedBase =
     filteredApplicants.find(
       (applicant) =>
         applicant.id === selectedId,
     ) ??
     filteredApplicants[0] ??
     null;
+
+  // Queries are scoped to the selected application and employer session.
+  const token = selectedBase?.remote ? getEmployerAccessToken() : null;
+  const remoteId = selectedBase?.remote ? Number(selectedBase.id) : 0;
+  const enabled = !!token && Number.isSafeInteger(remoteId) && remoteId > 0;
+  const detailQuery = useQuery({ queryKey: ["employer-applicant-detail", token, remoteId], queryFn: ({signal}) => getApplicantDetail(remoteId, token, signal), enabled, retry: false, refetchOnWindowFocus: "always", refetchOnMount: "always" });
+  const resumeQuery = useQuery({ queryKey: ["employer-applicant-resume", token, remoteId], queryFn: ({signal}) => getApplicantResume(remoteId, token, signal), enabled, retry: false, refetchOnWindowFocus: "always", refetchOnMount: "always" });
+  const portfolioQuery = useQuery({ queryKey: ["employer-applicant-portfolio", token, remoteId], queryFn: ({signal}) => getApplicantPortfolio(remoteId, token, signal), enabled: enabled && detailTab === "portfolio", retry: false, refetchOnWindowFocus: "always", refetchOnMount: "always" });
+  const detail = enabled && !detailQuery.isError ? detailQuery.data : undefined;
+  const resume = enabled && !resumeQuery.isError ? resumeQuery.data : undefined;
+  const showToast = useToastStore(state => state.showToast);
+  // Keep the periodically refreshed list authoritative for status, decisions and sorting.
+  const selected = selectedBase && detail ? { ...selectedBase, age: detail.age, verified: detail.verified, projectsCount: detail.completed_collaborations, skills: detail.matched_skills ?? [] } : selectedBase;
+  function downloadResume() {
+    if (!selected) return;
+    if (!selected.remote) { onDownloadResume?.(selected.id); return; }
+    if (resume && !printApplicantResume(selected.name, resume)) showToast({tone:"error", title:"امکان باز کردن رزومه نیست", description:"اجازه باز شدن پنجره جدید را در مرورگر فعال کنید."});
+  }
+
 
   function selectApplicant(id: string) {
     if (decisionLock.current) return;
@@ -570,8 +546,8 @@ export function AdApplicants({
                 <Button
                   variant="secondary"
                   className="w-full shrink-0 sm:w-auto"
-                  disabled={!onDownloadResume}
-                  onClick={() => onDownloadResume?.(selected.id)}
+                  disabled={selected.remote ? !resume || resumeQuery.isFetching : !onDownloadResume}
+                  onClick={downloadResume}
                 >
                   <span className="flex items-center justify-center gap-2">
                     <Download size={17} />
@@ -615,7 +591,26 @@ export function AdApplicants({
       </div>
     </section>
 
-    {!selected.remote && <>
+    {selected.remote ? <>
+      <ApplicantLoadState pending={detailQuery.isPending} error={detailQuery.error} retry={() => void detailQuery.refetch()} />
+      {detail && <>
+        <section className="flex flex-col gap-3 border-t border-border-soft pt-5">
+          <div className="flex items-center justify-between gap-3"><h3 className="text-label font-bold text-blue">نمونه‌کارهای مرتبط</h3>{detail.related_portfolio?.total != null && <span className="text-caption text-text-secondary">{formatNumber(detail.related_portfolio.total)} نمونه‌کار</span>}</div>
+          <RemotePortfolio key={`related-${remoteId}`} items={detail.related_portfolio?.items ?? []} applicationId={remoteId} token={token} />
+          {(detail.related_portfolio?.total ?? 0) > (detail.related_portfolio?.items?.length ?? 0) && <Button variant="secondary" onClick={() => setDetailTab("portfolio")}>مشاهده همه نمونه‌کارها</Button>}
+        </section>
+        <section className="flex flex-col gap-3 border-t border-border-soft pt-5">
+          <h3 className="text-label font-bold text-blue">مهارت‌های منطبق با آگهی</h3>
+          {selected.skills.length ? <SkillTags skills={selected.skills} /> : <p className="text-caption text-text-secondary">مهارت منطبقی ثبت نشده است.</p>}
+        </section>
+      </>}
+      <section className="flex flex-col gap-3 border-t border-border-soft pt-5">
+        <h3 className="text-label font-bold text-blue">مهارت‌های متقاضی</h3>
+        {resume ? <SkillTags skills={applicantProfileSkills(resume)} /> : (
+          <ApplicantLoadState pending={resumeQuery.isPending} error={resumeQuery.error} retry={() => void resumeQuery.refetch()} />
+        )}
+      </section>
+    </> : <>
     {/* Related portfolio */}
 
     <section className="flex flex-col gap-4 border-t border-border-soft pt-5">
@@ -644,7 +639,7 @@ export function AdApplicants({
         مهارت‌های متقاضی
       </h3>
 
-      <SkillTags skills={selected.skills} />
+      <SkillTags skills={[...new Set([...selected.skills, ...(selected.skillLevels ?? []).filter(skill => !skill.verified).map(skill => skill.name)])]} />
 
     </section>
     </>}
@@ -654,12 +649,12 @@ export function AdApplicants({
 
               {/* Resume */}
 
-              {detailTab === "resume" && (selected.remote ? <p className="text-caption text-text-secondary">رزومه در دسترس نیست.</p> : <ApplicantResume applicant={selected} />)}
+              {detailTab === "resume" && (selected.remote ? (resume ? <ApplicantResume applicant={selected} remoteResume={resume} /> : <ApplicantLoadState pending={resumeQuery.isPending} error={resumeQuery.error} retry={() => void resumeQuery.refetch()} />) : <ApplicantResume applicant={selected} />)}
 
               {/* Portfolio */}
 
               {detailTab === "portfolio" && (
-                selected.remote ? <p className="text-caption text-text-secondary">نمونه‌کار در دسترس نیست.</p> : <PortfolioItems applicant={selected} />
+                selected.remote ? (portfolioQuery.data && !portfolioQuery.isError ? <RemotePortfolio key={`all-${remoteId}`} items={portfolioQuery.data} applicationId={remoteId} token={token} /> : <ApplicantLoadState pending={portfolioQuery.isPending} error={portfolioQuery.error} retry={() => void portfolioQuery.refetch()} />) : <PortfolioItems applicant={selected} />
               )}
 
               {/* Applicant actions */}

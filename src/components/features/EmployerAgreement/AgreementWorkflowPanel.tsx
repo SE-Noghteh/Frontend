@@ -51,13 +51,15 @@ function VersionCard({ version, latest }: {version: DeliveryVersion; latest: boo
 
 export function ReviewDialog({ decision, onClose, dispatch, draftOnly=false, unpaid=false }: {decision: "approve"|"revision"|"reject"; onClose:()=>void; dispatch:(action:WorkflowAction)=>boolean|Promise<boolean>;draftOnly?:boolean;unpaid?:boolean}) {
   const [comment,setComment]=useState("");
+  const [deadline,setDeadline]=useState("");
   const [busy,setBusy]=useState(false);const lock=useRef(false);
   const [submitted,setSubmitted]=useState(false);
-  const errors=submitted?reviewErrors(decision,comment):{};
+  const errors=submitted?reviewErrors(decision,comment,deadline,tehranToday()):{};
   const title=decision==="approve"?"تأیید تحویل":decision==="revision"?"درخواست اصلاح":draftOnly?"رد تحویل":"رد تحویل و ارجاع به پشتیبانی";
-  return <Dialog showCloseButton={false} isOpen title={title} onClose={onClose} isDismissible={!busy}><form noValidate className="flex flex-col gap-4" onSubmit={async e=>{e.preventDefault();if(lock.current)return;setSubmitted(true);if(hasFieldErrors(reviewErrors(decision,comment)))return;lock.current=true;setBusy(true);try{if(await dispatch({type:"review",decision,comment}))onClose();}finally{lock.current=false;setBusy(false);}}}>
+  return <Dialog showCloseButton={false} isOpen title={title} onClose={onClose} isDismissible={!busy}><form noValidate className="flex flex-col gap-4" onSubmit={async e=>{e.preventDefault();if(lock.current)return;setSubmitted(true);if(hasFieldErrors(reviewErrors(decision,comment,deadline,tehranToday())))return;lock.current=true;setBusy(true);try{if(await dispatch({type:"review",decision,comment:comment.trim(),...(decision === "revision" ? {deadline} : {})}))onClose();}finally{lock.current=false;setBusy(false);}}}>
     <div className="text-label leading-7 text-text-secondary">{draftOnly?"نتیجه بررسی و بازخورد را برای این خروجی ذخیره کنید.":decision==="approve"?unpaid?"با تأیید این نسخه، دوره کارآموزی پایان می‌یابد.":"با تأیید این نسخه، همکاری وارد مرحله پایان کار و تسویه می‌شود.":decision==="revision"?"مواردی که باید اصلاح شوند را مشخص کنید.":"دلیل رد تحویل را ثبت کنید تا موضوع بررسی شود. رد تحویل به‌تنهایی باعث واریز یا بازگشت وجه نمی‌شود."}</div>
-    <AdFormField label={decision === "revision" ? "موارد اصلاح" : decision === "reject" ? "دلیل رد تحویل" : "بازخورد (اختیاری)"} type="textarea" required={decision !== "approve"} maxLength={2000} rows={5} value={comment} onChange={setComment} error={errors.comment} />
+    <AdFormField label={decision === "revision" ? "موارد اصلاح" : decision === "reject" ? "دلیل رد تحویل" : "بازخورد (اختیاری)"} type="textarea" required={decision !== "approve"} maxLength={2000} rows={decision === "revision" ? 4 : 5} value={comment} onChange={setComment} error={errors.comment} disabled={busy} />
+    {decision === "revision" && <AdFormField label="مهلت اصلاح" type="date" required value={deadline} onChange={setDeadline} error={errors.deadline} disabled={busy} />}
     <div className="flex gap-2"><Button variant="secondary" className="flex-1" disabled={busy} onClick={onClose}>انصراف</Button><Button className="flex-1" color={decision==="reject"?"error":"blue"} type="submit" loading={busy} disabled={busy}>{draftOnly?"ذخیره نتیجه بررسی":title}</Button></div>
   </form></Dialog>;
 }
@@ -68,8 +70,10 @@ export function AgreementWorkflowPanel({ agreement, flow, dispatch }: {agreement
   const unpaid=flow.internship?.mode==="unpaid";
   const [history,setHistory]=useState(agreement.scenario==="revision-history");
   const latest=flow.versions.at(-1);
+  const receiptAllowed=flow.phase==="work" || flow.phase==="revision";
+  if(receiptOpen && !receiptAllowed)setReceiptOpen(false);
   return <div className="flex min-w-0 flex-col gap-4">
-    {["work","revision"].includes(flow.phase)&&<SectionCard title="دریافت خروجی‌ها" icon={<FileCheck2 size={16}/>}><div className="flex flex-col gap-3 text-label leading-7"><div className="text-text-secondary">اگر کار را حضوری یا خارج از پلتفرم دریافت کرده‌اید، دریافت آن را ثبت و سپس نتیجه بررسی را مشخص کنید.</div><Button fullWidth variant="secondary" onClick={()=>setReceiptOpen(true)}>ثبت دریافت خروجی</Button></div></SectionCard>}
+    {receiptAllowed&&<SectionCard title="دریافت خروجی‌ها" icon={<FileCheck2 size={16}/>}><div className="flex flex-col gap-3 text-label leading-7"><div className="text-text-secondary">اگر کار را حضوری یا خارج از پلتفرم دریافت کرده‌اید، دریافت آن را ثبت و سپس نتیجه بررسی را مشخص کنید.</div><Button fullWidth variant="secondary" onClick={()=>setReceiptOpen(true)}>ثبت دریافت خروجی</Button></div></SectionCard>}
     {flow.phase==="revision" && latest?.review && <SectionCard title="اصلاح در حال انجام" icon={<History size={16}/>}><div className="flex flex-col gap-3 text-label leading-7"><div>موارد درخواستی کارفرما: <div className="mt-2 whitespace-pre-wrap break-words font-medium">{latest.review.comment}</div></div><div className="text-text-secondary">نسخه جدید پس از انجام اصلاحات برای بررسی ارسال می‌شود.</div></div></SectionCard>}
     {latest && <SectionCard title={flow.phase==="review"?"نسخه تحویلی برای بررسی":"آخرین نسخه تحویل"} icon={<FileCheck2 size={16}/>}><div className="flex flex-col gap-3"><VersionCard version={latest} latest/>{flow.phase==="review" && <><Button fullWidth onClick={()=>setReview("approve")}>تأیید تحویل</Button><div className="grid grid-cols-2 gap-2"><Button variant="secondary" onClick={()=>setReview("revision")}>درخواست اصلاح</Button><Button color="error" variant="secondary" onClick={()=>setReview("reject")}>رد تحویل</Button></div></>}{flow.versions.length>1 && <Button variant="secondary" fullWidth onClick={()=>setHistory(!history)}>{history?"بستن تاریخچه":"مشاهده تاریخچه تحویل و اصلاح‌ها"} ({persian(flow.versions.length-1)})</Button>}{history && [...flow.versions.slice(0,-1)].reverse().map(version=><VersionCard key={version.number} version={version} latest={false}/>)}</div></SectionCard>}
     {flow.phase==="settlement" && <SectionCard title="پایان کار و تسویه" icon={<FileCheck2 size={16}/>}><div className="flex flex-col gap-3 text-label leading-7"><Notice tone="success">تحویل پروژه تأیید شد.</Notice><div>مبلغ توافق: <b>{formatToman(agreement.amount)}</b></div><div>{flow.internship&&fundedInternshipAmount(flow.internship)<flow.internship.total?"در انتظار تکمیل پرداخت کمک‌هزینه":"در انتظار تسویه توسط ادمین"}</div></div></SectionCard>}
@@ -77,7 +81,7 @@ export function AgreementWorkflowPanel({ agreement, flow, dispatch }: {agreement
     {flow.phase==="dispute" && <Notice tone="warning">پرونده تحویل برای بررسی پشتیبانی ثبت شده است.</Notice>}
     {flow.phase==="cancelled" && <Notice tone="warning">{flow.cancelReason??"همکاری لغو شده است."}</Notice>}
     {["work","revision","review","dispute","scheduled"].includes(flow.phase) && <SupportReportCard reports={flow.reports} dispatch={dispatch}/>}
-    {receiptOpen&&<ExternalReceiptDialog onsite={agreement.workMode!=="online"} startDate={flow.startDate??normalizeAdDeadline(agreement.startDate)} onClose={()=>setReceiptOpen(false)} onSubmit={receipt=>dispatch({type:"recordReceipt",...receipt})}/>}
+    {receiptOpen&&receiptAllowed&&<ExternalReceiptDialog onsite={agreement.workMode!=="online"} startDate={flow.startDate??normalizeAdDeadline(agreement.startDate)} onClose={()=>setReceiptOpen(false)} onSubmit={receipt=>dispatch({type:"recordReceipt",...receipt})}/>}
     {review && <ReviewDialog decision={review} onClose={()=>setReview(null)} dispatch={dispatch} unpaid={unpaid}/>}
   </div>;
 }

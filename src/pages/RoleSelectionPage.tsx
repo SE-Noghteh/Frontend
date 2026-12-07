@@ -1,132 +1,66 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Briefcase, UserRound, ShieldCheck } from "lucide-react";
+import "./roleSelection.css";
 
-interface RoleSelectionPageProps {
-  mode: "login" | "signup";
-}
+type Mode = "login" | "signup";
+interface RoleSelectionPageProps { mode: Mode }
 
-export function RoleSelectionPage({
-  mode,
-}: RoleSelectionPageProps) {
-  const navigate = useNavigate();
+const roles = [
+  {
+    id: "seeker", title: "کارجو", icon: UserRound,
+    image: "/images/login-images/jobseeker-auth-photo.webp",
+    login: "/jobseekerlogin", signup: "/jobseekerlogin?mode=signup",
+  },
+  {
+    id: "employer", title: "کارفرما", icon: Briefcase,
+    image: "/images/login-images/employer-auth-photo.webp",
+    login: "/employerlogin", signup: "/employerlogin?mode=signup",
+  },
+  {
+    id: "parent", title: "والد", icon: ShieldCheck,
+    // Use the existing unlabelled parent-auth visual, consistent with its login screen.
+    image: "/images/login-images/jobseeker-auth-photo.webp",
+    login: "/parent/login", signup: "/parent/signup",
+  },
+] as const;
 
-  const roles = [
-    {
-      id: "jobseeker",
-      title: "کارجو",
-      description:
-        mode === "login"
-          ? "ورود به حساب کارجو"
-          : "ثبت‌نام به عنوان کارجو",
-      gradient: "from-[#f2c9d1]/80 to-white",
-      link:
-        mode === "signup"
-          ? "/jobseekerlogin?mode=signup"
-          : "/jobseekerlogin",
-    },
-    {
-      id: "employer",
-      title: "کارفرما",
-      description:
-        mode === "login"
-          ? "ورود به حساب کارفرما"
-          : "ثبت‌نام به عنوان کارفرما",
-      gradient: "from-[#4b7a95]/80 to-white",
-      link:
-        mode === "signup"
-          ? "/employerlogin?mode=signup"
-          : "/employerlogin",
-    },
-    {
-      id: "parent",
-      title: "والد",
-      description:
-        mode === "login"
-          ? "ورود به حساب والد"
-          : "ثبت‌نام به عنوان والد یا سرپرست",
-      gradient: "from-[#a8c48f]/80 to-white",
-      link:
-        mode === "login"
-          ? "/parent/login"
-          : "/parent/signup",
-    },
-  ];
-
+export function RoleSelectionPage({ mode }: RoleSelectionPageProps) {
+  const isLogin = mode === "login";
   return (
-    <div
-      className="min-h-screen bg-white flex flex-col font-vazirmatn"
-      dir="rtl"
-    >
-      <div className="flex-1 flex flex-col items-center pt-12 md:pt-20 pb-12 px-4 relative">
-
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-          aria-label="بازگشت به صفحه اصلی"
-          className="absolute top-4 md:top-8 right-4 md:right-8 w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
-        >
-          <svg
-            className="w-5 h-5 text-[#1d3557]"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
-        </button>
-
-        <h1 className="text-[18px] md:text-[20px] font-bold text-[#262321] mb-8 md:mb-12 text-center mt-4">
-          {mode === "login"
-            ? "ورود به عنوان"
-            : "ثبت‌نام به عنوان"}
-        </h1>
-
-        <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-6 w-full max-w-5xl">
+    <div className="role-select-page font-vazirmatn" dir="rtl">
+      <header className="role-select-header">
+        <Link to="/" className="role-select-brand" aria-label="صفحه اصلی زدلنسر">
+          <img src="/images/ZedlancerLogo.svg" alt="زدلنسر" />
+        </Link>
+        <Link to="/" className="role-select-back">
+          <ArrowRight size={17} aria-hidden="true" />بازگشت به خانه
+        </Link>
+      </header>
+      <main className="role-select-main" aria-labelledby="role-select-title">
+        <h1 id="role-select-title">{isLogin ? "ورود به عنوان" : "ثبت‌نام به عنوان"}</h1>
+        <div className="role-select-cards">
           {roles.map((role) => (
-            <button
-              type="button"
-              key={role.id}
-              onClick={() => navigate(role.link)}
-              className="group relative w-full md:w-[280px] h-[100px] md:h-[320px] rounded-[16px] md:rounded-[24px] cursor-pointer overflow-hidden shadow-sm border border-gray-100 bg-white transition-all duration-300 ease-in-out hover:-translate-y-1 md:hover:-translate-y-2 hover:shadow-xl"
-            >
-              <div
-                className={`absolute inset-0 bg-gradient-to-l md:bg-gradient-to-t ${role.gradient} z-0`}
-              />
-
-              <div className="absolute bottom-4 left-4 md:bottom-6 md:left-6 w-8 h-8 md:w-10 md:h-10 bg-white rounded-full flex items-center justify-center shadow-md z-10 transition-transform duration-300 group-hover:scale-110">
-                <svg
-                  className="w-4 h-4 md:w-5 md:h-5 text-[#1d3557]"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
+            <Link key={role.id} to={role[mode]} className="role-select-card" data-role={role.id}
+              aria-label={isLogin ? `ورود به حساب ${role.title}` : `ثبت‌نام به عنوان ${role.title}`}>
+              <div className="role-select-card-media" aria-hidden="true">
+                <img className="role-select-card-photo" src={role.image} alt="" decoding="async" />
+                <span className="role-select-card-icon"><role.icon size={23} strokeWidth={1.8} /></span>
               </div>
-
-              <div className="absolute right-4 md:right-6 top-1/2 -translate-y-1/2 md:top-auto md:translate-y-0 md:bottom-7 text-right z-10">
-                <h2 className="text-base md:text-lg font-bold text-[#1d3557] mb-0.5 md:mb-1">
-                  {role.title}
-                </h2>
-
-                <p className="text-[11px] md:text-xs text-[#315f86] font-medium">
-                  {role.description}
-                </p>
+              <div className="role-select-card-body">
+                <div className="role-select-card-copy">
+                  <h2>{role.title}</h2>
+                  <span>{isLogin ? `ورود به حساب ${role.title}` : `ثبت‌نام به عنوان ${role.title}`}</span>
+                </div>
+                <span className="role-select-card-arrow" aria-hidden="true"><ArrowLeft size={20} strokeWidth={1.8} /></span>
               </div>
-            </button>
+            </Link>
           ))}
         </div>
-
-      </div>
+        <p className="role-select-switch">
+          {isLogin ? "هنوز حساب کاربری ندارید؟" : "قبلاً ثبت‌نام کرده‌اید؟"}{" "}
+          <Link to={isLogin ? "/signup" : "/login"}>{isLogin ? "ایجاد حساب کاربری" : "ورود به حساب"}</Link>
+        </p>
+      </main>
     </div>
   );
 }

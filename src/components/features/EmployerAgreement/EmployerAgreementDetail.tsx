@@ -19,6 +19,7 @@ import { formatJalaliDate } from "@/utils/formatToman";
 
 import { AgreementDeadlineNotice, AgreementWorkflowPanel, type WorkflowDispatch } from "./AgreementWorkflowPanel";
 import { RealAgreementWorkflow } from "./RealAgreementWorkflow";
+import { contractChangeStepAllowed, contractChangeStatusAllowed, contractHistoryAllowed, receiptStepAllowed } from "./validation";
 import type { AgreementWorkflow } from "@/services/Employer/agreementWorkflow";
 import { AgreementPaymentPanel, type AgreementPaymentView } from "./AgreementPaymentPanel";
 
@@ -29,7 +30,7 @@ const workScenarios: AgreementScenario[] = ["in-progress", "late", "delivery-rev
 
 function metaFor(scenario: AgreementScenario): PageMeta {
   if (scenario === "awaiting-parent") return { label: "منتظر تأیید والد", tone: "warning", steps: ["current", "upcoming", "upcoming", "upcoming", "upcoming"], banner: "کارجو نیازمند تأیید والد است. تا تأیید والد، همکاری به مرحله پرداخت نمی‌رود.", bannerTone: "info" };
-  if (["editing-terms", "seeker-change-requested", "seeker-counter-offer"].includes(scenario)) return { label: "در توافق", tone: "warning", steps: ["current", "upcoming", "upcoming", "upcoming", "upcoming"], banner: "هر یک از طرفین می‌تواند درخواست تغییر شرایط بدهد. شرایط جدید پس از تأیید طرف مقابل نهایی می‌شود.", bannerTone: "warning" };
+  if (["editing-terms", "seeker-change-requested", "seeker-counter-offer"].includes(scenario)) return { label: "در توافق", tone: "warning", steps: ["current", "upcoming", "upcoming", "upcoming", "upcoming"], banner: "توافق در انتظار تأیید است. امکان درخواست تغییر شرایط پس از تأیید اولیه فراهم می‌شود.", bannerTone: "warning" };
   if (["seeker-change-rejected", "cancelled-by-seeker"].includes(scenario)) return { label: "رد شده", tone: "error", steps: ["failed", "upcoming", "upcoming", "upcoming", "upcoming"], banner: "کارجو شرایط این توافق را نپذیرفته است.", bannerTone: "error" };
   if (paymentScenarios.includes(scenario)) return { label: scenario === "payment-held" ? "پول در امانت" : "منتظر پرداخت", tone: scenario === "payment-held" ? "success" : "warning", steps: scenario === "payment-held" ? ["done", "done", "current", "upcoming", "upcoming"] : ["done", "current", "upcoming", "upcoming", "upcoming"], banner: scenario === "payment-held" ? "پرداخت با موفقیت انجام شد؛ مبلغ تا تأیید تحویل در امانت زدلنسر می‌ماند." : "پس از پرداخت، مبلغ پروژه تا تأیید تحویل به‌صورت امن در امانت نگه‌داری می‌شود.", bannerTone: scenario === "payment-held" ? "success" : "warning" };
   if (scenario === "completed" || scenario === "internship-completed") return { label: "تمام‌شده", tone: "success", steps: ["done", "done", "done", "done", "done"], banner: "همکاری با موفقیت تمام شد.", bannerTone: "success" };
@@ -62,7 +63,7 @@ function actualMeta(agreement: EmployerAgreement): PageMeta {
 }
 
 export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = { mode: "mock", walletBalance: 4_200_000 }, cancelBusy = false, workflow, onWorkflowAction, onRefresh }: EmployerAgreementDetailProps) {
-  const [editOpen, setEditOpen] = useState(false); const [cancelOpen, setCancelOpen] = useState(false); const [versionsOpen] = useState(agreement.scenario === "revision-history");
+  const [editOpen, setEditOpen] = useState(false); const [cancelOpen, setCancelOpen] = useState(false);
   const real = payment.mode === "checkout";
   const meta = useMemo(() => real ? actualMeta(agreement) : metaFor(agreement.scenario), [agreement, real]);
   const internship=workflow?.internship;
@@ -71,7 +72,8 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
   const scheduled=workflow ? workflow.phase==="scheduled" : agreement.status==="scheduled";
   const working=workflow ? ["work","revision"].includes(workflow.phase) : agreement.status==="in_progress";
   const canPay = !internship && agreement.opportunityType !== "internship" && (real ? agreement.status === "awaiting_employer_payment" : paymentScenarios.includes(agreement.scenario) && agreement.scenario !== "payment-held");
-  const canEdit = (!workflow || !["settlement","completed","cancelled","dispute"].includes(workflow.phase)) && ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment", "scheduled", "in_progress"].includes(agreement.status) && !["dispute-review", "dispute-split", "payout", "seeker-change-rejected"].includes(agreement.scenario);
+  const showContractHistory = contractHistoryAllowed(agreement.status, meta.steps, workflow?.phase);
+  const canEdit = contractChangeStepAllowed(meta.steps) && (!workflow || ["payment", "scheduled", "work", "revision"].includes(workflow.phase)) && contractChangeStatusAllowed(agreement.status) && !["dispute-review", "dispute-split", "payout", "seeker-change-rejected"].includes(agreement.scenario);
   const canChat = (!workflow || !["cancelled"].includes(workflow.phase)) && ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment", "scheduled", "in_progress"].includes(agreement.status);
   const navigate = useNavigate();
   const showToast = useToastStore(state => state.showToast);
@@ -94,10 +96,10 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
           {canPay ? <AgreementPaymentPanel agreement={agreement} payment={payment} onPay={onPay} /> : <StatusPanel agreement={agreement} meta={meta} />}
         </SectionCard>}
         {internship&&workflow&&onWorkflowAction&&<InternshipPaymentPlan flow={workflow} dispatch={onWorkflowAction}/>}
-        {(!real && (versionsOpen || (canEdit && agreement.status === "awaiting_job_seeker_approval"))) && agreement.versions.length > 0 ? <AgreementVersionList agreement={agreement} /> : null}
-        {workflow && onWorkflowAction ? <AgreementWorkflowPanel agreement={agreement} flow={workflow} dispatch={onWorkflowAction}/> : real && onRefresh ? <RealAgreementWorkflow agreement={agreement} onRefresh={onRefresh}/> : null}
+        {(!real && showContractHistory) && agreement.versions.length > 0 ? <AgreementVersionList agreement={agreement} /> : null}
+        {workflow && onWorkflowAction ? <AgreementWorkflowPanel agreement={agreement} flow={workflow} dispatch={onWorkflowAction}/> : real && onRefresh ? <RealAgreementWorkflow agreement={agreement} onRefresh={onRefresh} showContractHistory={showContractHistory} contractChangeStepAllowed={contractChangeStepAllowed(meta.steps)} receiptStepAllowed={receiptStepAllowed(meta.steps)}/> : null}
       </div>
-      <aside className="flex flex-col gap-5"><CollaborationPartyCard title="کارجو" name={agreement.applicantName} initial={agreement.applicantInitial} meta={agreement.applicantAge ? `${agreement.applicantRole} · ${agreement.applicantAge} ساله` : agreement.applicantRole || (["scheduled", "in_progress", "completed"].includes(agreement.status) ? "همکار پروژه" : "کارجوی منتخب")} onChat={canChat ? () => navigate(chatUrl) : undefined} /><AgreementTermsCard agreement={agreement} changeRequest={changeRequest} internship={internship} onRequestChange={!real && canEdit ? () => setEditOpen(true) : undefined} />
+      <aside className="flex flex-col gap-5"><CollaborationPartyCard title="کارجو" name={agreement.applicantName} initial={agreement.applicantInitial} meta={agreement.applicantAge ? `${agreement.applicantRole} · ${agreement.applicantAge} ساله` : agreement.applicantRole || (["scheduled", "in_progress", "completed"].includes(agreement.status) ? "همکار پروژه" : "کارجوی منتخب")} onChat={canChat ? () => navigate(chatUrl) : undefined} /><AgreementTermsCard agreement={agreement} changeRequest={showContractHistory ? changeRequest : null} internship={internship} onRequestChange={!real && canEdit ? () => setEditOpen(true) : undefined} />
         {canCancel && <Button fullWidth variant="secondary" color="error" loading={cancelBusy} onClick={() => setCancelOpen(true)}>لغو همکاری</Button>}
       </aside>
     </div>

@@ -38,7 +38,7 @@ export function AgreementChangeTermsDialog({ agreement, previous, onClose, onSub
     const nextAmount = Number(normalized);
     const min = agreement.amount === 0 ? 0 : 1;
     const amountError = !normalized ? "مبلغ توافق را وارد کنید." : !/^\d+$/.test(normalized) || !Number.isSafeInteger(nextAmount) || nextAmount < min ? (min === 0 ? "مبلغ باید عدد صحیح و نامنفی باشد." : "مبلغ باید عدد صحیح و بزرگ‌تر از صفر باشد.") : undefined;
-    const deliveryError = !deliveryDate ? "تاریخ تحویل را انتخاب کنید." : !isValidISODate(deliveryDate) ? "تاریخ تحویل معتبر نیست." : isValidISODate(startDate) && deliveryDate <= startDate ? "تاریخ تحویل باید بعد از تاریخ شروع باشد." : undefined;
+    const deliveryError = !deliveryDate ? "تاریخ تحویل را انتخاب کنید." : !isValidISODate(deliveryDate) ? "تاریخ تحویل معتبر نیست." : isValidISODate(startDate) && deliveryDate < startDate ? "تاریخ تحویل نمی‌تواند قبل از تاریخ شروع باشد." : undefined;
     return { amount: amountError, deliveryDate: deliveryError, deliverables: !deliverables.trim() ? "خروجی مورد انتظار را وارد کنید." : undefined, reason: reason.length > 1000 ? "توضیحات تغییر نباید بیشتر از ۱۰۰۰ نویسه باشد." : undefined };
   }
   const errors = submitted ? validate() : {};
