@@ -8,6 +8,10 @@ interface JobSeekerIdentity {
   first_name: string;
   last_name: string;
   email?: string;
+  parent_connected?: boolean;
+  parent_id?: number;
+  parent_relationship?: string;
+  parent_approval_required?: boolean;
 }
 
 interface JobSeekerLoginResponse {
@@ -17,7 +21,9 @@ interface JobSeekerLoginResponse {
   expires_at?: string;
 }
 
-function mapIdentity(identity: JobSeekerIdentity): User {
+export type JobSeekerUser = User & Pick<JobSeekerIdentity, "parent_connected" | "parent_id" | "parent_relationship" | "parent_approval_required">;
+
+function mapIdentity(identity: JobSeekerIdentity): JobSeekerUser {
   if (!identity || identity.id == null) {
     throw new Error("اطلاعات کارجو در پاسخ سرور معتبر نیست.");
   }
@@ -51,7 +57,7 @@ export async function login(values: LoginFormValues): Promise<AuthResponse> {
   return { user, accessToken: token };
 }
 
-export async function getCurrentUser(): Promise<User> {
+export async function getCurrentUser(): Promise<JobSeekerUser> {
   const { data } = await apiClient.get<{ data: JobSeekerIdentity }>("/job-seekers/me");
   return mapIdentity(data.data);
 }

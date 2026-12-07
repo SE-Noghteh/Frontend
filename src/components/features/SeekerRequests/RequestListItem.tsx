@@ -1,3 +1,4 @@
+import { StatusChip } from "@/components/ui/StatusChip";
 import { RequestStatusChip } from "@/components/features/SeekerRequests/RequestStatusChips";
 import { ButtonLink } from "@/components/ui/Button";
 import type { SeekerRequest } from "@/types/Seeker/seeker";
@@ -17,7 +18,7 @@ export function RequestListItem({ request }: RequestListItemProps) {
             {request.employerName} · ارسال {formatJalaliDate(request.sentAt)}
           </p>
         </div>
-        <RequestStatusChip status={request.employerStatus} />
+        {request.receiptOnly && request.serverApplicationStatus !== "rejected" ? <StatusChip tone="neutral">{request.serverApplicationStatus === "closed" ? "بسته‌شده (آخرین رسید)" : "آخرین وضعیت ثبت‌شده؛ نیازمند پیگیری"}</StatusChip> : request.contractStatus ? <StatusChip tone="info">قرارداد ایجاد شده</StatusChip> : <RequestStatusChip status={request.employerStatus} />}
       </div>
 
       <div className="mt-3 flex justify-end">

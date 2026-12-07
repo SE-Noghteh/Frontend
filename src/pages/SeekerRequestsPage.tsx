@@ -1,29 +1,31 @@
 /** Job-seeker dashboard: every request the seeker sent, filtered by its stage. */
 
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+
 
 import { RequestListItem } from "@/components/features/SeekerRequests/RequestListItem";
 import { RequestsEmptyState } from "@/components/features/SeekerRequests/RequestsEmptyState";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { TabPills } from "@/components/ui/TabPills";
-import { useSeekerStore } from "@/store/seeker/useSeekerStore";
+import { useSeekerRequests } from "@/hooks/useSeekerCollaboration";
+import { SectionCard } from "@/components/ui/SectionCard";
+import { Button } from "@/components/ui/Button";
 import type { RequestTab, SeekerRequest } from "@/types/Seeker/seeker";
 import { toPersianDigits } from "@/utils/toPersianDigits";
 
 const TABS: { value: RequestTab; label: string }[] = [
   { value: "all", label: "همه" },
-  { value: "reviewing", label: "بررسی کارفرما" },
-  { value: "accepted", label: "پذیرفته" },
-  { value: "rejected", label: "ردشده" },
+  { value: "reviewing", label: "آخرین رسید" },
+  { value: "accepted", label: "دارای قرارداد" },
+  { value: "rejected", label: "رد یا بسته‌شده" },
 ];
 
 const TAB_SUFFIX: Record<RequestTab, string> = {
   all: "",
-  reviewing: " در بررسی کارفرما",
-  accepted: " پذیرفته‌شده",
-  rejected: " ردشده",
+  reviewing: " دارای رسید ثبت",
+  accepted: " دارای قرارداد",
+  rejected: " رد یا بسته‌شده",
 };
 
 function matchesTab(request: SeekerRequest, tab: RequestTab): boolean {
@@ -31,26 +33,22 @@ function matchesTab(request: SeekerRequest, tab: RequestTab): boolean {
     case "all":
       return true;
     case "reviewing":
-      return request.employerStatus === "reviewing";
+      return !request.collabId && !["rejected","closed"].includes(request.serverApplicationStatus??"");
     case "accepted":
-      return request.employerStatus === "accepted";
+      return !!request.collabId;
     case "rejected":
-      return request.employerStatus === "rejectedByEmployer";
+      return !request.collabId && ["rejected","closed"].includes(request.serverApplicationStatus??"");
   }
 }
 
 export default function SeekerRequestsPage() {
-  const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<RequestTab>("all");
-  const allRequests = useSeekerStore((state) => state.requests);
-
-  const isEmptyPreview = searchParams.get("state") === "empty";
-  const requests = isEmptyPreview ? [] : allRequests.filter((request) => !request.demoOnly);
+  const { requests, isPending, isError, refetch } = useSeekerRequests();
   const visible = requests.filter((request) => matchesTab(request, tab));
   const isFirstTime = requests.length === 0;
 
   const subtitle = isFirstTime
-    ? "هنوز درخواستی نفرستاده‌ای"
+    ? "درخواستی در اطلاعات قابل دریافت یافت نشد"
     : `${toPersianDigits(visible.length)} درخواست${TAB_SUFFIX[tab]}`;
   const trailLabel = tab === "all" ? "فهرست" : (TABS.find((item) => item.value === tab)?.label ?? "فهرست");
 
@@ -69,7 +67,9 @@ export default function SeekerRequestsPage() {
 
       <TabPills tabs={TABS} value={tab} onChange={setTab} ariaLabel="وضعیت درخواست‌ها" />
 
-      {visible.length === 0 ? (
+      <SectionCard><p className="text-caption text-text-secondary">درخواست‌های ثبت‌شده در این نشست و درخواست‌هایی که قراردادشان در سرور موجود است نمایش داده می‌شوند. تا زمان ارائه API فهرست درخواست‌ها، وضعیت سایر درخواست‌ها قابل پیگیری نیست.</p></SectionCard>
+      {isError && <SectionCard><p className="text-error">دریافت اطلاعات همکاری‌ها ناموفق بود.</p><Button variant="secondary" onClick={()=>void refetch()}>تلاش مجدد</Button></SectionCard>}
+      {isPending ? <SectionCard>در حال دریافت اطلاعات...</SectionCard> : visible.length === 0 ? (
         <RequestsEmptyState isFirstTime={isFirstTime} />
       ) : (
         <ul className="flex flex-col gap-3">

@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import {
   Navigate,
   useParams,
-  useSearchParams,
 } from "react-router-dom";
 
 import { AdApplyPanel } from "@/components/features/SeekerAdDetail/AdApplyPanel";
@@ -19,18 +18,13 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { useOpportunity } from "@/hooks/useOpportunity";
 import { useOpportunitySave } from "@/hooks/useOpportunitySave";
-import { useSeekerStore } from "@/store/seeker/useSeekerStore";
+import { useSeekerRequests, useSubmitSeekerApplication } from "@/hooks/useSeekerCollaboration";
 import type { AdApplicationState } from "@/types/Seeker/seeker";
 import { opportunityToSeekerAd } from "@/utils/opportunityToSeekerAd";
-import {
-  parseAdPreviewState,
-  resolveAdState,
-} from "@/utils/resolveAdState";
 import { formatJalaliDate } from "@/utils/formatToman";
 
 export default function SeekerAdDetailPage() {
   const { adId } = useParams();
-  const [searchParams] = useSearchParams();
   const [isApplyOpen, setIsApplyOpen] = useState(false);
 
   const {
@@ -39,19 +33,9 @@ export default function SeekerAdDetailPage() {
     isError,
   } = useOpportunity(adId);
 
-  const request = useSeekerStore((state) =>
-    state.requests.find(
-      (item) =>
-        !item.demoOnly &&
-        item.sourceOpportunityId === adId,
-    ),
-  );
-
-  const submitOpportunityApplication =
-    useSeekerStore(
-      (state) =>
-        state.submitOpportunityApplication,
-    );
+  const { requests } = useSeekerRequests();
+  const request = requests.find(item => item.sourceOpportunityId === adId);
+  const submitOpportunityApplication = useSubmitSeekerApplication();
 
   const {
     toggleSaved,
@@ -81,20 +65,12 @@ export default function SeekerAdDetailPage() {
   }
 
   const ad = opportunityToSeekerAd(opportunity);
-  const preview = parseAdPreviewState(
-    searchParams.get("state"),
-  );
 
   const realState: AdApplicationState =
-    opportunity.acceptingApplications === false ||
-    opportunity.deadlineInDays < 0
-      ? "expired"
-      : request
-        ? "sentToEmployer"
-        : "open";
+    request ? "sentToEmployer" : opportunity.acceptingApplications === false || opportunity.deadlineInDays < 0 ? "expired" : "open";
 
-  const state = resolveAdState(realState, preview);
-  const isClosed = state === "expired";
+  const state = realState;
+  const isClosed = opportunity.acceptingApplications === false || opportunity.deadlineInDays < 0;
 
   const handleToggleSave = async () => {
     if (isSaving) return;
@@ -195,7 +171,6 @@ export default function SeekerAdDetailPage() {
       <ApplyDialog
         isOpen={isApplyOpen}
         ad={ad}
-        shouldFail={preview === "network-error"}
         onSubmit={(message) =>
           submitOpportunityApplication(
             opportunity,

@@ -15,8 +15,13 @@ export function protectedApiRole(url = "", method = "get", trackingCode = false)
   return prefix === "parents" ? "parent" : prefix === "job-seekers" ? "jobseeker" : "employer";
 }
 export function attachSessionInterceptors(client: AxiosInstance, allowed: SessionRole) {
+  const resolveRole = (url = "", method = "get", trackingCode = false) => {
+    // Shared contract endpoints are role-authenticated. This client is explicitly seeker-scoped.
+    if (allowed === "jobseeker" && /^\/contracts\/[1-9]\d*(?:\/|$)/.test(url.split(/[?#]/)[0])) return allowed;
+    return protectedApiRole(url, method, trackingCode);
+  };
   client.interceptors.request.use(config => {
-    const role = protectedApiRole(config.url, config.method, Boolean(config.headers.get("X-Signup-Tracking-Code")));
+    const role = resolveRole(config.url, config.method, Boolean(config.headers.get("X-Signup-Tracking-Code")));
     // Logout still needs bearer, but its 401 must not trigger a relogin.
     const logout = protectedApiRole((config.url ?? "").replace(/\/logout(?=\/?(?:\?|$))/, "/me"), config.method) === allowed && /\/logout\/?(?:\?|$)/.test(config.url ?? "");
     const token = (role === allowed || logout) ? getRoleToken(allowed) : null;
@@ -28,7 +33,7 @@ export function attachSessionInterceptors(client: AxiosInstance, allowed: Sessio
   client.interceptors.response.use(response => response, (error: unknown) => {
     const e = error as { response?: { status?: number }; config?: { url?: string; method?: string; headers?: { get?: (key: string) => unknown } } };
     const config = e?.config;
-    if (e?.response?.status === 401 && config && protectedApiRole(config.url, config.method, Boolean(config.headers?.get?.("X-Signup-Tracking-Code"))) === allowed) {
+    if (e?.response?.status === 401 && config && resolveRole(config.url, config.method, Boolean(config.headers?.get?.("X-Signup-Tracking-Code"))) === allowed) {
       const header = config.headers?.get?.("Authorization");
       if (typeof header === "string" && /^Bearer\s+/i.test(header)) expireSession(allowed, header.replace(/^Bearer\s+/i, ""));
     }

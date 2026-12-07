@@ -1,79 +1,31 @@
-/** Job-seeker dashboard: one request, its progress and the next actions. */
-
-import { useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
-
-import { CancelRequestDialog } from "@/components/features/SeekerRequestDetail/CancelRequestDialog";
-import { EditRequestDialog } from "@/components/features/SeekerRequestDetail/EditRequestDialog";
+import { useParams } from "react-router-dom";
 import { MyMessageCard } from "@/components/features/SeekerRequestDetail/MyMessageCard";
-import { RequestActions } from "@/components/features/SeekerRequestDetail/RequestActions";
 import { RequestAdCard } from "@/components/features/SeekerRequestDetail/RequestAdCard";
 import { RequestTimelineCard } from "@/components/features/SeekerRequestDetail/RequestTimelineCard";
-import { RequestStatusChip } from "@/components/features/SeekerRequests/RequestStatusChips";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
-import { useSeekerStore } from "@/store/seeker/useSeekerStore";
-import { useToastStore } from "@/store/ui/useToastStore";
-import type { SeekerRequest } from "@/types/Seeker/seeker";
-import { buildRequestTimeline } from "@/utils/buildRequestTimeline";
-
-function getBanner(request: SeekerRequest): { tone: "success" | "error"; text: string } | undefined {
-  if (request.employerStatus === "accepted") {
-    return { tone: "success", text: "کارفرما درخواستت را پذیرفت؛ حالا شرایط همکاری را نهایی کنید" };
-  }
-  if (request.employerStatus === "rejectedByEmployer") {
-    return { tone: "error", text: "کارفرما درخواستت را نپذیرفت؛ می‌توانی آگهی‌های مشابه را بررسی کنی" };
-  }
-  return undefined;
-}
+import { SectionCard } from "@/components/ui/SectionCard";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { StatusChip } from "@/components/ui/StatusChip";
+import { useSeekerRequests } from "@/hooks/useSeekerCollaboration";
+import { formatJalaliDate } from "@/utils/formatToman";
+import type { TimelineStep } from "@/utils/buildRequestTimeline";
 
 export default function SeekerRequestDetailPage() {
   const { requestId } = useParams();
-  const navigate = useNavigate();
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isCancelOpen, setIsCancelOpen] = useState(false);
-
-  const request = useSeekerStore((state) => state.requests.find((item) => item.id === requestId));
-  const ad = useSeekerStore((state) => state.ads.find((item) => item.id === request?.adId));
-  const cancelRequest = useSeekerStore((state) => state.cancelRequest);
-  const showToast = useToastStore((state) => state.showToast);
-
-  if (!request || !ad) return <Navigate to="/seeker/requests" replace />;
-
-  const handleCancel = () => {
-    cancelRequest(request.id);
-    setIsCancelOpen(false);
-    showToast({ tone: "success", title: "درخواست لغو شد", description: "می‌توانی دوباره برای این آگهی درخواست بدهی" });
-    navigate("/seeker/requests");
-  };
-
-  return (
-    <div className="flex flex-col gap-4 lg:gap-5">
-      <PageHeader
-        breadcrumb={[{ label: "درخواست‌های من", to: "/seeker/requests" }, { label: "جزئیات درخواست" }]}
-        title={request.title}
-        subtitle={`درخواست برای ${request.employerName}`}
-        eyebrow={<RequestStatusChip status={request.employerStatus} />}
-      />
-
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
-        <div className="flex flex-col gap-4">
-          <RequestTimelineCard steps={buildRequestTimeline(request)} banner={getBanner(request)} />
-          <MyMessageCard message={request.message} />
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <RequestAdCard ad={ad} />
-          <RequestActions request={request} onEdit={() => setIsEditOpen(true)} onCancel={() => setIsCancelOpen(true)} />
-        </div>
+  const {requests, ads, isPending, isError, refetch} = useSeekerRequests();
+  const request = requests.find(item=>item.id===requestId);
+  const ad = ads.find(item=>item.sourceOpportunityId===request?.sourceOpportunityId || item.id===request?.adId);
+  if (isPending) return <SectionCard>در حال دریافت اطلاعات...</SectionCard>;
+  if (!request) return <SectionCard><p className="text-text-secondary">{isError ? "دریافت اطلاعات ناموفق بود." : "اطلاعات این درخواست در سرور یا رسیدهای این نشست در دسترس نیست."}</p><Button variant="secondary" onClick={()=>void refetch()}>تلاش مجدد</Button><ButtonLink to="/seeker/requests" variant="text">بازگشت به درخواست‌ها</ButtonLink></SectionCard>;
+  const steps: TimelineStep[] = [{label:"درخواست ثبت شده",state:"done",date:request.sentAt?formatJalaliDate(request.sentAt):undefined}, request.contractStatus ? {label:"قرارداد ایجاد شده",state:"done"} : {label:"آخرین وضعیت درخواست",state:request.serverApplicationStatus==="rejected"||request.serverApplicationStatus==="closed"?"failed":"current",hint:"فهرست وضعیت به‌روز درخواست‌ها هنوز API ندارد."}];
+  return <div className="flex flex-col gap-4 lg:gap-5">
+    <PageHeader breadcrumb={[{label:"درخواست‌های من",to:"/seeker/requests"},{label:"جزئیات درخواست"}]} title={request.title} subtitle={request.employerName} eyebrow={<StatusChip tone={request.contractStatus?"info":"neutral"}>{request.contractStatus?"قرارداد ایجاد شده":"رسید ثبت درخواست"}</StatusChip>}/>
+    {isError&&<SectionCard><p className="text-error">دریافت وضعیت جدید از سرور ناموفق بود.</p></SectionCard>}
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
+      <div className="flex flex-col gap-4"><RequestTimelineCard steps={steps}/><MyMessageCard message={request.message || "پیامی در اطلاعات موجود ثبت نشده است."}/></div>
+      <div className="flex flex-col gap-4">{ad?<RequestAdCard ad={ad}/>:<SectionCard title="آگهی"><ButtonLink to={`/seeker/ads/${request.sourceOpportunityId}`} variant="secondary">مشاهده آگهی</ButtonLink></SectionCard>}
+        <SectionCard>{request.collabId?<ButtonLink to={`/seeker/collabs/${request.collabId}`} fullWidth>مشاهده همکاری</ButtonLink>:<p className="text-caption text-text-secondary">ویرایش و انصراف از درخواست و پیگیری نتیجه بررسی کارفرما فعلاً در API کارجو ارائه نشده است.</p>}</SectionCard>
       </div>
-
-      <EditRequestDialog
-        key={`${request.id}-${request.message}`}
-        isOpen={isEditOpen}
-        request={request}
-        onClose={() => setIsEditOpen(false)}
-      />
-      <CancelRequestDialog isOpen={isCancelOpen} onConfirm={handleCancel} onClose={() => setIsCancelOpen(false)} />
     </div>
-  );
+  </div>;
 }

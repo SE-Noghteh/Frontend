@@ -10,7 +10,7 @@ import { SeekerParentFooter } from "@/components/features/Seeker/SeekerParentFoo
 import { DashboardHeader } from "@/components/shared/DashboardHeader/DashboardHeader";
 import { Sidebar } from "@/components/shared/Sidebar/Sidebar";
 import { ToastViewport } from "@/components/ui/ToastViewport";
-import { mockParent } from "@/data/mockSeeker";
+import { useSeekerIdentity } from "@/hooks/useSeekerCollaboration";
 import {
   SEEKER_MORE_KEY,
   seekerBottomBarItems,
@@ -40,6 +40,7 @@ export default function SeekerDashboardLayout() {
   const canAccess = useIsAuthenticatedJobSeeker();
   const isRestoring = useAuthStore((state) => state.isRestoringJobSeeker);
   const user = useAuthStore((state) => state.user);
+  const identity = useSeekerIdentity();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { isDesktop, drawerOpen, toggle, closeDrawer } = useSidebar();
@@ -102,7 +103,7 @@ export default function SeekerDashboardLayout() {
             onSelect={handleSelect}
             drawerOpen={drawerOpen}
             onDrawerClose={closeDrawer}
-            footer={<SeekerParentFooter parent={mockParent} />}
+            footer={identity.data?.parent_connected ? <SeekerParentFooter parent={{ name: "والد متصل", relation: identity.data.parent_relationship ?? "", phone: "" }} /> : undefined}
             className="sticky top-6 min-h-[calc(100svh-7.5rem)] self-start"
           />
           <main className="min-w-0 flex-1">

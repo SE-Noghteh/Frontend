@@ -85,6 +85,9 @@ export interface SeekerRequest {
   deadline: string;
   collabId?: string;
   demoOnly?: boolean;
+  receiptOnly?: boolean;
+  serverApplicationStatus?: import("@/services/Employer/applicationApi").ApplicationStatus;
+  contractStatus?: import("@/types/Agreement/agreement").AgreementStatus;
 
   /** Used only by mock requests created from real backend opportunities. */
   sourceOpportunityId?: string;

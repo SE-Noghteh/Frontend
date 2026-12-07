@@ -3,14 +3,14 @@ import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { useSeekerStore } from "@/store/seeker/useSeekerStore";
+import { seekerApiError } from "@/services/Seeker/seekerCollaborationApi";
 import { useToastStore } from "@/store/ui/useToastStore";
 import type { SeekerAd } from "@/types/Seeker/seeker";
 import { cn } from "@/utils/cn";
 
 const MESSAGE_PLACEHOLDER =
   "توضیحات درخواست را بنویس...";
-const MOCK_REQUEST_DELAY_MS = 700;
+
 
 type ApplyDialogAd = Pick<
   SeekerAd,
@@ -20,25 +20,19 @@ type ApplyDialogAd = Pick<
 interface ApplyDialogProps {
   isOpen: boolean;
   ad: ApplyDialogAd;
-  shouldFail?: boolean;
-  onSubmit?: (message: string) => string;
+  onSubmit: (message: string) => Promise<string>;
   onClose: () => void;
 }
 
 export function ApplyDialog({
   isOpen,
   ad,
-  shouldFail = false,
   onSubmit,
   onClose,
 }: ApplyDialogProps) {
   const [message, setMessage] = useState("");
-  const [hasError, setHasError] = useState(false);
-  const [isSending, setIsSending] = useState(false);
 
-  const submitApplication = useSeekerStore(
-    (state) => state.submitApplication,
-  );
+  const [isSending, setIsSending] = useState(false);
 
   const showToast = useToastStore(
     (state) => state.showToast,
@@ -49,33 +43,10 @@ export function ApplyDialog({
 
     if (isSending) return;
 
-    if (message.trim() === "") {
-      setHasError(true);
-      return;
-    }
-
     setIsSending(true);
 
     try {
-      await new Promise((resolve) =>
-        setTimeout(resolve, MOCK_REQUEST_DELAY_MS),
-      );
-
-      if (shouldFail) {
-        onClose();
-        showToast({
-          tone: "error",
-          title: "ارسال انجام نشد",
-          description:
-            "اتصال برقرار نشد؛ دوباره تلاش کن",
-        });
-        return;
-      }
-
-      const requestId = onSubmit
-        ? onSubmit(message.trim())
-        : submitApplication(ad.id, message.trim());
-
+      const requestId = await onSubmit(message.trim());
       onClose();
 
       if (!requestId) {
@@ -92,8 +63,10 @@ export function ApplyDialog({
         tone: "success",
         title: "درخواست ثبت شد",
         description:
-          "فعلاً این درخواست در بخش Mock فرانت ثبت شد",
+          "درخواست برای کارفرما ارسال شد.",
       });
+    } catch (error) {
+      showToast({tone: "error", title: "ارسال انجام نشد", description: seekerApiError(error)});
     } finally {
       setIsSending(false);
     }
@@ -126,34 +99,16 @@ export function ApplyDialog({
           id="apply-message"
           value={message}
           rows={4}
+          maxLength={2000}
           placeholder={MESSAGE_PLACEHOLDER}
-          aria-invalid={hasError}
-          aria-describedby={
-            hasError
-              ? "apply-message-error"
-              : undefined
-          }
           onChange={(event) => {
             setMessage(event.target.value);
-            if (hasError) setHasError(false);
           }}
           className={cn(
             "w-full resize-none rounded-xl border bg-white p-3 text-label leading-7 text-text-primary placeholder:text-text-secondary focus:placeholder:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-            hasError
-              ? "border-error"
-              : "border-ocean-blue",
+            "border-ocean-blue",
           )}
         />
-
-        {hasError ? (
-          <p
-            id="apply-message-error"
-            role="alert"
-            className="mt-1 text-caption text-error"
-          >
-            متن پیام را بنویس.
-          </p>
-        ) : null}
 
         <p className="mt-4 flex items-center gap-2 rounded-xl bg-error-soft px-3 py-3 text-caption text-text-primary">
           <ShieldCheck
@@ -161,7 +116,6 @@ export function ApplyDialog({
             aria-hidden="true"
             className="shrink-0 text-error"
           />
-          ثبت درخواست هنوز API ندارد و فعلاً در فرانت شبیه‌سازی می‌شود.
           تأیید والد در مرحله نهایی‌شدن قرارداد انجام می‌شود.
         </p>
 
