@@ -1,5 +1,6 @@
 import { makeInternshipPlan, internshipModes, internshipInstallments, shiftMonth, tehranDay, type InternshipPaymentMode } from "@/services/Employer/internshipPlan";
 import { normalizeAdDeadline } from "@/utils/employerAdStatus";
+import { parentPaymentAllowed, parentPaymentError } from "@/utils/contractParentApproval";
 import { Notice } from "@/components/ui/Notice";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -50,7 +51,7 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
   const validId = /^\d+$/.test(resolvedId) && Number.isSafeInteger(Number(resolvedId)) && Number(resolvedId) > 0;
   const queryKey = ["employer-agreement", resolvedId, token];
   const query = useQuery({ queryKey, enabled: validId, queryFn: () => getEmployerAgreement(Number(resolvedId)), retry: false, refetchOnMount: "always", refetchOnWindowFocus: "always", refetchInterval: 8000 });
-  const quote = useQuery({ queryKey: ["agreement-wallet-balance", token], enabled: !!token && query.data?.opportunityType!=="internship" && query.data?.status === "awaiting_employer_payment", queryFn: () => getPublicationQuote(token ?? undefined), retry: false });
+  const quote = useQuery({ queryKey: ["agreement-wallet-balance", token], enabled: !!token && query.data?.opportunityType!=="internship" && query.data?.status === "awaiting_employer_payment" && parentPaymentAllowed(query.data), queryFn: () => getPublicationQuote(token ?? undefined), retry: false });
   const adUrl = `/employer/ads/${encodeURIComponent(adId)}?source=backend&kind=${query.data?.opportunityType ?? "work"}`;
   if ((!validId && applications.isPending) || (validId && query.isPending)) return <p role="status">در حال دریافت توافق...</p>;
   if (!validId || !query.data || query.data.adId !== adId) return <SectionCard title="اطلاعات توافق دریافت نشد"><p role="alert" className="text-error text-label">{query.error?.message || applications.error?.message || "توافق معتبر برای این آگهی پیدا نشد."}</p><div className="mt-4 flex gap-2"><Button variant="secondary" onClick={() => { void applications.refetch(); if (validId) void query.refetch(); }}>تلاش مجدد</Button><ButtonLink to={adUrl}>بازگشت به آگهی</ButtonLink></div></SectionCard>;
@@ -66,6 +67,7 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
   };
   const handlePay = async () => {
     if (lock.current || paymentBlocked || agreement.status !== "awaiting_employer_payment" || agreement.paymentStatus === "requires_reconciliation") return;
+    if (!parentPaymentAllowed(agreement)) { showToast({tone:"error", title:parentPaymentError}); return; }
     lock.current = true; setBusy("pay"); setNotice(""); setNoticeTone("info");
     let paymentRequested = false;
     try {
@@ -73,6 +75,7 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
       const before = await query.refetch();
       if (before.isError || before.data?.id !== agreement.id || before.data.adId !== adId) throw new Error("وضعیت توافق دریافت نشد؛ دوباره تلاش کنید.");
       if (before.data.status !== "awaiting_employer_payment" || before.data.paymentStatus === "requires_reconciliation") { showToast({tone:"info", title:"وضعیت توافق تغییر کرده است"}); return; }
+      if (!parentPaymentAllowed(before.data)) throw new Error(parentPaymentError);
       const key = getPaymentAttemptKey(agreement.employerId, agreement.id);
       paymentRequested = true;
       const result = await createAgreementPayment(Number(agreement.id), key);
@@ -89,7 +92,7 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
         showToast({tone:"info", title:"نتیجه پرداخت در حال بررسی است"});
       } else {
         setPaymentBlocked(true);
-        setNotice(result.status==="simulated"?"وجهی برداشت نشده است؛ سرور پرداخت را در حالت شبیه‌سازی ثبت کرده است.":"پاسخ پرداخت دریافت شد. در انتظار به‌روزرسانی وضعیت توافق.");
+        setNotice(result.status==="simulated"?"پرداخت نهایی نشده است.":"پاسخ پرداخت دریافت شد. در انتظار به‌روزرسانی وضعیت توافق.");
       }
       const fresh = await refresh();
       if (fresh.isError && result.status !== "failed") showToast({tone:"error",title:"ارتباط برقرار نشد. لطفاً چند لحظه دیگر تلاش کنید."});

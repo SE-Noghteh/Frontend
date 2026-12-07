@@ -14,10 +14,10 @@ export function RequestsEmptyState({ isFirstTime }: RequestsEmptyStateProps) {
         <Paperclip size={24} aria-hidden="true" />
       </span>
       <h2 className="mt-5 text-card-title font-bold text-text-primary">
-        {isFirstTime ? "هنوز درخواستی نفرستاده‌ای" : "درخواستی در این دسته نیست"}
+        {isFirstTime ? "درخواستی در اطلاعات موجود یافت نشد" : "درخواستی در این دسته نیست"}
       </h2>
       <p className="mt-1.5 text-label text-text-secondary">
-        {isFirstTime ? "آگهی مناسبت را پیدا کن و اولین درخواستت را بفرست" : "دسته‌ی دیگری را امتحان کن"}
+        {isFirstTime ? "برای مشاهده فرصت‌ها به آگهی‌ها برو" : "دسته‌ی دیگری را امتحان کن"}
       </p>
       {isFirstTime ? (
         <ButtonLink to="/seeker/ads" size="sm" className="mt-5">

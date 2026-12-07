@@ -6,6 +6,7 @@ import {
 import {
   Link,
   useNavigate,
+  useSearchParams,
 } from "react-router-dom";
 
 import { ParentAuthLayout } from "@/components/features/Auth/Parent/ParentAuthLayout";
@@ -36,6 +37,8 @@ const SAMPLE_SECTIONS = [
 
 export default function ParentTermsPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const fromOtherRole = ["employer", "jobseeker"].includes(params.get("from") ?? "");
 
   return (
     <ParentAuthLayout activeTab="signup" hideTabs>
@@ -82,7 +85,7 @@ export default function ParentTermsPage() {
           ))}
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+        {fromOtherRole ? <p className="mt-6 text-label text-text-secondary">برای ادامه ثبت‌نام، این تب را ببند و به فرم قبلی برگرد.</p> : <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
           <Button
             type="button"
             variant="secondary"
@@ -102,7 +105,7 @@ export default function ParentTermsPage() {
           >
             بازگشت به ثبت‌نام والد
           </Link>
-        </div>
+        </div>}
       </article>
     </ParentAuthLayout>
   );

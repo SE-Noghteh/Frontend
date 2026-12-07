@@ -66,15 +66,15 @@ export interface ParentInvitePayload {
   phone: string;
 }
 
-export interface ParentRegisteredResponse {
-  message: string;
+export interface ParentRegisteredResponse extends ParentInviteResponse {
+  message?: string;
 }
 
 export interface ParentInviteResponse {
   admin_approved: boolean;
   admin_approved_parent: boolean;
   expires_at: string;
-  invitation_code: string;
+  invitation_code?: string;
   parent_approval_required: boolean;
   parent_connected: boolean;
   parent_id: number;

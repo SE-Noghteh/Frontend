@@ -37,6 +37,7 @@ import SeekerCollabsPage from "@/pages/SeekerCollabsPage";
 import SeekerOpportunityDetailPage from "@/pages/SeekerOpportunityDetailPage";
 import SeekerRequestDetailPage from "@/pages/SeekerRequestDetailPage";
 import SeekerRequestsPage from "@/pages/SeekerRequestsPage";
+import SeekerPassportPage from "@/pages/SeekerPassportPage";
 
 import EmployerAdsPage from "@/pages/EmployerAdsPage";
 import EmployerCreateAdPage from "@/pages/EmployerCreateAdPage";
@@ -87,6 +88,7 @@ export const router = createBrowserRouter([
       { path: "ads/:adId", element: <SeekerAdDetailPage /> },
       { path: "opportunities/:opportunityId", element: <SeekerOpportunityDetailPage /> },
       { path: "requests", element: <SeekerRequestsPage /> },
+      { path: "passport", element: <SeekerPassportPage /> },
       { path: "collabs", element: <SeekerCollabsPage /> },
       { path: "collabs/:collabId", element: <SeekerCollabDetailPage /> },
       { path: "requests/:requestId", element: <SeekerRequestDetailPage /> },

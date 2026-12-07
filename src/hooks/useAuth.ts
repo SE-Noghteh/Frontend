@@ -102,8 +102,7 @@ export function useAuth() {
       });
 
       // 🔥 ذخیره نوع کارفرما برای استفاده در صفحه وضعیت
-      const employerType = (response as any).user?.employer_type || "individual";
-      localStorage.setItem("employerAccountType", employerType === "legal" ? "legal" : "real");
+      if (role === "employer") localStorage.setItem("employerAccountType", response.employerType === "legal" ? "legal" : "real");
 
       return true;
 

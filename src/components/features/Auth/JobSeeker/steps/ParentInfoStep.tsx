@@ -87,18 +87,22 @@ export function ParentInfoStep({
           parentPhone: phone, 
           parentFirstName: data.parentFirstName, 
           parentLastName: data.parentLastName,
-          parentInvitationCode: inviteResponse.invitation_code
+          parentInvitationCode: inviteResponse.invitation_code,
+          parentConnected: inviteResponse.parent_connected === true,
+          registeredParentRequest: false
         });
         
       } catch (error: any) {
         if (error.response?.status === 409) {
-          await parentService.connectRegisteredParent({ phone });
+          const registeredResponse = await parentService.connectRegisteredParent({ phone });
           
           onNext({ 
             parentPhone: phone, 
             parentFirstName: data.parentFirstName, 
             parentLastName: data.parentLastName,
-            parentInvitationCode: undefined
+            parentInvitationCode: registeredResponse.invitation_code,
+            parentConnected: registeredResponse.parent_connected === true,
+            registeredParentRequest: true
           });
         } else {
           throw error;

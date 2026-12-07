@@ -5,13 +5,11 @@ import { BasicInfoStep } from "./steps/BasicInfoStep";
 import { AccountStep } from "./steps/AccountStep";
 import { ParentInfoStep } from "./steps/ParentInfoStep";
 import { FinishStep } from "./steps/FinishStep";
-import { useNavigate } from "react-router-dom";
 import { getDetailedAge } from "@/utils/getDetailedAge";
 
 export function JobSeekerRegisterForm() {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<Record<string, any>>({});
-  const navigate = useNavigate();
 
   let isUnder18 = false;
   const birthDateObj = formData.birthDateObj;
@@ -106,10 +104,9 @@ export function JobSeekerRegisterForm() {
 
       <div style={{ display: currentStep === 4 ? "block" : "none" }} aria-hidden={currentStep !== 4}>
         <FinishStep
-          onPrev={handlePrevStep}
-          onDashboard={() => navigate("/dashboard")}
-          parentPhone={formData.parentPhone}
           parentInvitationCode={formData.parentInvitationCode}
+          parentConnected={formData.parentConnected}
+          registeredParentRequest={formData.registeredParentRequest}
           isUnder18={isUnder18}
         />
       </div>

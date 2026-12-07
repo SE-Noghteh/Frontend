@@ -47,6 +47,7 @@ export function AuthField({
       : "password"
     : type;
 
+  const isPhone = type === "tel" || props.inputMode === "tel" || /شماره (موبایل|همراه)/.test(label);
   const hasError = Boolean(error);
   const hasTrailingIcon =
     password || locked || hasError;
@@ -67,7 +68,8 @@ export function AuthField({
       <span className="relative block">
         <input
           {...props}
-          dir={dir}
+          dir={password || isPhone ? "ltr" : dir}
+          placeholder={props.placeholder ?? (isPhone ? "09123456789" : undefined)}
           type={resolvedType}
           aria-invalid={hasError || undefined}
           className={cn(
@@ -76,6 +78,7 @@ export function AuthField({
             "disabled:cursor-not-allowed disabled:bg-background-page disabled:text-text-primary disabled:opacity-100",
             hasError &&
               "!border-error focus:!border-error focus:ring-error/10",
+            (password || isPhone) && "[unicode-bidi:isolate]",
             sidePadding,
             className,
           )}

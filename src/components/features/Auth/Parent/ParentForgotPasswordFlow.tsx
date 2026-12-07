@@ -295,7 +295,7 @@ export function ParentForgotPasswordFlow() {
             type="tel"
             inputMode="tel"
             dir="ltr"
-            placeholder="0912 123 4567"
+            placeholder="09123456789"
             value={phone}
             error={phoneError ?? undefined}
             onChange={(event) => {

@@ -26,6 +26,9 @@ interface AdApplyPanelProps {
   state: AdApplicationState;
   isSaved: boolean;
   requestId?: string;
+  applicationCheckPending?: boolean;
+  applicationCheckError?: boolean;
+  onRetryApplicationCheck?: () => void;
   onApply: () => void;
   onToggleSave: () => void;
   /** Hide saving when this panel is used for public-search opportunities. */
@@ -37,6 +40,9 @@ export function AdApplyPanel({
   state,
   isSaved,
   requestId,
+  applicationCheckPending = false,
+  applicationCheckError = false,
+  onRetryApplicationCheck,
   onApply,
   onToggleSave,
   showSaveButton = true,
@@ -54,12 +60,11 @@ export function AdApplyPanel({
     >
       {state === "open" ? (
         <>
-          <Button fullWidth onClick={onApply}>
+          <Button fullWidth disabled={applicationCheckPending || applicationCheckError} onClick={onApply}>
             ارسال درخواست
           </Button>
-          <Note tone="warning" icon={<Check size={16} aria-hidden="true" />}>
-            درخواستت مستقیماً برای کارفرما ارسال می‌شود
-          </Note>
+          {applicationCheckPending && <p className="text-caption text-text-secondary">در حال بررسی وضعیت درخواست...</p>}
+          {applicationCheckError && <div><p className="text-caption text-error">دریافت وضعیت درخواست ناموفق بود.</p><Button variant="text" onClick={onRetryApplicationCheck}>تلاش مجدد</Button></div>}
           {showSaveButton ? (
             <Button variant="text" size="sm" onClick={onToggleSave}>
               {isSaved ? "حذف از ذخیره‌شده‌ها" : "ذخیره آگهی"}

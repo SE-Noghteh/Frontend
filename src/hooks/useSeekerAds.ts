@@ -13,7 +13,7 @@ import {
   unsaveOpportunity,
   type SeekerOpportunityQuery,
 } from "@/services/Seeker/seekerOpportunityService";
-import { useSeekerStore } from "@/store/seeker/useSeekerStore";
+import { useSeekerRequests } from "@/hooks/useSeekerCollaboration";
 import type {
   BudgetBucket,
   SeekerAd,
@@ -35,7 +35,7 @@ export const EMPTY_FILTERS: SeekerAdsFilters = {
   budget: null,
 };
 
-function overlayMockApplicationState(
+function overlayApplicationState(
   ads: SeekerAd[],
   backendRequestIds: Set<string>,
 ): SeekerAd[] {
@@ -48,7 +48,7 @@ function overlayMockApplicationState(
 
 export function useSeekerAds() {
   const queryClient = useQueryClient();
-  const requests = useSeekerStore((state) => state.requests);
+  const { requests } = useSeekerRequests();
 
   const [tab, setTab] = useState<SeekerAdsTab>("all");
   const [query, setQuery] = useState("");
@@ -117,7 +117,7 @@ export function useSeekerAds() {
         requests
           .filter(
             (request) =>
-              !request.demoOnly && request.sourceOpportunityId,
+              request.sourceOpportunityId,
           )
           .map((request) => request.sourceOpportunityId as string),
       ),
@@ -127,7 +127,7 @@ export function useSeekerAds() {
   const serverAds = pageQuery.data?.data ?? [];
 
   const ads = useMemo(() => {
-    let result = overlayMockApplicationState(
+    let result = overlayApplicationState(
       serverAds,
       backendRequestIds,
     );
@@ -143,7 +143,7 @@ export function useSeekerAds() {
 
   const recommendedAds = useMemo(
     () =>
-      overlayMockApplicationState(
+      overlayApplicationState(
         recommendedQuery.data?.data ?? [],
         backendRequestIds,
       ),

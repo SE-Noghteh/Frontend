@@ -1,3 +1,4 @@
+import { hasAcknowledgedApproval } from "@/utils/approvalAcknowledgement";
 import { useQueryClient } from "@tanstack/react-query";
 import { safeReturnTo } from "@/services/api/session";
 import { useState } from "react";
@@ -84,7 +85,7 @@ export function ParentLoginForm() {
 
       const target = safeReturnTo("parent", params.get("returnTo"));
       navigate(
-        isApproved ? (target ?? "/parent/dashboard") : "/parent/case",
+        isApproved && hasAcknowledgedApproval("parent", response.data.id) ? (target ?? "/parent/dashboard") : "/parent/case",
         { replace: true },
       );
     } catch {

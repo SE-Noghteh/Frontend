@@ -66,6 +66,7 @@ export interface ParentAgreement {
         }[];
         change_requests?: {
             id: number;
+            version_id?: number;
             status?: string;
             reason?: string;
             terms?: ParentTerms;
@@ -100,10 +101,41 @@ export async function getAgreements(): Promise<ParentAgreement[]> {
             return all;
     }
 }
+export type ParentChange = NonNullable<NonNullable<ParentAgreement["workflow"]>["change_requests"]>[number];
+export const pendingParentChange = (change: ParentChange) => ["awaiting_parent", "awaiting_parent_approval"].includes(change.status ?? "") && !change.decisions?.some(d => d.role === "parent");
+// Read the dedicated endpoint: the parent list/detail response may omit workflow.
+export async function getParentChanges(contractId: number): Promise<ParentChange[]> {
+    const token = getParentAccessToken();
+    if (!token || !checkSessionToken("parent", token)) throw new Error("نشست ورود معتبر نیست.");
+    const base = import.meta.env.DEV ? "/api/v1" : ((import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") || "https://senoghteh.fpna.ir/v1");
+    const response = await fetch(`${base}/contracts/${id(contractId)}/change-requests`, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) });
+    if (response.status === 401) expireSession("parent", token);
+    const data = await response.json().catch(() => undefined);
+    if (!response.ok) throw new Error(typeof data?.message === "string" ? data.message : "دریافت درخواست‌های تغییر شرایط انجام نشد.");
+    if (getParentAccessToken() !== token) throw new Error("نشست ورود تغییر کرده است.");
+    return list<ParentChange>(data);
+}
+export async function decideParentChange(agreement: ParentAgreement, change: ParentChange, decision: "approve" | "reject", comment?: string) {
+    const token = getParentAccessToken();
+    if (!token || !checkSessionToken("parent", token)) throw new Error("نشست ورود معتبر نیست.");
+    const [fresh, changes] = await Promise.all([getAgreement(agreement.id), getParentChanges(agreement.id)]);
+    const current = changes.find(c => c.id === change.id);
+    if (getParentAccessToken() !== token || fresh.job_seeker_id !== agreement.job_seeker_id || fresh.active_version_id !== agreement.active_version_id || !current || !pendingParentChange(current) || current.version_id !== change.version_id || JSON.stringify(current.terms) !== JSON.stringify(change.terms)) throw new Error("وضعیت یا شرایط پیشنهاد تغییر کرده است. دوباره بررسی کنید.");
+    const base = import.meta.env.DEV ? "/api/v1" : ((import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") || "https://senoghteh.fpna.ir/v1");
+    const response = await fetch(`${base}/contracts/${id(agreement.id)}/change-requests/${id(change.id)}/decision`, { method: "PUT", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({decision, ...(comment?.trim() ? {comment: comment.trim()} : {})}), cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) });
+    if (response.status === 401) expireSession("parent", token);
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(typeof data?.message === "string" ? data.message : "ثبت تصمیم درباره تغییر شرایط انجام نشد.");
+    if (getParentAccessToken() !== token || data?.id !== change.id) throw new Error("پاسخ ثبت تصمیم معتبر نیست؛ وضعیت همکاری را دوباره بررسی کنید.");
+    return data as ParentChange;
+}
 export async function decideAgreement(agreement: ParentAgreement, decision: "approve" | "reject", reason?: string) {
-    if (agreement.status !== "awaiting_parent_approval" || agreement.requires_parent_approval === false)
+    if (agreement.status !== "awaiting_parent_approval")
         throw new Error("این توافق در انتظار تأیید والد نیست.");
     const version_id = id(agreement.active_version_id ?? 0);
+    const [fresh, changes] = await Promise.all([getAgreement(agreement.id), getParentChanges(agreement.id)]);
+    if (fresh.status !== "awaiting_parent_approval" || fresh.active_version_id !== version_id || fresh.job_seeker_id !== agreement.job_seeker_id || changes.some(pendingParentChange))
+        throw new Error("وضعیت یا نسخه قرارداد تغییر کرده است. شرایط جدید را بررسی کنید.");
     const response = await parentHttpClient.put<ParentAgreement>(`/parents/contract-approvals/${id(agreement.id)}/decision`, { decision, version_id, ...(reason?.trim() ? { reason: reason.trim() } : {}) });
     if (response.data?.id !== agreement.id || !response.data.status)
         throw new Error("پاسخ تأیید معتبر نیست؛ وضعیت توافق را دوباره بررسی کنید.");
