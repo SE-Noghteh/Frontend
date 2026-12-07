@@ -1,6 +1,6 @@
 /** Renders the current toast from `useToastStore` and hides it after a few seconds. */
 
-import { Check, Info, X } from "lucide-react";
+import { AlertCircle, Check, Info, X } from "lucide-react";
 import { useEffect } from "react";
 
 import { useToastStore } from "@/store/ui/useToastStore";
@@ -41,7 +41,7 @@ export function ToastViewport({ placement = "bottom" }: { placement?: "top" | "b
             isError ? "bg-error-soft text-error" : isInfo ? "bg-info-soft text-info" : "bg-green-6 text-success",
           )}
         >
-          {isError ? <X size={16} aria-hidden="true" /> : isInfo ? <Info size={18} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+          {isError ? (bottomRight ? <AlertCircle size={18} aria-hidden="true" /> : <X size={16} aria-hidden="true" />) : isInfo ? <Info size={18} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-label font-bold text-text-primary">{toast.title}</p>

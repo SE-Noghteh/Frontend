@@ -154,7 +154,7 @@ export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm
   const dateErrors = validateAdDates(form.deadline, form.deliveryDate, true);
   if (original && form.deadline === original.deadline && dateErrors.deadline?.includes("قبل از امروز")) delete dateErrors.deadline;
   if (original && form.deliveryDate === original.deliveryDate && dateErrors.deliveryDate?.includes("قبل از امروز")) delete dateErrors.deliveryDate;
-  if (original && form.deliveryDate && form.deadline && form.deliveryDate <= form.deadline) throw new Error("تاریخ تحویل یا شروع دوره باید بعد از مهلت درخواست باشد.");
+  if (original && form.deliveryDate && form.deadline && form.deliveryDate < form.deadline) throw new Error("تاریخ شروع دوره نمی‌تواند قبل از مهلت درخواست باشد.");
   if (dateErrors.deadline || dateErrors.deliveryDate) throw new Error(dateErrors.deadline ?? dateErrors.deliveryDate);
   const duration = digits(form.internshipDuration).trim();
   if (!/^\d+$/.test(duration) || Number(duration) < 1 || Number(duration) > 24) throw new Error("مدت دوره باید عدد صحیح بین ۱ تا ۲۴ ماه باشد.");

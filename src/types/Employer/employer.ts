@@ -14,6 +14,7 @@ export interface EmployerAd {
   deadline: string;
   applicantsCount: number;
   newApplicantsCount: number;
+  applicantSummaryState?: "ready" | "loading" | "error";
   applicants: EmployerApplicant[];
   description?: string;
   category?: string;

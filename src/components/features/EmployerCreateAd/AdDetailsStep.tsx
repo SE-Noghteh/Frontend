@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
-import { CloudUpload, FileText, X } from "lucide-react";
-import { SKILL_LEVEL_LABELS, SKILL_LEVEL_OPTIONS, levelFromLabel, ATTACHMENT_ACCEPT, validateAttachments } from "@/utils/employerAdFields";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { getEmployerCategories } from "@/services/Employer/categoriesApi";
+import type { PostingAttachment } from "@/services/Employer/postingApi";
+import { CloudUpload, Download, FileText, X } from "lucide-react";
+import { SKILL_LEVEL_LABELS, SKILL_LEVEL_OPTIONS, levelFromLabel, ATTACHMENT_ACCEPT, validateAttachments, downloadAttachment } from "@/utils/employerAdFields";
 import { AdFormField } from "./AdFormField";
 
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -16,6 +21,11 @@ import type {
 interface AdDetailsStepProps {
   form: CreateAdForm;
   hideAttachments?: boolean;
+  preservedAttachments?: PostingAttachment[];
+  attachmentLoadError?: string;
+  retryingAttachments?: boolean;
+  onRetryAttachments?: () => void;
+  onOpenPreservedAttachment?: (attachment: PostingAttachment, index: number) => void;
   errors: CreateAdErrors;
   updateField: <K extends keyof CreateAdForm>(
     key: K,
@@ -23,24 +33,28 @@ interface AdDetailsStepProps {
   ) => void;
 }
 
-const CATEGORIES = [
-  "طراحی و گرافیک",
-  "تولید محتوا",
-  "برنامه‌نویسی",
-  "بازاریابی",
-  "عکاسی و تدوین",
-  "سایر",
-];
-
 export function AdDetailsStep({
   form,
   errors,
   updateField,
   hideAttachments = false,
+  preservedAttachments,
+  attachmentLoadError,
+  retryingAttachments,
+  onRetryAttachments,
+  onOpenPreservedAttachment,
 }: AdDetailsStepProps) {
   const isInternship = form.kind === "internship";
   const [attachmentError, setAttachmentError] = useState("");
   const [availableSkills, setAvailableSkills] = useState<string[]>(skillOptions);
+  const categories = useQuery({
+    queryKey: ["employer-posting-categories"], queryFn: getEmployerCategories,
+    staleTime: 5 * 60 * 1000, retry: false,
+  });
+  // Preserve a previously saved value on edit even if the catalog has changed.
+  const categoryOptions = categories.data ?? [];
+  const displayedCategories = form.category && !categoryOptions.includes(form.category)
+    ? [form.category, ...categoryOptions] : categoryOptions;
 
   useEffect(() => {
     let active = true;
@@ -78,14 +92,22 @@ export function AdDetailsStep({
         placeholder="مثلاً طراحی پست‌های پاییز"
       />
 
+      <div className="flex min-w-0 flex-col gap-2">
       <AdFormField
         label={isInternship ? "حوزه کارآموزی" : "دسته‌بندی"}
         type="select"
-        options={CATEGORIES}
+        options={displayedCategories}
+        disabled={!categories.data}
+        placeholder={categories.isPending ? "در حال دریافت دسته‌بندی‌ها…" : categories.isError && !categories.data ? "دریافت دسته‌بندی‌ها ناموفق بود" : "انتخاب کنید"}
         value={form.category}
         onChange={(value) => updateField("category", value)}
         error={errors.category}
       />
+      {categories.isError && !categories.data && <div className="flex flex-wrap items-center justify-between gap-2">
+        <p role="alert" className="text-caption text-error">فهرست دسته‌بندی‌ها دریافت نشد.</p>
+        <Button size="sm" variant="secondary" loading={categories.isFetching} onClick={() => void categories.refetch()}>تلاش مجدد</Button>
+      </div>}
+      </div>
 
       <div className="flex min-w-0 flex-col gap-2">
         <label
@@ -157,6 +179,23 @@ export function AdDetailsStep({
         onChange={(value) => updateField("deliveryFormat", value)}
       />
 
+      {!isInternship && preservedAttachments && preservedAttachments.length > 0 && (
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-label font-bold">پیوست‌های آگهی</p>
+          <Notice tone="warning" className="text-caption">
+            <p>پیوست‌های قبلی حفظ شده‌اند. برای ویرایش فایل‌ها، دریافت آن‌ها را دوباره امتحان کنید.</p>
+            {attachmentLoadError && <p className="mt-1">{attachmentLoadError}</p>}
+          </Notice>
+          {onRetryAttachments && <div className="flex justify-end"><Button size="sm" variant="secondary" loading={retryingAttachments} disabled={retryingAttachments} onClick={onRetryAttachments}>دریافت مجدد پیوست‌ها</Button></div>}
+          {preservedAttachments.map((file, index) => (
+            <div key={`${index}-${file.name}`} className="flex min-w-0 items-center gap-2 rounded-lg border border-border-soft p-3">
+              <FileText size={18} className="shrink-0 text-blue" aria-hidden="true" />
+              <div className="min-w-0 flex-1"><p className="break-all text-label">{file.name}</p><p className="text-caption text-text-secondary">{(file.size / 1024 / 1024).toLocaleString("fa-IR", { maximumFractionDigits: 2 })} MB</p></div>
+              <Button size="icon" variant="text" aria-label={`دریافت ${file.name}`} onClick={() => onOpenPreservedAttachment?.(file, index)}><Download size={18}/></Button>
+            </div>
+          ))}
+        </div>
+      )}
       {!isInternship && !hideAttachments && (
         <div className="flex min-w-0 flex-col gap-2">
           <p className="text-label font-bold">پیوست‌های آگهی (اختیاری)</p>
@@ -192,6 +231,7 @@ export function AdDetailsStep({
               <span className="shrink-0 text-caption text-text-secondary">
                 {(file.size / 1024 / 1024).toLocaleString("fa-IR", { maximumFractionDigits: 2 })} MB
               </span>
+              <Button size="icon" variant="text" aria-label={`دانلود ${file.name}`} onClick={() => downloadAttachment(file)}><Download size={18}/></Button>
               <button
                 type="button"
                 className="shrink-0 rounded p-1 text-error"

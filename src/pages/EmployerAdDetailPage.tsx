@@ -15,7 +15,7 @@ import { useEmployerStore } from "@/store/employer/useEmployerStore";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { useAdClock } from "@/hooks/useAdClock";
 import { getEffectiveAdStatus, republishPath, collaborationPath } from "@/utils/employerAdStatus";
-import { getPostingById, getEmployerAccessToken, deletePosting, postingApiErrorMessage, downloadPostingAttachments, type PostingReview, type PostingAttachment, type PostingKind } from "@/services/Employer/postingApi";
+import { getPostingById, getEmployerAccessToken, deletePosting, postingApiErrorMessage, downloadPostingAttachments, type PostingAttachment, type PostingKind } from "@/services/Employer/postingApi";
 import { reviewToAd } from "@/services/Employer/postingView";
 import { downloadAttachment } from "@/utils/employerAdFields";
 import type { EmployerAd } from "@/types/Employer/employer";
@@ -45,31 +45,25 @@ function NotFound({message, retry}: {message: string; retry?: () => void}) {
 
 function BackendDetail({ adId, kindHint }: {adId: string; kindHint?: PostingKind}) {
   const token = getEmployerAccessToken();
-  const [posting, setPosting] = useState<PostingReview | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [reload, setReload] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setLoading(true); setError(""); setPosting(null);
-    async function load() {
-      try {
-        if (!/^\d+$/.test(adId) || !Number.isSafeInteger(Number(adId)) || Number(adId) < 1) throw new Error("شناسه آگهی معتبر نیست.");
-        if (!token) throw new Error("برای مشاهده آگهی وارد حساب کارفرما شوید.");
-        const result = await getPostingById(Number(adId), token, kindHint);
-        if (active) setPosting(result);
-      } catch (reason) { if (active) setError(postingApiErrorMessage(reason)); }
-      finally { if (active) setLoading(false); }
-    }
-    void load();
-    return () => { active = false; };
-  }, [adId, kindHint, token, reload]);
-  if (loading) return <div role="status" className="rounded-xl border border-border-soft bg-white p-8 text-center text-label text-text-secondary">در حال دریافت اطلاعات آگهی...</div>;
-  if (!posting) return <NotFound message={error || "آگهی پیدا نشد."} retry={() => setReload(v => v + 1)} />;
-  return <AdDetailView key={`${posting.details.opportunity_type}:${posting.id}`} ad={reviewToAd(posting)} remoteAttachments={posting.attachments} />;
+  const postingQuery = useQuery({
+    queryKey: ["employer-posting", "detail", adId, kindHint ?? "auto", token],
+    queryFn: async () => {
+      if (!/^\d+$/.test(adId) || !Number.isSafeInteger(Number(adId)) || Number(adId) < 1) throw new Error("شناسه آگهی معتبر نیست.");
+      if (!token) throw new Error("برای مشاهده آگهی وارد حساب کارفرما شوید.");
+      return getPostingById(Number(adId), token, kindHint);
+    },
+    retry: false,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
+  });
+  const posting = postingQuery.data;
+  if (postingQuery.isPending) return <div role="status" className="rounded-xl border border-border-soft bg-white p-8 text-center text-label text-text-secondary">در حال دریافت اطلاعات آگهی...</div>;
+  if (!posting || postingQuery.isError) return <NotFound message={postingQuery.error ? postingApiErrorMessage(postingQuery.error) : "آگهی پیدا نشد."} retry={() => void postingQuery.refetch()} />;
+  return <AdDetailView key={`${posting.details.opportunity_type}:${posting.id}`} ad={reviewToAd(posting)} remoteAttachments={posting.attachments} postingRefreshing={postingQuery.isFetching} />;
 }
 
-function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttachments?: PostingAttachment[]}) {
+function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {ad: EmployerAd; remoteAttachments?: PostingAttachment[]; postingRefreshing?: boolean}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [activeTab, setActiveTab] = useState<AdDetailTab>("overview");
@@ -123,6 +117,7 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
         if (!/^\d+$/.test(ad.id) || !Number.isSafeInteger(id) || id < 1) throw new Error("شناسه آگهی معتبر نیست.");
         if (!token) throw new Error("برای حذف آگهی دوباره وارد حساب کارفرما شوید.");
         await deletePosting(ad.kind, id, token);
+        void queryClient.invalidateQueries({ queryKey: ["employer-posting"] });
       } else {
         if (!ad.id.startsWith("mock-")) throw new Error("شناسه آگهی معتبر نیست.");
         useEmployerStore.getState().removeAd(ad.id);
@@ -168,10 +163,10 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
     {activeTab === "applicants" && <>
       {hasActiveAgreement && isOpen && <Notice tone="info">آگهی برای دریافت درخواست باز است. تا تعیین تکلیف توافق فعلی، انتخاب متقاضی دیگری امکان‌پذیر نیست.</Notice>}
       {(localFunded || backendFunded) && <Notice tone="info">پذیرش درخواست برای این آگهی بسته شده است.</Notice>}
-      {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} serverSort={isBackend?applicantSort:undefined} onSortChange={isBackend?setApplicantSort:undefined} readOnly={hasActiveAgreement || !isOpen || (isBackend && applicationsQuery.isFetching)}
+      {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} serverSort={isBackend?applicantSort:undefined} onSortChange={isBackend?setApplicantSort:undefined} readOnly={hasActiveAgreement || !isOpen || (isBackend && (postingRefreshing || applicationsQuery.isFetching))}
         onViewAgreement={isBackend ? id => navigate(collaborationUrl(id)) : undefined}
         onStatusChange={async (id, nextStatus) => {
-          if (hasActiveAgreement || !isOpen) return false;
+          if (hasActiveAgreement || !isOpen || (isBackend && postingRefreshing)) return false;
           if (isBackend) {
             if (nextStatus !== "accepted" && nextStatus !== "rejected") return false;
             try {
@@ -179,12 +174,18 @@ function AdDetailView({ad, remoteAttachments = []}: {ad: EmployerAd; remoteAttac
               // Decision response omits names; preserve the list's display fields until refetch.
               queryClient.setQueryData<Awaited<ReturnType<typeof getEmployerApplications>>>(applicationKey, previous => previous?.map(item => item.id === result.id ? { ...item, ...result } : item));
               void queryClient.invalidateQueries({ queryKey: ["employer-applications",ad.id,token] });
+              void queryClient.invalidateQueries({ queryKey: ["employer-application-summaries",token] });
+              void queryClient.invalidateQueries({ queryKey: ["employer-posting"] });
+              void queryClient.invalidateQueries({ queryKey: ["employer-agreements", token] });
               showToast({tone:"success",title:nextStatus === "accepted" ? "متقاضی انتخاب شد" : "متقاضی کنار گذاشته شد"});
               if (nextStatus === "accepted" && result.contract_id && result.contract_id > 0) navigate(collaborationUrl(String(result.contract_id)));
               return true;
             } catch (reason) {
               showToast({tone:"error",title:"عملیات انجام نشد",description:reason instanceof Error ? reason.message : "ارتباط با سرور ناموفق بود."});
               void queryClient.invalidateQueries({ queryKey: ["employer-applications",ad.id,token] });
+              void queryClient.invalidateQueries({ queryKey: ["employer-application-summaries",token] });
+              void queryClient.invalidateQueries({ queryKey: ["employer-posting"] });
+              void queryClient.invalidateQueries({ queryKey: ["employer-agreements", token] });
               return false;
             }
           }

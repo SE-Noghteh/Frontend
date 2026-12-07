@@ -286,25 +286,44 @@ export async function replacePostingAttachments(
   );
 }
 
+export function postingAttachmentUrl(value: string): string {
+  const url = new URL(value);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("آدرس دریافت پیوست معتبر نیست.");
+  }
+  return url.href;
+}
+
+export class PostingAttachmentDownloadError extends Error {
+  constructor(message: string, public readonly status?: number) {
+    super(message);
+    this.name = "PostingAttachmentDownloadError";
+  }
+}
+
 export async function downloadPostingAttachments(
   attachments: PostingAttachment[],
 ): Promise<File[]> {
   return Promise.all(attachments.map(async (attachment) => {
-    let url: URL;
+    const url = postingAttachmentUrl(attachment.url);
+    // Signed URLs authorize the download; never forward the employer's bearer token.
+    let response: Response;
+    let blob: Blob;
     try {
-      url = new URL(attachment.url);
-    } catch {
-      throw new Error(`آدرس دریافت فایل «${attachment.name}» معتبر نیست.`);
+      response = await fetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new PostingAttachmentDownloadError(`دریافت فایل «${attachment.name}» ناموفق بود (HTTP ${response.status}).`, response.status);
+      blob = await response.blob();
+    } catch (error) {
+      if (error instanceof PostingAttachmentDownloadError) throw error;
+      const timeout = error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
+      throw new PostingAttachmentDownloadError(timeout
+        ? `زمان دریافت فایل «${attachment.name}» به پایان رسید.`
+        : `مرورگر نتوانست فایل «${attachment.name}» را دریافت کند. اتصال سرور فایل یا مجوز CORS را بررسی کنید.`);
     }
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-      throw new Error(`آدرس دریافت فایل «${attachment.name}» معتبر نیست.`);
+    if (!blob.size || blob.size > 10 * 1024 * 1024 || (attachment.size > 0 && blob.size !== attachment.size)) {
+      throw new Error(`حجم فایل «${attachment.name}» با اطلاعات سرور مطابقت ندارد.`);
     }
-
-    const response = await fetch(url.href, { cache: "no-store", credentials: "omit" });
-    if (!response.ok) {
-      throw new Error(`دریافت فایل «${attachment.name}» از سرور ناموفق بود.`);
-    }
-    const blob = await response.blob();
+    if (/^(text\/html|application\/json)(?:;|$)/i.test(blob.type)) throw new Error(`محتوای فایل «${attachment.name}» معتبر نیست.`);
     const extension = attachment.name.split(".").pop()?.toLowerCase();
     const expectedType = extension === "pdf"
       ? "application/pdf"

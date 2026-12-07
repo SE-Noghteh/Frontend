@@ -1,5 +1,5 @@
-import { Notice } from "@/components/ui/Notice";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -17,15 +17,18 @@ import { getEffectiveAdStatus, canEditAd } from "@/utils/employerAdStatus";
 import { useAdClock } from "@/hooks/useAdClock";
 import type { EmployerAd } from "@/types/Employer/employer";
 import type { CreateAdForm } from "@/types/Employer/createAd";
-import { editDraftInput } from "@/services/Employer/draftReviewForm";
+import { downloadAttachment } from "@/utils/employerAdFields";
+import { editDraftInput, sameAttachmentMetadata } from "@/services/Employer/draftReviewForm";
 import {
   downloadPostingAttachments,
   getEmployerAccessToken,
   getPostingById,
   postingApiErrorMessage,
+  postingAttachmentUrl,
   replacePostingAttachments,
   updatePosting,
   type PostingReview,
+  type PostingAttachment,
 } from "@/services/Employer/postingApi";
 import { changedPostingFields, postingToForm, sameAttachmentFiles } from "@/services/Employer/postingForm";
 
@@ -134,7 +137,7 @@ interface LoadedPosting {
   posting: PostingReview;
   initialForm: CreateAdForm;
   attachmentsEditable: boolean;
-  attachmentWarning: string;
+  attachmentLoadError: string;
 }
 
 function ServerEditAdLoader({ adId, kindHint }: { adId: string; kindHint?: "work" | "internship" }) {
@@ -168,13 +171,13 @@ function ServerEditAdLoader({ adId, kindHint }: { adId: string; kindHint?: "work
 
         let files: File[] = [];
         let attachmentsEditable = true;
-        let attachmentWarning = "";
+        let attachmentLoadError = "";
         if (posting.details.opportunity_type === "work" && posting.attachments.length > 0) {
           try {
             files = await downloadPostingAttachments(posting.attachments);
-          } catch {
+          } catch (reason) {
             attachmentsEditable = false;
-            attachmentWarning = "پیوست‌های قبلی در دسترس نیستند. امکان ویرایش پیوست‌ها فعلاً وجود ندارد.";
+            attachmentLoadError = postingApiErrorMessage(reason);
           }
         }
 
@@ -183,7 +186,7 @@ function ServerEditAdLoader({ adId, kindHint }: { adId: string; kindHint?: "work
             posting,
             initialForm: postingToForm(posting, files),
             attachmentsEditable,
-            attachmentWarning,
+            attachmentLoadError,
           });
         }
       })
@@ -216,19 +219,71 @@ function ServerEditAdLoader({ adId, kindHint }: { adId: string; kindHint?: "work
 function ServerEditAdForm({
   posting,
   initialForm,
-  attachmentsEditable,
-  attachmentWarning,
+  attachmentsEditable: initiallyEditable,
+  attachmentLoadError: initialAttachmentError,
 }: LoadedPosting) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const showToast = useToastStore(state => state.showToast);
-  const { step, form, errors, updateField, validateStep, nextStep, previousStep, goToStep } = useCreateEmployerAd(initialForm, true);
+  const { step, form, errors, updateField, validateStep, nextStep, previousStep, goToStep, restoreAttachments } = useCreateEmployerAd(initialForm, true);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const changedFields = changedPostingFields(initialForm, form);
+  const [attachmentsEditable, setAttachmentsEditable] = useState(initiallyEditable);
+  const [attachmentLoadError, setAttachmentLoadError] = useState(initialAttachmentError);
+  const [attachmentBaseline, setAttachmentBaseline] = useState(initialForm.attachments);
+  const [retryingAttachments, setRetryingAttachments] = useState(false);
+  const retryLock = useRef(false);
+  const baselineForm = { ...initialForm, attachments: attachmentBaseline };
+  const changedFields = changedPostingFields(baselineForm, form);
+
+  async function retryAttachments() {
+    if (retryLock.current || attachmentsEditable || saving) return;
+    retryLock.current = true;
+    setRetryingAttachments(true);
+    try {
+      const token = getEmployerAccessToken();
+      if (!token) throw new Error("نشست ورود معتبر نیست؛ دوباره وارد حساب کارفرما شوید.");
+      const fresh = await getPostingById(posting.id, token, "work");
+      if (!sameAttachmentMetadata(posting.attachments, fresh.attachments)) {
+        throw new Error("پیوست‌های آگهی تغییر کرده‌اند. برای جلوگیری از حذف فایل‌ها، دوباره وارد ویرایش شوید.");
+      }
+      const files = await downloadPostingAttachments(fresh.attachments);
+      setAttachmentBaseline(files);
+      restoreAttachments(files);
+      setAttachmentsEditable(true);
+      setAttachmentLoadError("");
+    } catch (reason) {
+      const message = postingApiErrorMessage(reason);
+      setAttachmentLoadError(message);
+      showToast({ tone: "error", title: "دریافت پیوست ناموفق بود", description: message });
+    } finally {
+      retryLock.current = false;
+      setRetryingAttachments(false);
+    }
+  }
   const detailPath =
   `/employer/ads/${posting.id}/published?source=backend&kind=${posting.details.opportunity_type}&view=detail`;
+  async function openPreservedAttachment(attachment: PostingAttachment, index: number) {
+    // Open synchronously from the click so the fresh signed URL can navigate
+    // even when cross-origin blob downloads are blocked by storage CORS.
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    try {
+      const fresh = await getPostingById(posting.id, getEmployerAccessToken() ?? undefined, "work");
+      const current = fresh.attachments[index];
+      if (!current || !sameAttachmentMetadata([attachment], [current])) throw new Error("پیوست تغییر کرده است. دوباره وارد ویرایش آگهی شوید.");
+      if (tab && !tab.closed) tab.location.replace(postingAttachmentUrl(current.url));
+      else {
+        const [file] = await downloadPostingAttachments([current]);
+        if (file) downloadAttachment(file);
+      }
+    } catch (reason) {
+      tab?.close();
+      showToast({ tone: "error", title: "دریافت پیوست ناموفق بود", description: postingApiErrorMessage(reason) });
+    }
+  }
   function handleReview() {
     if (!validateStep()) return;
     if (!changedFields.length) {
@@ -240,7 +295,7 @@ function ServerEditAdForm({
   }
 
   async function handleSave() {
-    if (saving) return;
+    if (saving || retryLock.current) return;
     if (!validateStep()) return;
     const token = getEmployerAccessToken();
     if (!token) {
@@ -251,12 +306,21 @@ function ServerEditAdForm({
     setSaving(true);
     setSaveError("");
     try {
-      const input = editDraftInput(form, posting, initialForm);
-      await updatePosting(posting.details.opportunity_type, posting.id, input, token);
-
-      const attachmentsChanged = attachmentsEditable && !sameAttachmentFiles(initialForm.attachments, form.attachments);
+      const input = editDraftInput(form, posting, baselineForm);
+      const attachmentsChanged = attachmentsEditable && !sameAttachmentFiles(attachmentBaseline, form.attachments);
+      if (attachmentsChanged && posting.details.opportunity_type === "work") {
+        const fresh = await getPostingById(posting.id, token, "work");
+        if (!sameAttachmentMetadata(posting.attachments, fresh.attachments)) throw new Error("پیوست‌های آگهی تغییر کرده‌اند. برای جلوگیری از حذف فایل‌ها، دوباره وارد ویرایش شوید.");
+      }
+      if (changedFields.some(field => field !== "پیوست‌ها")) {
+        await updatePosting(posting.details.opportunity_type, posting.id, input, token);
+        void queryClient.invalidateQueries({ queryKey: ["employer-posting"] });
+        void queryClient.invalidateQueries({ queryKey: ["employer-applications", String(posting.id), token] });
+      }
+      // A failed download never turns the previous list into an empty replacement.
       if (attachmentsChanged && posting.details.opportunity_type === "work") {
         await replacePostingAttachments(posting.id, form.attachments, token);
+        void queryClient.invalidateQueries({ queryKey: ["employer-posting"] });
       }
 
       setConfirmOpen(false);
@@ -280,17 +344,19 @@ function ServerEditAdForm({
       <section className="rounded-2xl border border-border-soft bg-white p-4 lg:p-6">
         {step === 1 && <AdKindStep value={form.kind} onChange={() => {}} disabled />}
         {step === 2 && (
-          <>
-            {attachmentWarning && <Notice tone="warning" className="mb-4">{attachmentWarning}</Notice>}
-            <AdDetailsStep form={form} errors={errors} updateField={updateField} hideAttachments={!attachmentsEditable} />
-          </>
+          <AdDetailsStep form={form} errors={errors} updateField={updateField} hideAttachments={!attachmentsEditable}
+            preservedAttachments={!attachmentsEditable ? posting.attachments : undefined}
+            attachmentLoadError={attachmentLoadError} retryingAttachments={retryingAttachments}
+            onRetryAttachments={() => void retryAttachments()}
+            onOpenPreservedAttachment={(attachment, index) => void openPreservedAttachment(attachment, index)} />
         )}
         {step === 3 && <AdConditionsStep form={form} errors={errors} updateField={updateField} />}
-        {step === 4 && <AdReviewStep form={form} error={errors.acceptedTerms} onAccept={value => updateField("acceptedTerms", value)} onEdit={goToStep} />}
+        {step === 4 && <AdReviewStep form={form} error={errors.acceptedTerms} onAccept={value => updateField("acceptedTerms", value)} onEdit={goToStep}
+          preservedAttachmentNames={!attachmentsEditable ? posting.attachments.map(file => file.name) : undefined} />}
         {saveError && <p role="alert" className="mt-3 text-label text-error">{saveError}</p>}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
           <Button variant="secondary" disabled={saving} onClick={step > 1 ? previousStep : () => setCancelOpen(true)}>{step > 1 ? "قبل" : "انصراف"}</Button>
-          <Button className="flex-1" fullWidth loading={saving} disabled={saving} onClick={step === 4 ? handleReview : nextStep}>
+          <Button className="flex-1" fullWidth loading={saving} disabled={saving || retryingAttachments} onClick={step === 4 ? handleReview : nextStep}>
             {step === 4 ? "تأیید و ذخیره تغییرات" : "ادامه"}
           </Button>
         </div>
@@ -302,7 +368,7 @@ function ServerEditAdForm({
           <ul className="list-inside list-disc break-words text-label">{changedFields.map(field => <li key={field}>{field}</li>)}</ul>
           {saveError && <p role="alert" className="text-label text-error">{saveError}</p>}
           <div className="mt-2 flex w-full min-w-0 flex-col gap-3">
-            <Button fullWidth className="w-full" loading={saving} disabled={saving} onClick={() => void handleSave()}>ذخیره تغییرات</Button>
+            <Button fullWidth className="w-full" loading={saving} disabled={saving || retryingAttachments} onClick={() => void handleSave()}>ذخیره تغییرات</Button>
             <Button variant="secondary" fullWidth className="w-full" disabled={saving} onClick={() => setConfirmOpen(false)}>بازگشت</Button>
           </div>
         </div>

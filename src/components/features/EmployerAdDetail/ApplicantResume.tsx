@@ -7,10 +7,13 @@ import {
   GraduationCap,
 } from "lucide-react";
 
+import type { ApplicantResumeData } from "@/services/Employer/applicationApi";
+import { RemoteResumeSkills, RemoteResumeExperiences } from "./ApplicantRemoteContent";
 import type { AdApplicant } from "./AdApplicants";
 
 interface ApplicantResumeProps {
   applicant: AdApplicant;
+  remoteResume?: ApplicantResumeData;
 }
 
 function formatNumber(value: number) {
@@ -18,11 +21,12 @@ function formatNumber(value: number) {
 }
 
 export function ApplicantResume({
-  applicant,
+  applicant, remoteResume,
 }: ApplicantResumeProps) {
   const experiences = applicant.experiences ?? [];
+  const verifiedSkills = (applicant.skillLevels ?? []).filter(skill => skill.verified);
 
-  const averageRating = experiences.length
+  const averageRating = remoteResume ? remoteResume.average_rating ?? undefined : experiences.length
     ? experiences.reduce(
         (sum, item) => sum + item.rating,
         0,
@@ -33,8 +37,8 @@ export function ApplicantResume({
     {
       label: "همکاری تکمیل‌شده",
       value:
-        applicant.projectsCount !== undefined
-          ? formatNumber(applicant.projectsCount)
+        (remoteResume ? remoteResume.completed_collaborations : applicant.projectsCount) != null
+          ? formatNumber((remoteResume ? remoteResume.completed_collaborations : applicant.projectsCount)!)
           : "—",
     },
     {
@@ -49,8 +53,8 @@ export function ApplicantResume({
     {
       label: "تحویل به‌موقع",
       value:
-        applicant.onTimeRate !== undefined
-          ? `${formatNumber(applicant.onTimeRate)}٪`
+        (remoteResume ? remoteResume.on_time_delivery_percent : applicant.onTimeRate) != null
+          ? `${formatNumber((remoteResume ? remoteResume.on_time_delivery_percent : applicant.onTimeRate)!)}٪`
           : "—",
     },
   ];
@@ -91,7 +95,7 @@ export function ApplicantResume({
         </div>
 
         <p className="break-words text-caption leading-7 text-text-secondary">
-          {applicant.about ||
+          {(remoteResume ? remoteResume.about_me : applicant.about) ||
             "توضیحی درباره متقاضی ثبت نشده است."}
         </p>
 
@@ -118,8 +122,8 @@ export function ApplicantResume({
           </h3>
         </div>
 
-        {applicant.skillLevels?.length ? (
-          applicant.skillLevels.map((skill) => (
+        {remoteResume ? <RemoteResumeSkills resume={remoteResume} /> : verifiedSkills.length ? (
+          verifiedSkills.map((skill) => (
             <div
               key={skill.name}
               className="flex flex-col gap-2"
@@ -129,16 +133,8 @@ export function ApplicantResume({
                   {skill.name}
                 </span>
 
-                <span
-                  className={
-                    skill.verified
-                      ? "rounded-md bg-green-7 px-2 py-1 text-[10px] text-green-2"
-                      : "rounded-md bg-background-page px-2 py-1 text-[10px] text-text-secondary"
-                  }
-                >
-                  {skill.verified
-                    ? "✓ تأییدشده"
-                    : "ادعای خود فرد"}
+                <span className="rounded-md bg-green-7 px-2 py-1 text-[10px] text-green-2">
+                  ✓ تأییدشده
                 </span>
               </div>
 
@@ -156,16 +152,9 @@ export function ApplicantResume({
             </div>
           ))
         ) : (
-          <div className="flex flex-wrap gap-2">
-            {applicant.skills.map((skill) => (
-              <span
-                key={skill}
-                className="rounded-lg bg-green-7 px-3 py-2 text-caption text-green-2"
-              >
-                {skill}
-              </span>
-            ))}
-          </div>
+          <p className="text-caption text-text-secondary">
+            هنوز مهارتی از طریق همکاری‌های تکمیل‌شده ثبت نشده است.
+          </p>
         )}
       </section>
 
@@ -180,7 +169,7 @@ export function ApplicantResume({
           </h3>
         </div>
 
-        {experiences.slice(0, 3).map((item, index) => (
+        {remoteResume ? <RemoteResumeExperiences resume={remoteResume} /> : experiences.slice(0, 3).map((item, index) => (
           <div
             key={index}
             className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-background-page p-3"
@@ -203,7 +192,7 @@ export function ApplicantResume({
           </div>
         ))}
 
-        {!experiences.length && (
+        {!remoteResume && !experiences.length && (
           <p className="text-caption text-text-secondary">
             سابقه همکاری ثبت نشده است.
           </p>

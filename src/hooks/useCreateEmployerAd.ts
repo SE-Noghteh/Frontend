@@ -97,11 +97,9 @@ export function useCreateEmployerAd(
         !dateErrors.deliveryDate &&
         isValidISODate(currentForm.deadline) &&
         isValidISODate(currentForm.deliveryDate) &&
-        currentForm.deliveryDate <= currentForm.deadline
+        currentForm.deliveryDate < currentForm.deadline
       ) {
-        dateErrors.deliveryDate = isInternship
-          ? "تاریخ شروع دوره باید بعد از مهلت درخواست باشد"
-          : "مهلت تحویل باید بعد از مهلت درخواست باشد";
+        dateErrors.deliveryDate = "تاریخ شروع دوره نمی‌تواند قبل از مهلت درخواست باشد";
       }
     }
 
@@ -308,9 +306,16 @@ export function useCreateEmployerAd(
     setStep(target);
   }
 
+  // Async attachment restoration must not overwrite text edited while downloading.
+  function restoreAttachments(files: File[]) {
+    setForm(previous => ({ ...previous, attachments: files }));
+    setErrors(previous => ({ ...previous, attachments: undefined }));
+  }
+
   return {
     step,
     form,
+    restoreAttachments,
     errors,
     updateField,
     validateStep,

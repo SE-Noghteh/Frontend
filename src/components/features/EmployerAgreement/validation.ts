@@ -8,9 +8,10 @@ export function receiptErrors(date: string, description: string, today: string, 
   };
 }
 
-export function reviewErrors(decision: "approve" | "revision" | "reject", comment: string) {
+export function reviewErrors(decision: "approve" | "revision" | "reject", comment: string, deadline = "", today = new Date(Date.now() + 3.5 * 3600000).toISOString().slice(0, 10)) {
   return {
-    comment: decision !== "approve" && !comment.trim() ? (decision === "revision" ? "مواردی که کارجو باید اصلاح کند را بنویسید." : "دلیل رد تحویل را وارد کنید.") : comment.length > 2000 ? "بازخورد نباید بیشتر از ۲۰۰۰ نویسه باشد." : undefined,
+    deadline: decision !== "revision" ? undefined : !deadline ? "مهلت اصلاح را انتخاب کنید." : !isValidISODate(deadline) ? "تاریخ مهلت اصلاح معتبر نیست." : deadline < today ? "مهلت اصلاح نمی‌تواند قبل از امروز باشد." : undefined,
+    comment: decision !== "approve" && !/[\p{L}\p{N}]/u.test(comment.trim()) ? (decision === "revision" ? "مواردی که کارجو باید اصلاح کند را بنویسید." : "دلیل رد تحویل را وارد کنید.") : comment.length > 2000 ? "بازخورد نباید بیشتر از ۲۰۰۰ نویسه باشد." : undefined,
   };
 }
 
@@ -31,3 +32,36 @@ export function reportErrors(subject: string, description: string) {
 }
 
 export const hasFieldErrors = (errors: Record<string, string | undefined>) => Object.values(errors).some(Boolean);
+
+// Keep contract history out of the initial agreement stage, even if older proposals exist.
+export function contractHistoryAllowed(status: string, steps: readonly string[], phase?: string) {
+  return steps[0] !== "current" &&
+    !["awaiting_job_seeker_approval", "awaiting_parent_approval"].includes(status) &&
+    phase !== "agreement" && phase !== "parent";
+}
+
+// New contract changes require the initial agreement to be approved, before delivery or settlement.
+export function contractChangeStepAllowed(steps: readonly string[]) {
+  return steps.length >= 5 && steps[0] === "done" &&
+    (steps[1] === "current" || steps[2] === "current") &&
+    steps[3] === "upcoming" && steps[4] === "upcoming";
+}
+
+export function contractChangeStatusAllowed(status: string) {
+  return ["awaiting_employer_payment", "scheduled", "in_progress"].includes(status);
+}
+
+// The real workflow can receive a delivery before the parent stepper refreshes.
+export function contractChangeDeliveryAllowed(deliveries: readonly { id: number; decision?: string }[]) {
+  const latest = [...deliveries].sort((a, b) => a.id - b.id).at(-1);
+  return !latest || latest.decision === "request_revision" || latest.decision === "revision_requested";
+}
+
+// Manual receipt is available only while work (or a requested revision) is being done.
+export function receiptStepAllowed(steps: readonly string[]) {
+  return contractChangeStepAllowed(steps) && steps[2] === "current";
+}
+
+export function receiptDeliveryAllowed(status: string, deliveries: readonly { id: number; decision?: string }[], disputeOpen: boolean) {
+  return status === "in_progress" && !disputeOpen && contractChangeDeliveryAllowed(deliveries);
+}

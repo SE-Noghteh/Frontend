@@ -31,7 +31,15 @@ export async function agreementRequest<T>(path: string, init: RequestInit = {}, 
     return payload as T;
   }
   const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new PostingApiError(response.status, payload?.message ?? payload?.error ?? `HTTP ${response.status}`);
+  if (!response.ok) {
+    // The backend may send field-specific validation messages instead of a message.
+    const fields = payload?.messages;
+    const details = fields && typeof fields === "object" && !Array.isArray(fields)
+      ? Object.values(fields).filter((value): value is string => typeof value === "string" && !!value.trim())
+      : [];
+    const message = [payload?.message, payload?.error].find((value): value is string => typeof value === "string" && !!value.trim());
+    throw new PostingApiError(response.status, [...new Set(details.length ? details : [message ?? `HTTP ${response.status}`])].join(" — "));
+  }
   if(payload===null)throw new Error("پاسخ سرور معتبر نیست.");
   return payload as T;
 }

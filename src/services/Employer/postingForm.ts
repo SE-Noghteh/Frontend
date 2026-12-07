@@ -101,8 +101,7 @@ export function changedPostingFields(before: CreateAdForm, after: CreateAdForm):
 
 export function sameAttachmentFiles(before: File[], after: File[]): boolean {
   if (before.length !== after.length) return false;
-  return before.every((file, index) => {
-    const next = after[index];
-    return Boolean(next) && file.name === next.name && file.size === next.size && file.type === next.type;
-  });
+  // File objects are immutable, and the form copies the array, not its items.
+  // A new File with the same name/size/type may contain different bytes.
+  return before.every((file, index) => file === after[index]);
 }
