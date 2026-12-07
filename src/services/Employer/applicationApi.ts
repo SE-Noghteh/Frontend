@@ -1,3 +1,7 @@
+import { completionEvidence, localPortfolioItems, reviewFromEvidence, type CompletionEvidence } from "@/services/Seeker/passportCompletion";
+import type { SeekerAgreement, CollaborationCard } from "@/services/Seeker/seekerCollaborationApi";
+import type { EmployerReview } from "@/services/Seeker/seekerPassportApi";
+import type { ServerRating } from "./agreementWorkflowApi";
 import { getEmployerAccessToken, PostingApiError } from "./postingApi";
 import type { AdApplicant, ApplicantStatus } from "@/components/features/EmployerAdDetail/AdApplicants";
 import { checkSessionToken, expireSession } from "@/services/api/session";
@@ -107,7 +111,8 @@ export interface ApplicantPortfolioItem {
   created_at?: string;
   project?: { contract_id?: number; title?: string; opportunity_type?: "work" | "internship"; rating?: number | null };
   links?: string[];
-  files?: { name?: string; url?: string; content_type?: string; size?: number }[];
+  files?: { name?: string; url?: string; content_type?: string; size?: number; deliveryAttachment?: {contractId:number; deliveryId:number; attachmentId:number} }[];
+  browserOnly?: boolean;
 }
 export interface ApplicantDetail extends EmployerApplication {
   age?: number;
@@ -123,7 +128,7 @@ export interface ApplicantResumeData {
   on_time_delivery_percent?: number | null;
   profile_skills?: string[];
   skills?: { name: string; source?: "verified"; collaboration_count?: number; average_rating?: number | null; last_collaboration_started_on?: string }[];
-  recent_collaborations?: { contract_id?: number; title?: string; employer_name?: string; organization_name?: string; rating?: number | null; opportunity_type?: "work" | "internship"; starts_on?: string; ends_on?: string; duration_days?: number; delivered_on?: string; delivery_delay_days?: number; extension_count?: number; revision_count?: number; certificate_included?: boolean }[];
+  recent_collaborations?: { contract_id?: number; title?: string; employer_name?: string; organization_name?: string; rating?: number | null; opportunity_type?: "work" | "internship"; starts_on?: string; ends_on?: string; duration_days?: number; delivered_on?: string; delivery_delay_days?: number; extension_count?: number; revision_count?: number; certificate_included?: boolean; deliveryConfirmed?: boolean }[];
 }
 interface PortfolioPage { items?: ApplicantPortfolioItem[]; personal_count?: number; project_count?: number }
 function validId(id: number) {
@@ -161,4 +166,95 @@ export async function getApplicantPortfolio(id: number, token = getEmployerAcces
     if (rows.length < limit || added === 0) break;
   }
   return items;
+}
+
+export interface ApplicantExtras {
+  reviews: EmployerReview[];
+  collaborations: NonNullable<ApplicantResumeData["recent_collaborations"]>;
+  portfolio: ApplicantPortfolioItem[];
+  partial: boolean;
+}
+const validReviewScore = (score: unknown): score is number => typeof score === "number" && Number.isInteger(score) && score >= 1 && score <= 5;
+const employerReview = (rating: ServerRating) => !!rating && ["individual_employer", "legal_employer"].includes(rating.role ?? "") && validReviewScore(rating.score);
+const tehranDate = (value?: string) => {
+  if(!value||!Number.isFinite(Date.parse(value)))return undefined;
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(value));
+  return ["year","month","day"].map(type=>parts.find(p=>p.type===type)?.value).join("-");
+};
+
+/** Only use contracts belonging to the authenticated employer. Do not query private
+ * ratings or attachments from other employers' contracts listed in a public resume. */
+export async function getApplicantExtras(applicationId: number, token = getEmployerAccessToken(), signal?: AbortSignal, onlyContract?: number): Promise<ApplicantExtras> {
+  const applicant = await getApplicantDetail(applicationId, token, signal);
+  validId(applicant.job_seeker_id);
+  const eligible: SeekerAgreement[] = [];
+  const seen = new Set<number>();
+  for (let offset=0;;offset+=100) {
+    const rows = await request<SeekerAgreement[]>(`/employer/contracts?limit=100&offset=${offset}`, token, {signal});
+    if (!Array.isArray(rows)) throw new Error("فهرست همکاری‌ها معتبر نیست.");
+    for (const row of rows) {
+      if (!row || !Number.isSafeInteger(row.id) || row.id<1 || seen.has(row.id)) throw new Error("صفحه‌بندی همکاری‌ها معتبر نیست.");
+      seen.add(row.id);
+      if (row.job_seeker_id === applicant.job_seeker_id && Number.isSafeInteger(row.employer_id) && Number(row.employer_id)>0 && ["completed","in_progress"].includes(row.status) && (onlyContract === undefined || row.id === onlyContract)) eligible.push(row);
+    }
+    if (rows.length<100) break;
+  }
+  const evidence: CompletionEvidence[] = [];
+  let partial=false;
+  for(let i=0;i<eligible.length;i+=5) {
+    const batch = await Promise.allSettled(eligible.slice(i,i+5).map(async row=>{
+      let detail=await request<SeekerAgreement>(`/contracts/${row.id}`,token,{signal});
+      if(detail.id!==row.id||detail.job_seeker_id!==applicant.job_seeker_id||detail.employer_id!==row.employer_id||detail.job_posting_id!==row.job_posting_id) throw new Error("اطلاعات همکاری معتبر نیست.");
+      if(detail.opportunity_type!=="work"&&detail.opportunity_type!=="internship") return;
+      // Some agreement details omit approvals. Fetch only this employer's own versions.
+      if(detail.status==="in_progress"&&detail.requires_parent_approval!==false&&detail.active_version_id&&!detail.workflow?.versions?.find(v=>v.id===detail.active_version_id)?.approvals){
+        try {const versions=await request<NonNullable<NonNullable<SeekerAgreement["workflow"]>["versions"]>>(`/contracts/${row.id}/versions`,token,{signal});if(Array.isArray(versions))detail={...detail,workflow:{...detail.workflow,versions}};} catch {partial=true;}
+      }
+      const card: CollaborationCard={contract_id:detail.id,job_posting_id:detail.job_posting_id,title:detail.title,opportunity_type:detail.opportunity_type,status:detail.status};
+      const e=completionEvidence(detail,card,applicant.job_seeker_id);
+      if(!e)return;
+      if(!e.detail.workflow?.ratings?.some(employerReview)){
+        try{const ratings=await request<ServerRating[]>(`/contracts/${row.id}/ratings`,token,{signal});if(!Array.isArray(ratings))throw new Error("اطلاعات ارزیابی معتبر نیست.");e.detail={...e.detail,workflow:{...e.detail.workflow,ratings}};}catch{partial=true;}
+      }
+      return e;
+    }));
+    for(const result of batch){if(result.status==="rejected")partial=true;else if(result.value)evidence.push(result.value);}
+  }
+  if(!token||signal?.aborted||!checkSessionToken("employer",token))throw new Error("نشست کاربری تغییر کرده است.");
+  const reviews=evidence.flatMap(e=>{const review=reviewFromEvidence(e);return review?[review]:[];}).sort((a,b)=>(b.created_at??"").localeCompare(a.created_at??""));
+  const collaborations=evidence.map(e=>{
+    const d=e.detail;const delivery=[...(d.workflow?.deliveries??[])].sort((a,b)=>a.id-b.id).at(-1);
+    const review=reviews.find(r=>r.contract_id===d.id);
+    return {contract_id:d.id,title:d.title,opportunity_type:e.card.opportunity_type,rating:review?.score,starts_on:typeof d.terms?.start_date==="string"?d.terms.start_date:tehranDate(d.starts_at),ends_on:tehranDate(d.ends_at),delivered_on:delivery&&["approve","approved"].includes(delivery.decision??"")?tehranDate(delivery.created_at):undefined,deliveryConfirmed:!!e.previewKey};
+  });
+  // A draft is visible only when the applicant explicitly added it to their portfolio,
+  // and the employer has a freshly authorized matching contract. Never scan other accounts.
+  return {reviews,collaborations,portfolio:localPortfolioItems(applicant.job_seeker_id,evidence),partial};
+}
+
+export function mergeApplicantPortfolio(server: ApplicantPortfolioItem[], extras: ApplicantExtras | undefined): ApplicantPortfolioItem[] {
+  const ids=new Set(server.flatMap(item=>item.project?.contract_id?[item.project.contract_id]:[]));
+  return [...server,...new Map((extras?.portfolio??[]).filter(item=>!ids.has(item.project?.contract_id??0)).map(item=>[item.id,item])).values()];
+}
+export function mergeApplicantHistory(resume: ApplicantResumeData, extras: ApplicantExtras | undefined): ApplicantResumeData {
+  const recent=resume.recent_collaborations??[];
+  const ids=new Set(recent.flatMap(item=>item.contract_id?[item.contract_id]:[]));
+  // Keep the aggregate statistics and verified skills exactly as supplied by the API.
+  const known=(extras?.collaborations??[]);
+  return {...resume,recent_collaborations:[...recent.map(item=>{
+    const extra=known.find(x=>x.contract_id===item.contract_id);
+    return item.rating==null&&extra?.rating!=null&&!extra.deliveryConfirmed?{...item,rating:extra.rating}:item;
+  }),...known.filter(item=>!ids.has(item.contract_id??0))]};
+}
+export async function getApplicantPortfolioAttachment(applicationId:number, itemId:number, file:NonNullable<ApplicantPortfolioItem["files"]>[number], token:string|null|undefined) {
+  const ref=file.deliveryAttachment;
+  if(!ref||!token||itemId!==-ref.contractId)throw new Error("فایل موردنظر معتبر نیست.");
+  for(const id of [ref.contractId,ref.deliveryId,ref.attachmentId])validId(id);
+  const extras=await getApplicantExtras(applicationId,token,undefined,ref.contractId);
+  const item=extras.portfolio.find(x=>x.id===itemId);
+  const latest=item?.files?.find(f=>f.deliveryAttachment?.contractId===ref.contractId&&f.deliveryAttachment?.deliveryId===ref.deliveryId&&f.deliveryAttachment?.attachmentId===ref.attachmentId);
+  if(!latest)throw new Error("فایل موردنظر دیگر در دسترس نیست.");
+  const result=await request<{url?:string;download_url?:string}>(`/contracts/${ref.contractId}/deliveries/${ref.deliveryId}/attachments/${ref.attachmentId}`,token);
+  if(!checkSessionToken("employer",token))throw new Error("نشست کاربری تغییر کرده است.");
+  return {...latest,url:result.url??result.download_url};
 }

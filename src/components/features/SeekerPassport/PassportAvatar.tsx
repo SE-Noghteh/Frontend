@@ -87,7 +87,7 @@ export function PassportAvatar({ accountId, name }: PassportAvatarProps) {
       setPhoto(draft);
       setOpen(false);
     } catch {
-      setError("ذخیره عکس در این مرورگر ممکن نیست. فضای ذخیره‌سازی یا تنظیمات مرورگر را بررسی کنید.");
+      setError("ذخیره عکس انجام نشد. لطفاً دوباره تلاش کنید.");
     }
   }
 
@@ -103,7 +103,7 @@ export function PassportAvatar({ accountId, name }: PassportAvatarProps) {
         <div className="flex justify-center">
           {draft ? <img src={draft} alt="پیش‌نمایش عکس پروفایل" className="size-24 rounded-full object-cover"/> : <InitialAvatar name={name} role="seeker" className="size-24 text-section-title"/>}
         </div>
-        <p className="text-caption text-text-secondary">عکس فعلاً فقط در همین مرورگر و برای حساب شما ذخیره می‌شود و برای کارفرما قابل مشاهده نیست.</p>
+        <p className="text-caption text-text-secondary">این تصویر فقط برای شما قابل مشاهده است.</p>
         <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={selectPhoto} disabled={busy}/>
         <Button size="sm" variant="secondary" startIcon={<Camera size={16}/>} disabled={busy} onClick={() => inputRef.current?.click()}>{draft ? "تغییر عکس" : "انتخاب عکس"}</Button>
         <p className="text-caption text-text-secondary">JPG، PNG یا WebP · حداکثر ۵ مگابایت</p>

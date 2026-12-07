@@ -5,15 +5,22 @@ import {
   UserRound,
   CheckCircle2,
   GraduationCap,
+  MessageCircle,
 } from "lucide-react";
 
 import type { ApplicantResumeData } from "@/services/Employer/applicationApi";
-import { RemoteResumeSkills, RemoteResumeExperiences } from "./ApplicantRemoteContent";
+import type { EmployerReview } from "@/services/Seeker/seekerPassportApi";
+import { Button } from "@/components/ui/Button";
+import { RemoteResumeSkills, RemoteResumeExperiences, RemoteResumeReviews, applicantProfileSkills } from "./ApplicantRemoteContent";
 import type { AdApplicant } from "./AdApplicants";
 
 interface ApplicantResumeProps {
   applicant: AdApplicant;
   remoteResume?: ApplicantResumeData;
+  reviews?: EmployerReview[];
+  reviewsPending?: boolean;
+  reviewsUnavailable?: boolean;
+  onRetryReviews?: () => void;
 }
 
 function formatNumber(value: number) {
@@ -21,7 +28,7 @@ function formatNumber(value: number) {
 }
 
 export function ApplicantResume({
-  applicant, remoteResume,
+  applicant, remoteResume, reviews = [], reviewsPending, reviewsUnavailable, onRetryReviews,
 }: ApplicantResumeProps) {
   const experiences = applicant.experiences ?? [];
   const verifiedSkills = (applicant.skillLevels ?? []).filter(skill => skill.verified);
@@ -148,6 +155,11 @@ export function ApplicantResume({
         )}
       </section>
 
+      {remoteResume && <section className="flex flex-col gap-3 rounded-xl border border-border-soft p-4">
+        <h3 className="text-label font-bold text-blue">مهارت‌های خوداظهاری</h3>
+        {applicantProfileSkills(remoteResume).length ? <div className="flex flex-wrap gap-2">{applicantProfileSkills(remoteResume).map(skill=><span key={skill} className="rounded-lg bg-green-7 px-3 py-1.5 text-caption text-green-2">{skill}</span>)}</div> : <p className="text-caption text-text-secondary">مهارتی ثبت نشده است.</p>}
+      </section>}
+
       {/* Recent experiences */}
 
       <section className="flex flex-col gap-3 rounded-xl border border-border-soft p-4">
@@ -155,7 +167,7 @@ export function ApplicantResume({
           <Briefcase size={17} />
 
           <h3 className="text-label font-bold">
-            سوابق همکاری اخیر
+            سوابق همکاری
           </h3>
         </div>
 
@@ -188,6 +200,11 @@ export function ApplicantResume({
           </p>
         )}
       </section>
+      {remoteResume && <section className="flex flex-col gap-3 rounded-xl border border-border-soft p-4">
+        <div className="flex items-center gap-2 text-blue"><MessageCircle size={17}/><h3 className="text-label font-bold">امتیازها و نظرات</h3></div>
+        {reviewsPending && !reviews.length ? <p className="text-caption text-text-secondary">در حال دریافت نظرها...</p> : <RemoteResumeReviews reviews={reviews}/>}
+        {reviewsUnavailable && <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-caption text-text-secondary">دریافت برخی نظرها امکان‌پذیر نبود.</p><Button size="sm" variant="secondary" onClick={onRetryReviews}>تلاش مجدد</Button></div>}
+      </section>}
     </div>
   );
 }

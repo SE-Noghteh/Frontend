@@ -56,13 +56,44 @@ export type PreviewRole = "employer"|"seeker";
 export const previewRatingKey = (key:string,role:PreviewRole) => `${key}:${role}`;
 const valid = (v:unknown):v is PreviewRating => {if(!v||typeof v!=="object")return false;const r=v as PreviewRating;return Number.isInteger(r.stars)&&r.stars>=1&&r.stars<=5&&typeof r.comment==="string"&&r.comment.trim().length>0&&r.comment.length<=1000&&typeof r.at==="string"&&Number.isFinite(Date.parse(r.at));};
 export const ratingEvent = "zedlancer:demo-review-change";
-export function ratingSnapshot(key:string) {try{return localStorage.getItem(key)??"";}catch{return "";}}
+// Use the same immutable contract/participant/version/delivery identity in both
+// dashboards. Delivery timestamps are not identity fields. Keep v2 records readable.
+const legacyRatingPattern=/^zedlancer:demo-review:v2:(\d+):(\d+):(\d+):(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})):(\d+):(\d+):(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})):(employer|seeker)$/;
+const stableRatingPattern=/^zedlancer:demo-review:v3:\d+:\d+:\d+:\d+:\d+:\d+:(employer|seeker)$/;
+function canonicalRatingKey(key:string):string {
+  const m=legacyRatingPattern.exec(key);
+  if(!m)return key;
+  const created=Date.parse(m[4]);
+  if(!Number.isFinite(created))return key;
+  // Retain the creation second to distinguish reused database IDs, without
+  // relying on the fractional timestamp precision of different API views.
+  return `zedlancer:demo-review:v3:${m[1]}:${m[2]}:${m[3]}:${Math.floor(created/1000)}:${m[5]}:${m[6]}:${m[8]}`;
+}
+export function ratingSnapshot(key:string) {
+  try {
+    const canonical=canonicalRatingKey(key);
+    const normalized=localStorage.getItem(canonical)??"";
+    if(parsePreviewRating(normalized))return normalized;
+    const direct=localStorage.getItem(key)??"";
+    if(parsePreviewRating(direct))return direct;
+    if(!stableRatingPattern.test(canonical))return "";
+    const prefix=canonical.split(":").slice(3,6).join(":");
+    let best="", bestAt=-Infinity;
+    for(let i=0;i<localStorage.length;i++){
+      const candidate=localStorage.key(i);
+      if(!candidate?.startsWith(`zedlancer:demo-review:v2:${prefix}:`)||canonicalRatingKey(candidate)!==canonical)continue;
+      const raw=localStorage.getItem(candidate)??"", value=parsePreviewRating(raw);
+      if(value&&Date.parse(value.at)>bestAt){best=raw;bestAt=Date.parse(value.at);}
+    }
+    return best;
+  } catch {return "";}
+}
 export function parsePreviewRating(raw:string):PreviewRating|undefined {try{const v:unknown=JSON.parse(raw);return valid(v)?v:undefined;}catch{return undefined;}}
 export function writePreviewRating(key:string,stars:number,comment:string) {
   const v={stars,comment:comment.trim(),at:new Date().toISOString()};
   if(!valid(v))throw new Error("امتیاز و نظر معتبر وارد کنید.");
   if(parsePreviewRating(ratingSnapshot(key)))throw new Error("نظر قبلاً ثبت شده است.");
-  localStorage.setItem(key,JSON.stringify(v));
+  localStorage.setItem(canonicalRatingKey(key),JSON.stringify(v));
   window.dispatchEvent(new Event(ratingEvent));
   return v;
 }

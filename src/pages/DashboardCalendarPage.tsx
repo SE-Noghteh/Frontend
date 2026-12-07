@@ -120,7 +120,6 @@ export default function DashboardCalendarPage({ role }: { role: CalendarRole }) 
                 <span className="absolute top-0.5 size-5 rounded-full bg-white shadow-sm transition-all" style={{ right: enabled ? "calc(100% - 1.375rem)" : "0.125rem" }} />
               </button>
             </div>
-            <p className="mt-2 text-caption leading-6 text-text-secondary">تنظیم یادآوری در این مرورگر نگهداری می‌شود.</p>
           </div>
         </aside>
       </div>

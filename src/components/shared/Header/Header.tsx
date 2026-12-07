@@ -16,6 +16,7 @@ import { logoutParent } from "@/services/Auth/Parent/parentAuthService";
 interface HeaderProps {
   onMenuToggle?: () => void;
   menuExpanded?: boolean;
+  onDashboardLogout?: () => void | Promise<void>;
 
   parentSession?: {
     fullName: string;
@@ -27,6 +28,7 @@ interface HeaderProps {
 export function Header({
   onMenuToggle,
   menuExpanded,
+  onDashboardLogout,
   parentSession: dashboardParentSession,
 }: HeaderProps = {}) {
   const {
@@ -150,6 +152,11 @@ const isParent = Boolean(parentSession);
 
     if (parentSession) {
       await parentSession.onLogout();
+      return;
+    }
+
+    if (onDashboardLogout) {
+      await onDashboardLogout();
       return;
     }
 
@@ -308,6 +315,10 @@ const isParent = Boolean(parentSession);
                 ] : isEmployer ? [
                   { label: "آگهی‌های من", icon: Megaphone, onClick: () => navigateFromMenu("/employer/ads") },
                   { label: "کیف پول", icon: Wallet, onClick: () => navigateFromMenu("/employer/wallet") },
+                ] : isJobSeeker && pathname.startsWith("/seeker") ? [
+                  { label: "پاسپورت مهارتی", icon: UserRound, onClick: () => navigateFromMenu("/seeker/passport") },
+                  { label: "همکاری‌های من", icon: LayoutDashboard, onClick: () => navigateFromMenu("/seeker/collabs") },
+                  { label: "درخواست‌های من", icon: ClipboardList, onClick: () => navigateFromMenu("/seeker/requests") },
                 ] : [
                   { label: "پروفایل من", icon: UserRound, onClick: () => navigateFromMenu("/") },
                   { label: "تنظیمات", icon: Settings, onClick: () => navigateFromMenu("/") },

@@ -3,9 +3,10 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog } from "@/components/ui/Dialog";
-import { getApplicantPortfolio } from "@/services/Employer/applicationApi";
+import { getApplicantPortfolio, getApplicantExtras, getApplicantPortfolioAttachment } from "@/services/Employer/applicationApi";
 import { Button } from "@/components/ui/Button";
 import { useToastStore } from "@/store/ui/useToastStore";
+import type { EmployerReview } from "@/services/Seeker/seekerPassportApi";
 import type { ApplicantPortfolioItem, ApplicantResumeData } from "@/services/Employer/applicationApi";
 
 export const faNumber = (value?: number | null, suffix = "") => typeof value === "number" && Number.isFinite(value) ? `${value.toLocaleString("fa-IR", { maximumFractionDigits: 1 })}${suffix}` : "—";
@@ -59,6 +60,7 @@ function findFreshPortfolioFile(files: PortfolioFile[], selected: PortfolioFile)
 
 function PortfolioDetails({initial, applicationId, token, onClose}: {initial: ApplicantPortfolioItem; applicationId?: number; token?: string | null; onClose: () => void}) {
   const remote = applicationId !== undefined;
+  const localProject = remote && initial.browserOnly === true && initial.id < 0;
   const showToast = useToastStore(state => state.showToast);
   const [downloading, setDownloading] = useState<number | null>(null);
 
@@ -79,7 +81,9 @@ function PortfolioDetails({initial, applicationId, token, onClose}: {initial: Ap
     try {
       target.opener = null;
       let download = file;
-      if (remote) {
+      if (localProject) {
+        download=await getApplicantPortfolioAttachment(applicationId!,initial.id,file,token);
+      } else if (remote) {
         const items = await getApplicantPortfolio(applicationId!, token);
         const latest = items.find(candidate => candidate.id === initial.id);
         const freshFile = findFreshPortfolioFile(latest?.files ?? [], file);
@@ -104,11 +108,14 @@ function PortfolioDetails({initial, applicationId, token, onClose}: {initial: Ap
     }
   }
   // Request fresh signed URLs on opening. Never substitute a local file or edit a signed URL.
-  const query = useQuery({queryKey:["employer-applicant-portfolio",token,applicationId],queryFn:({signal})=>getApplicantPortfolio(applicationId!,token,signal),enabled:remote && !!token,retry:false,refetchOnMount:"always",refetchOnWindowFocus:"always"});
-  const fresh = query.data?.find(item=>item.id===initial.id);
+  const query = useQuery({queryKey:["employer-applicant-portfolio",token,applicationId],queryFn:({signal})=>getApplicantPortfolio(applicationId!,token,signal),enabled:remote && !localProject && !!token,retry:false,refetchOnMount:"always",refetchOnWindowFocus:"always"});
+  const localQuery=useQuery({queryKey:["employer-applicant-extras",token,applicationId],queryFn:({signal})=>getApplicantExtras(applicationId!,token,signal),enabled:localProject&&!!token,retry:false,refetchOnMount:"always",refetchOnWindowFocus:"always"});
+  const activeQuery=localProject?localQuery:query;
+  const fresh=(localProject?localQuery.data?.portfolio:query.data)?.find(item=>item.id===initial.id);
   const item = remote ? fresh ?? initial : initial;
-  const filesReady = !remote || (!!fresh && !!token && query.isSuccess && !query.isFetching);
-  const missing = remote && !!token && query.isSuccess && !query.isFetching && !fresh;
+  const filesReady = !remote || (!!fresh && !!token && activeQuery.isSuccess && !activeQuery.isFetching);
+  const missing = remote && !!token && activeQuery.isSuccess && !activeQuery.isFetching && !fresh;
+  if(localProject && (!token||activeQuery.isError||missing))return createPortal(<Dialog isOpen title="جزئیات نمونه‌کار" onClose={onClose}><p className="p-3 text-caption text-text-secondary">دریافت اطلاعات نمونه‌کار امکان‌پذیر نیست.</p><Button variant="secondary" onClick={onClose}>بستن</Button></Dialog>,document.body);
   const fileItems = item.files ?? [];
   const links = item.links ?? [];
   const date = portfolioDate(item.created_at);
@@ -119,7 +126,7 @@ function PortfolioDetails({initial, applicationId, token, onClose}: {initial: Ap
         <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-green-7 text-green-2"><FolderOpen size={23}/></div>
         <div className="min-w-0 flex-1"><h3 className="break-words text-card-title font-bold">{item.title}</h3><div className="mt-2 flex flex-wrap items-center gap-2 text-caption text-text-secondary">{source && <span className="rounded-md bg-green-7 px-2 py-1 text-green-2">{source}</span>}{date && <span>تاریخ ثبت: {date}</span>}</div></div>
       </div>
-      {remote && (!token || query.isError || missing) && <div role="alert" className="flex flex-col gap-2 rounded-lg border border-border-soft p-3 text-caption text-text-secondary"><p>{!token ? "برای دریافت جزئیات دوباره وارد حساب کارفرما شوید." : missing ? "این نمونه‌کار دیگر در فهرست متقاضی نیست." : "دریافت اطلاعات تازه نمونه‌کار امکان‌پذیر نبود."}</p>{token && <Button variant="secondary" onClick={()=>void query.refetch()}>تلاش مجدد</Button>}</div>}
+      {remote && (!token || activeQuery.isError || missing) && <div role="alert" className="flex flex-col gap-2 rounded-lg border border-border-soft p-3 text-caption text-text-secondary"><p>{!token ? "برای دریافت جزئیات دوباره وارد حساب کارفرما شوید." : missing ? "این نمونه‌کار دیگر در فهرست متقاضی نیست." : "دریافت اطلاعات تازه نمونه‌کار امکان‌پذیر نبود."}</p>{token && <Button variant="secondary" onClick={()=>void activeQuery.refetch()}>تلاش مجدد</Button>}</div>}
       <section className="flex flex-col gap-2"><h4 className="font-bold text-blue">توضیحات</h4><p className="whitespace-pre-wrap break-words text-label leading-7 text-text-secondary">{item.description?.trim() || "توضیحی ثبت نشده است."}</p></section>
       <section className="flex flex-col gap-2 border-t border-border-soft pt-4"><h4 className="font-bold text-blue">مهارت‌ها</h4>{item.skills?.length ? <div className="flex flex-wrap gap-2">{item.skills.map((skill,i)=><span key={`${skill}-${i}`} className="rounded-lg bg-green-7 px-3 py-1.5 text-caption text-green-2">{skill}</span>)}</div>:<p className="text-caption text-text-secondary">مهارتی ثبت نشده است.</p>}</section>
       {item.project && <section className="flex flex-col gap-2 rounded-xl border border-border-soft p-4"><h4 className="font-bold text-blue">همکاری مرتبط</h4>{item.project.title && <p className="break-words font-medium">{item.project.title}</p>}<div className="flex flex-wrap gap-3 text-caption text-text-secondary">{item.project.opportunity_type && <span>{item.project.opportunity_type === "internship" ? "کارآموزی" : "کاری"}</span>}{item.project.contract_id != null && <span>شماره قرارداد: {faNumber(item.project.contract_id)}</span>}{item.project.rating != null && <span className="inline-flex items-center gap-1"><Star size={14}/>{faNumber(item.project.rating)} از ۵</span>}</div></section>}
@@ -183,6 +190,7 @@ export function RemoteResumeSkills({ resume }: { resume: ApplicantResumeData }) 
 type RecentCollaboration = NonNullable<ApplicantResumeData["recent_collaborations"]>[number];
 function experienceDetails(item: RecentCollaboration): string[] {
   const details: string[] = [];
+  if(item.deliveryConfirmed) details.push("تحویل تأیید شده");
   if(item.opportunity_type) details.push(item.opportunity_type === "internship" ? "کارآموزی" : "کاری");
   if(item.starts_on && portfolioDate(item.starts_on)) details.push(`شروع: ${portfolioDate(item.starts_on)}`);
   if(item.ends_on && portfolioDate(item.ends_on)) details.push(`پایان: ${portfolioDate(item.ends_on)}`);
@@ -201,7 +209,12 @@ export function RemoteResumeExperiences({ resume }: {resume: ApplicantResumeData
 }
 
 /** Print a resume summary from the actual API data, not a server-provided PDF. */
-export function printApplicantResume(name: string, resume: ApplicantResumeData): boolean {
+export function RemoteResumeReviews({reviews}: {reviews:EmployerReview[]}) {
+  if(!reviews.length)return <p className="text-caption text-text-secondary">نظری از همکاری‌های قابل مشاهده در دسترس نیست.</p>;
+  return <div className="flex flex-col gap-3">{reviews.map(r=><article key={r.contract_id} className="flex flex-col gap-2 rounded-xl border border-border-soft bg-background-page p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-words text-label font-bold">{r.title||"همکاری"}</p>{r.score!=null&&<span className="inline-flex items-center gap-1 rounded-lg bg-green-7 px-2 py-1 text-caption text-green-2"><Star size={14}/>{faNumber(r.score)} از ۵</span>}</div><p className="text-caption text-text-secondary">{[r.employer_name||"نظر شما",portfolioDate(r.created_at)].filter(Boolean).join(" · ")}</p>{r.comment?.trim()&&<p className="whitespace-pre-wrap break-words text-caption leading-7">{r.comment}</p>}</article>)}</div>;
+}
+
+export function printApplicantResume(name: string, resume: ApplicantResumeData, reviews: EmployerReview[] = []): boolean {
   const popup=window.open("", "_blank", "width=850,height=800");
   if (!popup) return false;
   popup.opener=null;
@@ -213,6 +226,9 @@ export function printApplicantResume(name: string, resume: ApplicantResumeData):
   add("p",`همکاری تکمیل‌شده: ${faNumber(resume.completed_collaborations)} | میانگین امتیاز: ${faNumber(resume.average_rating)} | تحویل به‌موقع: ${faNumber(resume.on_time_delivery_percent,"٪")}`);
   add("h2","درباره متقاضی");add("p",resume.about_me || "توضیحی ثبت نشده است.");
   add("h2","پاسپورت مهارتی");const passport = passportSkills(resume); if (!passport.length) add("p","هنوز مهارتی از طریق همکاری‌های تکمیل‌شده ثبت نشده است."); for(const skill of passport)add("p",`${skill.name} — ${faNumber(skill.collaboration_count)} همکاری تکمیل‌شده، ${skill.average_rating == null ? "بدون امتیاز" : `امتیاز ${faNumber(skill.average_rating)} از ۵`}${portfolioDate(skill.last_collaboration_started_on) ? `، شروع آخرین همکاری: ${portfolioDate(skill.last_collaboration_started_on)}` : ""}`);
-  add("h2","سوابق همکاری اخیر");for(const item of resume.recent_collaborations ?? [])add("p",`${item.title || "همکاری"} — ${[item.organization_name,item.employer_name].filter(Boolean).join(" · ")} — ${item.rating == null ? "بدون امتیاز" : `امتیاز ${faNumber(item.rating)} از ۵`} — ${experienceDetails(item).join("، ")}`);
+  add("h2","مهارت‌های خوداظهاری");add("p",applicantProfileSkills(resume).join("، ")||"مهارتی ثبت نشده است.");
+  add("h2","سوابق همکاری");for(const item of resume.recent_collaborations ?? [])add("p",`${item.title || "همکاری"} — ${[item.organization_name,item.employer_name].filter(Boolean).join(" · ")} — ${item.rating == null ? "بدون امتیاز" : `امتیاز ${faNumber(item.rating)} از ۵`} — ${experienceDetails(item).join("، ")}`);
+  add("h2","امتیازها و نظرات");for(const review of reviews)add("p",`${review.title||"همکاری"} — ${review.score==null?"بدون امتیاز":`${faNumber(review.score)} از ۵`} — ${portfolioDate(review.created_at)}${review.comment?.trim()?`\n${review.comment}`:""}`);
+  if(!reviews.length)add("p","نظری از همکاری‌های قابل مشاهده در دسترس نیست.");
   popup.focus();popup.print();return true;
 }

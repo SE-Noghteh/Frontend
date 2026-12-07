@@ -12,12 +12,12 @@ export interface PassportSkill { name: string; source: "verified"; average_ratin
 export interface ActivityMonth { year: number; month: number; work_hours?: number; internship_hours?: number }
 export interface PassportActivity { months: ActivityMonth[]; work_hours?: number; internship_hours?: number }
 export interface PassportProject { contract_id: number; title: string; opportunity_type?: OpportunityKind; rating?: number | null }
-export interface PassportFile { name?: string; url?: string; content_type?: string; size?: number }
+export interface PassportFile { deliveryAttachment?: {contractId:number;deliveryId:number;attachmentId:number}; name?: string; url?: string; content_type?: string; size?: number }
 export interface ProjectDetail extends PassportProject { files?: PassportFile[]; links?: string[]; skills?: string[] }
-export interface PortfolioItem { id: number; source: "personal" | "project"; title: string; description?: string; files?: PassportFile[]; links?: string[]; skills?: string[]; project?: PassportProject; created_at?: string }
+export interface PortfolioItem { browserOnly?: boolean; id: number; source: "personal" | "project"; title: string; description?: string; files?: PassportFile[]; links?: string[]; skills?: string[]; project?: PassportProject; created_at?: string }
 export interface PortfolioList { items: PortfolioItem[]; personal_count: number; project_count: number }
 export interface Collaboration extends PassportProject { employer_name?: string; organization_name?: string; starts_on?: string; ends_on?: string; delivered_on?: string; duration_days?: number; delivery_delay_days?: number | null; extension_count?: number; revision_count?: number; certificate_included?: boolean }
-export interface EmployerReview { contract_id: number; title?: string; employer_name?: string; organization_name?: string; opportunity_type?: OpportunityKind; score?: number | null; comment?: string; created_at?: string }
+export interface EmployerReview { browserOnly?: boolean; contract_id: number; title?: string; employer_name?: string; organization_name?: string; opportunity_type?: OpportunityKind; score?: number | null; comment?: string; created_at?: string }
 interface Page<T> { items: T[]; total: number; offset: number; limit: number }
 export interface PersonalInput { title: string; description: string; skills: string[]; file?: File }
 const get = async <T>(path: string, signal?: AbortSignal, params?: Record<string, number>) => (await httpClient.get<T>(`${BASE}${path}`, { signal, params })).data;
@@ -84,6 +84,15 @@ export const getPassportProject = (id: number, signal?: AbortSignal) => get<Proj
 export async function getDeclaredProfileSkills(signal?: AbortSignal) {
   const { data } = await httpClient.get<{ skills: string[] }>("/job-seekers/me/skills", { signal });
   return [...new Set(array(data.skills).filter(s => typeof s === "string" && s.trim()))];
+}
+export const MAX_DECLARED_SKILLS = 30;
+export async function replaceDeclaredProfileSkills(skills: string[]) {
+  if (skills.some(skill => typeof skill !== "string" || !skill.trim())) throw new Error("نام مهارت معتبر نیست.");
+  const distinct = [...new Set(skills)];
+  if (distinct.length > MAX_DECLARED_SKILLS) throw new Error("حداکثر ۳۰ مهارت قابل ثبت است.");
+  // This endpoint replaces the profile list, not the verified passport evidence.
+  // An empty list is valid and clears all declared skills.
+  await httpClient.put("/job-seekers/me/skills", { skills: distinct });
 }
 export async function getPassportSkillCatalog(signal?: AbortSignal) {
   const { data } = await httpClient.get<{ skills: string[] }>("/skills", { signal });
