@@ -20,7 +20,7 @@ export default function ComponentsTestPage() {
         aria-label="کامپوننت‌ها"
         className="sticky top-0 z-50 flex flex-wrap items-center gap-2 border-b border-green-8 bg-white px-4 py-3"
       >
-        <span className="ms-1 text-label font-bold text-charcoal">تست کامپوننت‌ها</span>
+        <span className="ms-1 text-label font-bold text-charcoal">اجزای رابط کاربری</span>
         {COMPONENT_TESTS.map((test) => (
           <button
             key={test.key}

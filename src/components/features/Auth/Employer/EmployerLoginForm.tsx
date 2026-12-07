@@ -1,5 +1,4 @@
-import { hasAcknowledgedApproval } from "@/utils/approvalAcknowledgement";
-import { useAuthStore } from "@/store/auth/useAuthStore";
+import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
 import { getSignupStatus } from "@/services/Auth/employerAuthService";
 import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
@@ -16,6 +15,7 @@ export function EmployerLoginForm() {
   const { login, isLoading, globalError } = useAuth();
   const showGlobalToast = useToastStore((state) => state.showToast);
 
+  const [checkingReview, setCheckingReview] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ mobile?: string; password?: string }>({});
 
@@ -53,6 +53,7 @@ export function EmployerLoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading || checkingReview) return;
     setLocalError(null);
     setFieldErrors({});
 
@@ -76,28 +77,24 @@ export function EmployerLoginForm() {
       return;
     }
 
-    const loginSucceeded = await login(formData, "employer");
-    if (!loginSucceeded) return;
-
-    showGlobalToast({
-      tone: "success",
-      title: "ورود موفقیت‌آمیز",
-      description: "خوش آمدید!",
-    });
-
-    const userId = useAuthStore.getState().user?.id;
-    const type = localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real";
-    if (userId && hasAcknowledgedApproval("employer", `${type}:${userId}`)) {
+    setCheckingReview(true);
+    try {
+      const loginSucceeded = await login(formData, "employer");
+      if (!loginSucceeded) return;
+      showGlobalToast({ tone: "success", title: "ورود موفقیت‌آمیز", description: "خوش آمدید!" });
+      const type = localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real";
       try {
         const review = await getSignupStatus(type);
         if (review.status === "approved") {
-          navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/ads", { replace: true });
+          navigate(approvedDashboardTarget("employer", params.get("returnTo")), { replace: true });
           return;
         }
-      } catch { /* The status page displays the backend error. */ }
+      } catch { /* Keep the review page available when server verification fails. */ }
+      const target = safeReturnTo("employer", params.get("returnTo"));
+      navigate(target ? `/employer/status?${new URLSearchParams({ returnTo: target })}` : "/employer/status", { replace: true });
+    } finally {
+      setCheckingReview(false);
     }
-    const target = safeReturnTo("employer", params.get("returnTo"));
-    navigate(target ? `/employer/status?${new URLSearchParams({ returnTo: target })}` : "/employer/status", { replace: true });
   };
 
   return (
@@ -108,7 +105,7 @@ export function EmployerLoginForm() {
       password={{ value: formData.password, error: fieldErrors.password, onChange: (e) => handleChange("password", e.target.value) }}
       forgotPasswordTo="/employer/forgot-password"
       signupTo="/employerlogin?mode=signup"
-      isLoading={isLoading}
+      isLoading={isLoading || checkingReview}
       onSubmit={handleSubmit}
     >
       {showToast && (

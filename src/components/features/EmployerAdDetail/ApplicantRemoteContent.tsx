@@ -157,7 +157,7 @@ export function applicantProfileSkills(resume: ApplicantResumeData): string[] {
 }
 
 function passportSkills(resume: ApplicantResumeData) {
-  return (resume.skills ?? []).filter(skill => skill && typeof skill.name === "string" && skill.name.trim() && (skill.source == null || skill.source === "verified"));
+  return (resume.skills ?? []).filter(skill => skill && typeof skill.name === "string" && skill.name.trim() && skill.source === "verified" && Number.isInteger(skill.collaboration_count) && (skill.collaboration_count ?? 0) > 0);
 }
 
 export function RemoteResumeSkills({ resume }: { resume: ApplicantResumeData }) {
@@ -172,17 +172,32 @@ export function RemoteResumeSkills({ resume }: { resume: ApplicantResumeData }) 
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-secondary">
           {skill.collaboration_count != null && <span>{faNumber(skill.collaboration_count)} همکاری تکمیل‌شده</span>}
-          {skill.average_rating != null && <span className="inline-flex items-center gap-1"><Star size={13}/>{faNumber(skill.average_rating)} از ۵</span>}
+          <span className="inline-flex items-center gap-1"><Star size={13}/>{skill.average_rating != null ? `${faNumber(skill.average_rating)} از ۵` : "بدون امتیاز"}</span>
         </div>
+        {portfolioDate(skill.last_collaboration_started_on) && <p className="text-caption text-text-secondary">تاریخ شروع آخرین همکاری: {portfolioDate(skill.last_collaboration_started_on)}</p>}
       </div>
     ))}
   </div>;
 }
 
+type RecentCollaboration = NonNullable<ApplicantResumeData["recent_collaborations"]>[number];
+function experienceDetails(item: RecentCollaboration): string[] {
+  const details: string[] = [];
+  if(item.opportunity_type) details.push(item.opportunity_type === "internship" ? "کارآموزی" : "کاری");
+  if(item.starts_on && portfolioDate(item.starts_on)) details.push(`شروع: ${portfolioDate(item.starts_on)}`);
+  if(item.ends_on && portfolioDate(item.ends_on)) details.push(`پایان: ${portfolioDate(item.ends_on)}`);
+  if(item.duration_days != null) details.push(`مدت: ${faNumber(item.duration_days)} روز`);
+  if(item.delivered_on && portfolioDate(item.delivered_on)) details.push(`تحویل: ${portfolioDate(item.delivered_on)}`);
+  if(item.delivery_delay_days != null) details.push(item.delivery_delay_days === 0 ? "تحویل در موعد" : `${faNumber(Math.abs(item.delivery_delay_days))} روز ${item.delivery_delay_days < 0 ? "زودتر" : "تأخیر"}`);
+  if(item.extension_count != null) details.push(`تمدید: ${faNumber(item.extension_count)}`);
+  if(item.revision_count != null) details.push(`اصلاح: ${faNumber(item.revision_count)}`);
+  if(item.opportunity_type === "internship" && item.certificate_included != null) details.push(item.certificate_included ? "گواهی در شرایط دوره لحاظ شده" : "بدون گواهی در شرایط دوره");
+  return details;
+}
 export function RemoteResumeExperiences({ resume }: {resume: ApplicantResumeData}) {
   const items=resume.recent_collaborations ?? [];
   if (!items.length) return <p className="text-caption text-text-secondary">سابقه همکاری ثبت نشده است.</p>;
-  return <>{items.map((item,i)=><div key={`${item.contract_id ?? ""}-${i}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-background-page p-3"><div className="min-w-0 flex-1"><p className="break-words text-caption font-bold">{item.title || "همکاری"}</p><p className="mt-1 break-words text-caption text-text-secondary">{item.organization_name || item.employer_name || ""}</p></div>{item.rating != null && <span className="flex items-center gap-1 rounded-lg bg-green-7 px-2 py-1 text-caption text-green-2"><Star size={13}/>{faNumber(item.rating)}</span>}</div>)}</>;
+  return <>{items.map((item,i)=><div key={`${item.contract_id ?? ""}-${i}`} className="flex min-w-0 flex-col gap-3 rounded-xl bg-background-page p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="break-words text-caption font-bold">{item.title || "همکاری"}</p><p className="mt-1 break-words text-caption text-text-secondary">{[item.organization_name,item.employer_name].filter(Boolean).join(" · ")}</p></div><span className="flex items-center gap-1 rounded-lg bg-green-7 px-2 py-1 text-caption text-green-2"><Star size={13}/>{item.rating == null ? "بدون امتیاز" : `${faNumber(item.rating)} از ۵`}</span></div><div className="flex flex-wrap gap-x-4 gap-y-2 text-caption text-text-secondary">{experienceDetails(item).map(detail=><span key={detail}>{detail}</span>)}</div></div>)}</>;
 }
 
 /** Print a resume summary from the actual API data, not a server-provided PDF. */
@@ -197,7 +212,7 @@ export function printApplicantResume(name: string, resume: ApplicantResumeData):
   add("h1",`رزومه ${name}`);
   add("p",`همکاری تکمیل‌شده: ${faNumber(resume.completed_collaborations)} | میانگین امتیاز: ${faNumber(resume.average_rating)} | تحویل به‌موقع: ${faNumber(resume.on_time_delivery_percent,"٪")}`);
   add("h2","درباره متقاضی");add("p",resume.about_me || "توضیحی ثبت نشده است.");
-  add("h2","پاسپورت مهارتی");const passport = passportSkills(resume); if (!passport.length) add("p","هنوز مهارتی از طریق همکاری‌های تکمیل‌شده ثبت نشده است."); for(const skill of passport)add("p",`${skill.name} — ${faNumber(skill.collaboration_count)} همکاری تکمیل‌شده، امتیاز ${faNumber(skill.average_rating)}`);
-  add("h2","سوابق همکاری اخیر");for(const item of resume.recent_collaborations ?? [])add("p",`${item.title || "همکاری"} — ${item.organization_name || item.employer_name || ""} — امتیاز ${faNumber(item.rating)}`);
+  add("h2","پاسپورت مهارتی");const passport = passportSkills(resume); if (!passport.length) add("p","هنوز مهارتی از طریق همکاری‌های تکمیل‌شده ثبت نشده است."); for(const skill of passport)add("p",`${skill.name} — ${faNumber(skill.collaboration_count)} همکاری تکمیل‌شده، ${skill.average_rating == null ? "بدون امتیاز" : `امتیاز ${faNumber(skill.average_rating)} از ۵`}${portfolioDate(skill.last_collaboration_started_on) ? `، شروع آخرین همکاری: ${portfolioDate(skill.last_collaboration_started_on)}` : ""}`);
+  add("h2","سوابق همکاری اخیر");for(const item of resume.recent_collaborations ?? [])add("p",`${item.title || "همکاری"} — ${[item.organization_name,item.employer_name].filter(Boolean).join(" · ")} — ${item.rating == null ? "بدون امتیاز" : `امتیاز ${faNumber(item.rating)} از ۵`} — ${experienceDetails(item).join("، ")}`);
   popup.focus();popup.print();return true;
 }

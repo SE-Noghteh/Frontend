@@ -138,17 +138,7 @@ export function ApplicantResume({
                 </span>
               </div>
 
-              <div className="h-1.5 overflow-hidden rounded-full bg-[#E5E2DC]">
-                <div
-                  className="h-full rounded-full bg-blue"
-                  style={{
-                    width: `${Math.max(
-                      0,
-                      Math.min(100, skill.level),
-                    )}%`,
-                  }}
-                />
-              </div>
+              <p className="text-caption text-text-secondary">سابقه همکاری و امتیاز: —</p>
             </div>
           ))
         ) : (

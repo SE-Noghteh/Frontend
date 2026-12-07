@@ -9,12 +9,13 @@ import { useSidebar } from "@/hooks/useSidebar";
 import { useToastStore } from "@/store/ui/useToastStore";
 import "@/styles/employerDashboard.css";
 
-const employerRoutes: Record<string, string> = { home: "/", ads: "/employer/ads", collabs: "/employer/collabs", chat: "/employer/chat", wallet: "/employer/wallet", support: "/support" };
+const employerRoutes: Record<string, string> = { home: "/", ads: "/employer/ads", collabs: "/employer/collabs", chat: "/employer/chat", calendar: "/employer/calendar", wallet: "/employer/wallet", support: "/support" };
 function getActiveKey(pathname: string): string {
   // Collaboration detail URLs remain compatible with links from the ads page.
   if (/^\/employer\/(?:collabs(?:\/|$)|ads\/[^/]+\/collaboration(?:\/|$))/.test(pathname)) return "collabs";
   if (/^\/employer\/ads(?:\/|$)/.test(pathname)) return "ads";
   if (/^\/employer\/chat(?:\/|$)/.test(pathname)) return "chat";
+  if (pathname.startsWith("/employer/calendar")) return "calendar";
   if (pathname.startsWith("/employer/wallet")) return "wallet";
   return "home";
 }

@@ -1,3 +1,5 @@
+import type { SettlementPreview } from "@/services/Collaboration/settlementPreview";
+import { resolveCollaborationCards } from "./seekerCollaborationCards";
 import axios from "axios";
 import { httpClient } from "@/services/api/httpClient";
 import { agreementFromApi } from "@/services/Employer/agreementApi";
@@ -47,19 +49,26 @@ export async function listSeekerAgreements(): Promise<SeekerAgreement[]> {
   }
 }
 export type CollaborationTab = "all" | "active" | "completed" | "cancelled";
-export interface CollaborationCard { contract_id: number; job_posting_id: number; title: string; employer_name?: string; opportunity_type: "work" | "internship"; delivery_deadline?: string; status: AgreementStatus; progress?: { completed_steps: number; total_steps: number } }
+export interface CollaborationCard { contract_id: number; job_posting_id: number; title: string; employer_name?: string; opportunity_type: "work" | "internship"; delivery_deadline?: string; status: AgreementStatus; settlementPreview?: boolean; progress?: { completed_steps: number; total_steps: number } }
 interface CollaborationPage { data: CollaborationCard[]; total: number; active_count: number; limit: number; offset: number }
-export async function listCollaborationCards(tab: CollaborationTab): Promise<{data: CollaborationCard[]; active_count: number; total: number}> {
+export async function listCollaborationCards(tab: CollaborationTab): Promise<{data: CollaborationCard[]; active_count: number; total: number; previews:{id:string;title:string;preview:SettlementPreview}[]}> {
   const all: CollaborationCard[] = []; const seen = new Set<number>(); let offset = 0;
   for (;;) {
-    const { data: page } = await httpClient.get<CollaborationPage>("/job-seekers/collaborations", {params:{tab,limit:100,offset}});
+    const { data: page } = await httpClient.get<CollaborationPage>("/job-seekers/collaborations", {params:{tab:"all",limit:100,offset}});
     if (!page || !Array.isArray(page.data) || !Number.isSafeInteger(page.total) || !Number.isSafeInteger(page.active_count) || page.total < 0 || page.active_count < 0) throw new Error("ساختار فهرست همکاری‌ها معتبر نیست.");
     for (const card of page.data) {
       if (!Number.isSafeInteger(card.contract_id) || card.contract_id < 1 || seen.has(card.contract_id) || typeof card.title !== "string") throw new Error("ساختار کارت همکاری معتبر نیست.");
       seen.add(card.contract_id); all.push(card);
     }
     offset += page.data.length;
-    if (!page.data.length || offset >= page.total) return {data:all,active_count:page.active_count,total:page.total};
+    if (!page.data.length || offset >= page.total) {
+      // The cards endpoint omits workflow evidence; use the same full detail as the detail page.
+      const { cards, previews } = await resolveCollaborationCards(all, getSeekerAgreement);
+      const active=(c:CollaborationCard)=>!c.settlementPreview&&["awaiting_job_seeker_approval","awaiting_parent_approval","awaiting_employer_payment","scheduled","in_progress"].includes(c.status);
+      const completed=(c:CollaborationCard)=>c.settlementPreview||c.status==="completed";
+      const data=cards.filter(c=>tab==="all"||(tab==="active"&&active(c))||(tab==="completed"&&completed(c))||(tab==="cancelled"&&!active(c)&&!completed(c)));
+      return {data,active_count:cards.filter(active).length,total:data.length,previews};
+    }
   }
 }
 export async function getSeekerAgreement(value: string) {

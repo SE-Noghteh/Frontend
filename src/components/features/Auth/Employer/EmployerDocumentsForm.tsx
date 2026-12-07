@@ -160,7 +160,7 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
       <EmployerStepper step={3} />
 
       <div className="text-right">
-        <AuthHeading>مدارک نمونه را آماده کنید</AuthHeading>
+        <AuthHeading>مدارک موردنیاز را آماده کنید</AuthHeading>
       </div>
 
       {accountType === "legal" && (

@@ -48,6 +48,7 @@ import EmployerWalletPage from "@/pages/EmployerWalletPage";
 import EmployerCollaborationPreviewPage from "@/pages/EmployerCollaborationPreviewPage";
 import EmployerCollabsPage from "@/pages/EmployerCollabsPage";
 import EmployerChatPage from "@/pages/EmployerChatPage";
+import DashboardCalendarPage from "@/pages/DashboardCalendarPage";
 
 export const router = createBrowserRouter([
   {
@@ -89,6 +90,7 @@ export const router = createBrowserRouter([
       { path: "opportunities/:opportunityId", element: <SeekerOpportunityDetailPage /> },
       { path: "requests", element: <SeekerRequestsPage /> },
       { path: "passport", element: <SeekerPassportPage /> },
+      { path: "calendar", element: <DashboardCalendarPage key="seeker" role="seeker" /> },
       { path: "collabs", element: <SeekerCollabsPage /> },
       { path: "collabs/:collabId", element: <SeekerCollabDetailPage /> },
       { path: "requests/:requestId", element: <SeekerRequestDetailPage /> },
@@ -104,6 +106,7 @@ export const router = createBrowserRouter([
       { path: "wallet", element: <EmployerWalletPage /> },
       { path: "collabs", element: <EmployerCollabsPage /> },
       { path: "chat", element: <EmployerChatPage /> },
+      { path: "calendar", element: <DashboardCalendarPage key="employer" role="employer" /> },
       { path: "ads/:adId/published", element: <EmployerAdPublishedPage /> },
       { path: "ads/:adId", element: <EmployerAdDetailPage /> },
       { path: "ads/:adId/edit", element: <EmployerEditAdPage /> },

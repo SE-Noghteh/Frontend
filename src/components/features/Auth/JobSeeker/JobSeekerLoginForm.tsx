@@ -1,5 +1,4 @@
-import { hasAcknowledgedApproval } from "@/utils/approvalAcknowledgement";
-import { useAuthStore } from "@/store/auth/useAuthStore";
+import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
 import { registrationReviewService } from "@/services/Auth/JobSeeker/registrationReviewService";
 import { safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
@@ -20,7 +19,7 @@ export function JobSeekerLoginForm() {
     if (globalError) setShowToast(true);
   }, [globalError]);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginFormValues>({
     resolver: yupResolver(loginSchema),
     defaultValues: { mobile: "", password: "" },
     mode: "onChange",
@@ -42,20 +41,18 @@ export function JobSeekerLoginForm() {
         password={{ ...register("password"), error: errors.password?.message }}
         forgotPasswordTo="/jobseekerlogin/forgot-password"
         signupTo="/jobseekerlogin?mode=signup"
-        isLoading={isLoading}
+        isLoading={isLoading || isSubmitting}
         onSubmit={handleSubmit(async (values) => {
           const isSuccess = await login(values, "jobseeker");
           if (isSuccess) {
             const target = safeReturnTo("jobseeker", new URLSearchParams(location.search).get("returnTo"));
-            if (hasAcknowledgedApproval("jobseeker", useAuthStore.getState().user?.id)) {
-              try {
-                const review = await registrationReviewService.getSignupReview();
-                if (review.status === "approved") {
-                  navigate(target?.startsWith("/seeker") ? target : "/seeker", { replace: true });
-                  return;
-                }
-              } catch { /* The review page handles connection errors. */ }
-            }
+            try {
+              const review = await registrationReviewService.getSignupReview();
+              if (review.status === "approved") {
+                navigate(approvedDashboardTarget("jobseeker", target), { replace: true });
+                return;
+              }
+            } catch { /* The review page handles connection errors. */ }
             navigate(target?.startsWith("/seeker") ? `/jobseekerlogin/review?${new URLSearchParams({ returnTo: target })}` : "/jobseekerlogin/review", { replace: true });
           }
         })}

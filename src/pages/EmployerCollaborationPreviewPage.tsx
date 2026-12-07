@@ -1,3 +1,4 @@
+import { settlementPreview, previewLabel } from "@/services/Collaboration/settlementPreview";
 import { makeInternshipPlan, internshipModes, internshipInstallments, shiftMonth, tehranDay, type InternshipPaymentMode } from "@/services/Employer/internshipPlan";
 import { normalizeAdDeadline } from "@/utils/employerAdStatus";
 import { parentPaymentAllowed, parentPaymentError } from "@/utils/contractParentApproval";
@@ -92,7 +93,7 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
         showToast({tone:"info", title:"نتیجه پرداخت در حال بررسی است"});
       } else {
         setPaymentBlocked(true);
-        setNotice(result.status==="simulated"?"پرداخت نهایی نشده است.":"پاسخ پرداخت دریافت شد. در انتظار به‌روزرسانی وضعیت توافق.");
+        setNotice(result.status==="simulated"?"مرحله پرداخت ثبت شد.":"پاسخ پرداخت دریافت شد. در انتظار به‌روزرسانی وضعیت توافق.");
       }
       const fresh = await refresh();
       if (fresh.isError && result.status !== "failed") showToast({tone:"error",title:"ارتباط برقرار نشد. لطفاً چند لحظه دیگر تلاش کنید."});
@@ -123,9 +124,10 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
     } catch (e) { showToast({tone:"error",title:e instanceof Error ? e.message : "لغو توافق ناموفق بود."}); await refresh().catch(() => undefined); }
     finally { lock.current = false; setBusy(null); }
   };
+  const preview = settlementPreview(agreement);
   const failed = ["job_seeker_rejected", "parent_rejected", "cancelled_by_employer", "cancelled_by_job_seeker", "expired", "cancelled"].includes(agreement.status);
   return <main dir="rtl" className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-6">
-    <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:adUrl},{label:"توافق"}]} title={agreement.title} eyebrow={<>{!["scheduled","in_progress"].includes(agreement.status) && <StatusChip tone={failed ? "error" : agreement.status === "completed" ? "success" : "info"}>{backendStatusLabels[agreement.status]}</StatusChip>}<StatusChip tone="employer">{agreement.opportunityType==="internship"?<><GraduationCap size={13}/>کارآموزی</>:<><BriefcaseBusiness size={13}/>کاری</>}</StatusChip></>} />
+    <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:adUrl},{label:"توافق"}]} title={agreement.title} eyebrow={<>{preview ? <StatusChip tone="success">{previewLabel}</StatusChip> : !["scheduled","in_progress"].includes(agreement.status) && <StatusChip tone={failed ? "error" : agreement.status === "completed" ? "success" : "info"}>{backendStatusLabels[agreement.status]}</StatusChip>}<StatusChip tone="employer">{agreement.opportunityType==="internship"?<><GraduationCap size={13}/>کارآموزی</>:<><BriefcaseBusiness size={13}/>کاری</>}</StatusChip></>} />
     {query.isError && <Notice tone="error">ارتباط برقرار نشد. لطفاً چند لحظه صبر کنید.</Notice>}
     <EmployerAgreementDetail key={`${agreement.employerId ?? "owner"}:${agreement.id}`} agreement={displayAgreement} onRefresh={refresh} onPay={() => void handlePay()} onCancel={() => void handleCancel()} cancelBusy={busy === "cancel"} payment={{mode:"checkout", walletBalance:quote.isError ? undefined : quote.data?.wallet_balance_toman, walletLoading:quote.isPending, busy:busy === "pay", disabled:paymentBlocked || query.isError || !!busy, notice, noticeTone}} />
   </main>;

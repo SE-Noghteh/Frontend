@@ -1,3 +1,4 @@
+import type { ServerSettlement, ServerDispute, ServerSchedule, ServerApproval } from "@/services/Employer/agreementWorkflowApi";
 import { parentHttpClient } from "@/services/Auth/Parent/parentHttpClient";
 import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
 import { checkSessionToken, expireSession } from "@/services/api/session";
@@ -49,19 +50,29 @@ export interface ParentAgreement {
     delivery_status?: string;
     settlement_status?: string;
     payment_status?: string;
+    payment_mode?: string;
+    held_amount_toman?: number;
+    created_at?: string;
+    dispute_status?: string;
+    payment_schedule?: ServerSchedule;
     terms?: ParentTerms;
     reason?: string;
     requires_parent_approval?: boolean;
     workflow?: {
+        settlement?: ServerSettlement;
+        dispute?: ServerDispute;
+        disputes?: ServerDispute[];
         versions?: {
             id: number;
             terms?: ParentTerms;
+            approvals?: ServerApproval[];
             created_at?: string;
         }[];
         deliveries?: {
             id: number;
             description?: string;
             decision?: string;
+            decided_at?: string;
             created_at?: string;
         }[];
         change_requests?: {

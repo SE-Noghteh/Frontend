@@ -70,6 +70,8 @@ export interface EmployerAgreement {
   startDate?: string;
   workMode?: "online" | "onsite" | "hybrid";
   employerId?: number;
+  jobSeekerId?: number;
+  heldAmountKnown?: boolean;
   createdAt?: string;
   updatedAt?: string;
   deliverables: string;

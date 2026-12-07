@@ -19,6 +19,7 @@ import { InternshipPaymentPlan } from "./InternshipPaymentPlan";
 import { formatJalaliDate } from "@/utils/formatToman";
 
 import { AgreementDeadlineNotice, AgreementWorkflowPanel, type WorkflowDispatch } from "./AgreementWorkflowPanel";
+import { settlementPreview } from "@/services/Collaboration/settlementPreview";
 import { RealAgreementWorkflow } from "./RealAgreementWorkflow";
 import { contractChangeStepAllowed, contractChangeStatusAllowed, contractHistoryAllowed, receiptStepAllowed } from "./validation";
 import type { AgreementWorkflow } from "@/services/Employer/agreementWorkflow";
@@ -66,7 +67,8 @@ function actualMeta(agreement: EmployerAgreement): PageMeta {
 export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = { mode: "mock", walletBalance: 4_200_000 }, cancelBusy = false, workflow, onWorkflowAction, onRefresh }: EmployerAgreementDetailProps) {
   const [editOpen, setEditOpen] = useState(false); const [cancelOpen, setCancelOpen] = useState(false);
   const real = payment.mode === "checkout";
-  const meta = useMemo(() => real ? actualMeta(agreement) : metaFor(agreement.scenario), [agreement, real]);
+  const preview = real ? settlementPreview(agreement) : undefined;
+  const meta = useMemo(() => real ? (settlementPreview(agreement) ? metaFor("completed") : actualMeta(agreement)) : metaFor(agreement.scenario), [agreement, real]);
   const internship=workflow?.internship;
   const isInternship=!!internship||agreement.opportunityType==="internship";
   const mode=internship?.mode??agreement.paymentMode;
@@ -82,14 +84,14 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
   const chatUrl = `/employer/chat?${new URLSearchParams({ contractId: agreement.id, adId: agreement.adId ?? "" })}`;
   const canCancel = real ? agreement.status === "awaiting_job_seeker_approval" : ["awaiting-jobseeker", "editing-terms", "cancel-dialog"].includes(agreement.scenario);
   // Persistent payment notices replace the banner, rather than duplicating it below.
-  const banner = scheduled || working ? undefined : internship && ["unpaid","end"].includes(internship.mode) && workflow?.phase==="parent" ? "توافق کارآموزی در انتظار تأیید والد است." : internship && workflow?.phase==="payment" ? "شرایط کارآموزی تأیید شده است. کمک‌هزینه را طبق برنامه پرداخت کنید." : internship && workflow?.phase==="completed" && internship.mode==="unpaid" ? "دوره کارآموزی با موفقیت پایان یافت." : canPay && payment.notice ? payment.notice : meta.banner;
+  const banner = preview ? "تبریک! تحویل نهایی تأیید شد." : scheduled || working ? undefined : internship && ["unpaid","end"].includes(internship.mode) && workflow?.phase==="parent" ? "توافق کارآموزی در انتظار تأیید والد است." : internship && workflow?.phase==="payment" ? "شرایط کارآموزی تأیید شده است. کمک‌هزینه را طبق برنامه پرداخت کنید." : internship && workflow?.phase==="completed" && internship.mode==="unpaid" ? "دوره کارآموزی با موفقیت پایان یافت." : canPay && payment.notice ? payment.notice : meta.banner;
   const showStatusCard=canPay||canCancel||(real && agreement.status==="awaiting_employer_payment")||agreement.status==="awaiting_parent_approval"||(!scheduled&&!working&&!workflow&&!banner);
   const bannerTone = canPay && payment.notice ? payment.noticeTone ?? "info" : meta.bannerTone;
   const noticeTone = bannerTone === "error" || bannerTone === "warning" || bannerTone === "success" ? bannerTone : "info";
   return <div dir="rtl" className="flex min-w-0 flex-col gap-5">
     <CollaborationStepper steps={meta.steps} labels={["توافق", mode==="unpaid"?"بدون کمک‌هزینه":mode==="end"?"برنامه پرداخت":"پرداخت", isInternship?"دوره کارآموزی":"انجام کار", "تحویل", mode==="unpaid"?"پایان دوره":"پایان کار و تسویه"]} />
     {real && agreement.status === "awaiting_employer_payment" && !parentPaymentAllowed(agreement) ? <Notice tone="error">{parentPaymentError}</Notice> : banner && <Notice tone={noticeTone}>{banner}</Notice>}
-    <AgreementDeadlineNotice agreement={agreement} flow={workflow}/>
+    {!preview && <AgreementDeadlineNotice agreement={agreement} flow={workflow}/>}
 
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="flex min-w-0 flex-col gap-5">

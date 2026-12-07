@@ -323,8 +323,8 @@ export function AdApplicants({
   const token = selectedBase?.remote ? getEmployerAccessToken() : null;
   const remoteId = selectedBase?.remote ? Number(selectedBase.id) : 0;
   const enabled = !!token && Number.isSafeInteger(remoteId) && remoteId > 0;
-  const detailQuery = useQuery({ queryKey: ["employer-applicant-detail", token, remoteId], queryFn: ({signal}) => getApplicantDetail(remoteId, token, signal), enabled, retry: false, refetchOnWindowFocus: "always", refetchOnMount: "always" });
-  const resumeQuery = useQuery({ queryKey: ["employer-applicant-resume", token, remoteId], queryFn: ({signal}) => getApplicantResume(remoteId, token, signal), enabled, retry: false, refetchOnWindowFocus: "always", refetchOnMount: "always" });
+  const detailQuery = useQuery({ queryKey: ["employer-applicant-detail", token, remoteId], queryFn: ({signal}) => getApplicantDetail(remoteId, token, signal), enabled, retry: false, refetchInterval: 8000, refetchOnWindowFocus: "always", refetchOnMount: "always" });
+  const resumeQuery = useQuery({ queryKey: ["employer-applicant-resume", token, remoteId], queryFn: ({signal}) => getApplicantResume(remoteId, token, signal), enabled, retry: false, refetchInterval: 8000, refetchOnWindowFocus: "always", refetchOnMount: "always" });
   const portfolioQuery = useQuery({ queryKey: ["employer-applicant-portfolio", token, remoteId], queryFn: ({signal}) => getApplicantPortfolio(remoteId, token, signal), enabled: enabled && detailTab === "portfolio", retry: false, refetchOnWindowFocus: "always", refetchOnMount: "always" });
   const detail = enabled && !detailQuery.isError ? detailQuery.data : undefined;
   const resume = enabled && !resumeQuery.isError ? resumeQuery.data : undefined;

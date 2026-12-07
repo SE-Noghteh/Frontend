@@ -1,8 +1,7 @@
-import { acknowledgeApproval } from "@/utils/approvalAcknowledgement";
-import { useAuthStore } from "@/store/auth/useAuthStore";
+import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { safeReturnTo } from "@/services/api/session";
+import { getRoleToken, loginDestination } from "@/services/api/session";
 import { Button } from "@/components/ui/Button";
 import { AuthLayout } from "@/components/features/Auth/EmployerAuthLayout";
 import {
@@ -61,6 +60,7 @@ function formatJalaliDate(dateStr: string | null): string {
 export function EmployerStatusPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const approvedTarget = approvedDashboardTarget("employer", params.get("returnTo"));
   const accountType = (localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real") as "real" | "legal";
 
   const [statusData, setStatusData] = useState<SignupStatusResponse | null>(null);
@@ -68,13 +68,24 @@ export function EmployerStatusPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
+    if (!getRoleToken("employer")) {
+      navigate(loginDestination("employer"), { replace: true });
+      return;
+    }
     const fetchStatus = async () => {
       setLoading(true);
       setError(null);
       try {
         const data = await getSignupStatus(accountType);
+        if (!active) return;
+        if (data.status === "approved") {
+          navigate(approvedTarget, { replace: true });
+          return;
+        }
         setStatusData(data);
       } catch (err: any) {
+        if (!active) return;
         if (err.response?.status === 401) {
           localStorage.removeItem("employerAccessToken");
           navigate("/employerlogin");
@@ -84,20 +95,19 @@ export function EmployerStatusPage() {
           setError("خطا در دریافت اطلاعات پرونده. لطفاً دوباره تلاش کنید.");
         }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     fetchStatus();
-  }, [accountType, navigate]);
+    return () => { active = false; };
+  }, [accountType, navigate, approvedTarget]);
 
   const handleEditInfo = () => {
     navigate("/employer/edit-info");
   };
 
   const handleGoToDashboard = () => {
-    const userId = useAuthStore.getState().user?.id;
-    if (statusData?.status === "approved" && userId) acknowledgeApproval("employer", `${accountType}:${userId}`);
-    navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/ads", { replace: true });
+    navigate(approvedTarget, { replace: true });
   };
 
   const handleLogout = () => {
