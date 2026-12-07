@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim
+FROM docker.arvancloud.ir/library/node:22-bookworm-slim
 
 RUN npm install --global pnpm@10 \
     && mkdir -p /app \
