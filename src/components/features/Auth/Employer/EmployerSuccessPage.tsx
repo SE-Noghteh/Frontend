@@ -39,7 +39,7 @@ export function EmployerSuccessPage() {
           <div className="w-3 h-3 rounded-full bg-[#1d3557] flex-shrink-0"></div>
           <div className="flex flex-col items-start text-right">
             <span className="text-label font-bold text-text-primary">ثبت شد</span>
-            <span className="text-caption text-text-secondary">✓ کامل · مدارک نمونه دریافت شدند</span>
+            <span className="text-caption text-text-secondary">✓ تکمیل اطلاعات</span>
           </div>
         </div>
 
@@ -48,7 +48,7 @@ export function EmployerSuccessPage() {
           <div className="w-3 h-3 rounded-full bg-[#b5c98a] flex-shrink-0"></div>
           <div className="flex flex-col items-start text-right">
             <span className="text-label font-bold text-text-primary">بررسی اطلاعات و مدارک</span>
-            <span className="text-caption text-text-secondary">در صف بررسی شبیه‌سازی‌شده</span>
+            <span className="text-caption text-text-secondary">در انتظار بررسی</span>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ export function EmployerSuccessPage() {
       </div>
 
       <p className="text-caption text-text-secondary text-center mt-2">
-        ۲۴ تا ۴۸ ساعت کاری · زمان نمونه در نسخه آزمایشی؛ نه تعهد زمان پاسخ
+        زمان اعلام نتیجه پس از بررسی پرونده مشخص می‌شود.
       </p>
 
       <div className="flex flex-col gap-3 mt-4">

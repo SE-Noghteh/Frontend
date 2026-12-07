@@ -1,4 +1,4 @@
-import { Bell, Check, Pencil, Search, UserRound, Wallet } from "lucide-react";
+import { Bell, Search, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -18,14 +18,6 @@ interface DashboardHeaderProps {
   onMenuToggle?: () => void;
   menuExpanded?: boolean;
 }
-
-// Design preview only. Replace with server notifications when their API is available.
-const SAMPLE_NOTIFICATIONS = [
-  { id: 1, title: "والد درخواست را تأیید کرد", detail: "تدوین ویدیوی معرفی · ۱۰ دقیقه پیش", icon: Check, unread: true },
-  { id: 2, title: "کارفرما درخواست را پذیرفت", detail: "طراحی پست‌های پاییز · ۲ ساعت پیش", icon: UserRound, unread: true },
-  { id: 3, title: "درخواست اصلاح از کارفرما", detail: "تدوین ویدیوی معرفی · دیروز", icon: Pencil, unread: false },
-  { id: 4, title: "۲٬۱۶۰٬۰۰۰ تومان واریز شد", detail: "گزارش‌نویسی هفتگی · ۳ روز پیش", icon: Wallet, unread: false },
-];
 
 const TRIGGER = "rounded-xl border border-border-soft bg-white text-text-primary transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 const PANEL = "absolute left-0 top-full z-50 mt-2 max-h-[75dvh] overflow-y-auto rounded-[24px] border border-border-soft bg-white p-4 text-right text-text-primary shadow-[0_12px_40px_rgba(38,35,33,0.16)] sm:p-5";
@@ -112,19 +104,8 @@ export function DashboardHeader({ userName, userEmail, userRoleLabel, role, home
           <section id="dashboard-notifications" aria-label="اعلان‌ها" className={`${PANEL} w-[min(400px,calc(100vw-2rem))]`}>
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-body font-bold">{activePanel === "all-notifications" ? "همه اعلان‌ها" : "اعلان‌ها"}</h2>
-              <span className="rounded-full bg-background-page px-2 py-1 text-[10px] text-text-secondary">نمونه نمایشی</span>
             </div>
-            <ul className="space-y-2">
-              {SAMPLE_NOTIFICATIONS.map(({ id, title, detail, icon: ItemIcon, unread }) => (
-                <li key={id} className={`flex items-center gap-3 rounded-[14px] px-3 py-3 ${unread ? "bg-[#fff3f3]" : "bg-white"}`}>
-                  <span className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-[#fbdede] text-[#704b4b]"><ItemIcon size={19} aria-hidden="true" /></span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-label font-bold leading-6">{title}</p>
-                    <p className="mt-1 text-caption leading-5 text-text-secondary">{detail}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <p className="py-6 text-center text-label text-text-secondary">اعلان جدیدی برای نمایش وجود ندارد.</p>
             <button type="button" onClick={() => setActivePanel(activePanel === "all-notifications" ? "notifications" : "all-notifications")} className="mt-4 w-full rounded-xl py-2 text-label font-bold text-action-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
               {activePanel === "all-notifications" ? "بازگشت به اعلان‌ها" : "مشاهده همه اعلان‌ها"}
             </button>

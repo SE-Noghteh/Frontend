@@ -10,7 +10,7 @@ interface ApiAgreement {
   created_at?: string; updated_at?: string;
   active_version_id?:number; allowed_actions?:string[]; workflow?:ServerWorkflow; opportunity_type?:"work"|"internship"; payment_schedule?:ServerSchedule; payment_mode?:ServerPaymentMode;
   delivery_status?:string; dispute_status?:string; settlement_status?:string; delivery_deadline?:string; ends_at?:string; delivery_overdue?:boolean; seeker_decision_deadline?:string; parent_decision_deadline?:string; payment_deadline?:string;
-  job_posting_id: number; employer_id?: number; starts_at?: string; payment_status?: EmployerAgreement["paymentStatus"];
+  job_posting_id: number; employer_id?: number; job_seeker_id?: number; starts_at?: string; payment_status?: EmployerAgreement["paymentStatus"];
 }
 
 function token() { const value = getEmployerAccessToken(); if (!value) throw new PostingApiError(401, "ابتدا وارد حساب کارفرما شوید."); return value; }
@@ -58,7 +58,7 @@ export function agreementFromApi(value: ApiAgreement): EmployerAgreement {
     id: String(value.id), adId: String(value.job_posting_id), title: value.title, description: value.description ?? "",
     applicantName: "کارجوی انتخاب‌شده", applicantInitial: "ک", applicantAge: 0, applicantRole: "",
     requiresParentApproval: typeof value.requires_parent_approval === "boolean" ? value.requires_parent_approval : undefined, status: value.status, scenario: scenarioByStatus[value.status],
-    employerId: value.employer_id, createdAt: value.created_at, updatedAt: value.updated_at, startDate: typeof terms.start_date === "string" ? terms.start_date : value.starts_at,
+    employerId: value.employer_id, jobSeekerId: value.job_seeker_id, heldAmountKnown: typeof value.held_amount_toman === "number", createdAt: value.created_at, updatedAt: value.updated_at, startDate: typeof terms.start_date === "string" ? terms.start_date : value.starts_at,
     workMode: terms.work_mode === "online" || terms.work_mode === "onsite" || terms.work_mode === "hybrid" ? terms.work_mode : undefined,
     amount: value.amount_toman, heldAmount: value.held_amount_toman ?? 0,
     deliveryDate: typeof terms.delivery_deadline === "string" ? terms.delivery_deadline : typeof terms.delivery_date === "string" ? terms.delivery_date : value.delivery_deadline ?? value.ends_at ?? "—",

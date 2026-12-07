@@ -1,9 +1,11 @@
+import { useSeekerAgreements } from "@/hooks/useSeekerCollaboration";
+import { settlementPreviewFromApi } from "@/services/Collaboration/settlementPreview";
 import { useState } from "react";
 import { BriefcaseBusiness, CalendarDays, Check, FileText, MessageCircle, Pencil, Plus, ShieldCheck, Star, UserRound } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb/Breadcrumb";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { PassportAvatar } from "@/components/features/SeekerPassport/PassportAvatar";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { TabPills } from "@/components/ui/TabPills";
 import { useAuthStore } from "@/store/auth/useAuthStore";
 import { useSeekerPassport } from "@/hooks/useSeekerPassport";
@@ -15,6 +17,8 @@ import { AboutDialog, PortfolioDetails, PortfolioEditor } from "@/components/fea
 type Tab="overview"|"portfolio"|"collaborations"|"reviews";
 type ModalState={kind:"about"}|{kind:"add"}|{kind:"view"|"edit";item:PortfolioItem};
 export default function SeekerPassportPage(){
+  const agreements=useSeekerAgreements();
+  const previewCollabs=(agreements.isError?[]:agreements.data??[]).filter(a=>!!settlementPreviewFromApi(a));
   const [tab,setTab]=useState<Tab>("overview");const [modal,setModal]=useState<ModalState|null>(null);
   const user=useAuthStore(s=>s.user);const q=useSeekerPassport();
   const identity=q.identity.data;
@@ -57,6 +61,7 @@ export default function SeekerPassportPage(){
           <SectionCard title="فعالیت در ۱۲ ماه اخیر" icon={<CalendarDays size={16}/>}><DataState query={q.activity}>{q.activity.data&&<ActivitySection activity={q.activity.data}/>}</DataState></SectionCard>
         </>}
         {showPortfolio&&<SectionCard><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-body font-bold"><span className="grid size-8 place-items-center rounded-full bg-brand-peach-soft text-error"><FileText size={16}/></span>نمونه‌کارها</h2><Button size="sm" startIcon={<Plus size={16}/>} disabled={!q.portfolio.isSuccess} onClick={()=>setModal({kind:"add"})}>افزودن نمونه‌کار</Button></div><DataState query={q.portfolio}>{q.portfolio.data&&<p className="mb-4 text-caption text-text-secondary">{fa(q.portfolio.data.project_count,0)} نمونه از همکاری‌های تکمیل‌شده · {fa(q.portfolio.data.personal_count,0)} نمونه شخصی</p>}<PortfolioGrid items={tab==="overview"?portfolio.slice(0,6):portfolio} onView={item=>setModal({kind:"view",item})}/>{tab==="overview"&&portfolio.length>6&&<Button size="sm" variant="text" className="mt-3" onClick={()=>setTab("portfolio")}>مشاهده همه نمونه‌کارها</Button>}</DataState></SectionCard>}
+        {showCollabs&&previewCollabs.length>0&&<SectionCard title="همکاری‌های در انتظار ثبت سابقه"><div className="flex flex-col gap-3"><p className="text-caption text-text-secondary">سابقه این همکاری‌ها پس از تکمیل ثبت نهایی در پاسپورت نمایش داده می‌شود.</p>{previewCollabs.map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-soft p-3"><span className="text-label font-medium">{a.title}</span><ButtonLink variant="secondary" size="sm" to={`/seeker/collabs/${a.id}`}>مشاهده همکاری</ButtonLink></div>)}</div></SectionCard>}
         {showCollabs&&<SectionCard><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-body font-bold"><span className="grid size-8 place-items-center rounded-full bg-brand-peach-soft text-error"><BriefcaseBusiness size={16}/></span>سوابق همکاری</h2>{tab==="overview"&&collaborations.length>4&&<Button size="sm" variant="text" onClick={()=>setTab("collaborations")}>مشاهده همه {fa(collaborations.length,0)} همکاری</Button>}</div><DataState query={q.collaborations}><CollaborationList items={tab==="overview"?collaborations.slice(0,4):collaborations}/></DataState></SectionCard>}
         {showReviews&&<SectionCard><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-body font-bold"><span className="grid size-8 place-items-center rounded-full bg-brand-peach-soft text-error"><MessageCircle size={16}/></span>نظر کارفرماها</h2>{tab==="overview"&&reviews.length>3&&<Button size="sm" variant="text" onClick={()=>setTab("reviews")}>مشاهده همه نظرها</Button>}</div><DataState query={q.reviews}><ReviewList items={tab==="overview"?reviews.slice(0,3):reviews}/></DataState></SectionCard>}
       </div>

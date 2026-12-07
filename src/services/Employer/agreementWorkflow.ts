@@ -1,4 +1,4 @@
-import { makeInternshipPlan, nextInternshipFunding, tehranDay, type InternshipPlan, type InternshipPaymentMode } from "./internshipPlan";
+import { makeInternshipPlan, nextInternshipFunding, internshipInstallments, fundedInternshipAmount, tehranDay, type InternshipPlan, type InternshipPaymentMode } from "./internshipPlan";
 import { isValidISODate } from "@/utils/dateValidation";
 import type { AgreementScenario } from "@/types/Agreement/agreement";
 
@@ -43,6 +43,13 @@ export function seedWorkflow(scenario: AgreementScenario, now = new Date().toISO
   if (scenario === "revision-history") versions.push({ number:2, submittedAt:now, description:"لوگو و رنگ پس‌زمینه مطابق بازخورد اصلاح شدند.", files:[exampleFile] });
   return { phase, enteredAt:at, versions, ratings:{}, reports:[], wasFunded:fundedPhase(phase)||scenario==="dispute-refund", requiresParent:scenario==="awaiting-parent", ...(phase === "completed" ? {settledAt:now} : {}) };
 }
+// Only used by the original local-only mock scenarios, never by real agreements.
+export function finishLocalSettlement(flow: AgreementWorkflow, at = new Date().toISOString()): AgreementWorkflow {
+  if(flow.phase!=="settlement" || flow.versions.at(-1)?.review?.decision!=="approve")return flow;
+  if(flow.internship && fundedInternshipAmount(flow.internship)!==flow.internship.total)return flow;
+  const internship=flow.internship?{...flow.internship,released:internshipInstallments(flow.internship).map(p=>p.index)}:undefined;
+  return {...flow,phase:"completed",enteredAt:at,settledAt:at,...(internship?{internship}:{})};
+}
 function fail(message = "این عملیات در وضعیت فعلی امکان‌پذیر نیست."): never { throw new Error(message); }
 export function transitionWorkflow(flow: AgreementWorkflow, action: WorkflowAction, options: {now?: string} = {}): AgreementWorkflow {
   const at = options.now ?? new Date().toISOString();
@@ -62,7 +69,7 @@ export function transitionWorkflow(flow: AgreementWorkflow, action: WorkflowActi
       const due=nextInternshipFunding(flow.internship,flow.phase,tehranDay(at));
       if(!due.length) return fail("در حال حاضر مبلغی برای پرداخت وجود ندارد.");
       const internship={...flow.internship,funded:[...flow.internship.funded,...due.map(p=>p.index)]};
-      return flow.phase==="payment"?enter(internship.startDate<=tehranDay(at)?"work":"scheduled",{internship,wasFunded:true}):{...flow,internship,wasFunded:true};
+      return flow.phase==="payment"?enter(internship.startDate<=tehranDay(at)?"work":"scheduled",{internship,wasFunded:true}):finishLocalSettlement({...flow,internship,wasFunded:true},at);
     }
     case "recordReceipt": {
       if(!["work","revision"].includes(flow.phase) || !action.description.trim() || !["onsite","external"].includes(action.channel) || !/^\d{4}-\d{2}-\d{2}$/.test(action.receivedOn) || !Number.isFinite(Date.parse(action.receivedOn)) || new Date(action.receivedOn).toISOString().slice(0,10)!==action.receivedOn || action.receivedOn>tehranDay(at) || (flow.startDate && action.receivedOn<flow.startDate)) return fail("اطلاعات دریافت خروجی را بررسی کنید.");
@@ -75,10 +82,10 @@ export function transitionWorkflow(flow: AgreementWorkflow, action: WorkflowActi
       if (action.decision !== "approve" && !action.comment.trim()) return fail("بازخورد خود را وارد کنید.");
       if (action.decision === "revision" && (!action.deadline || !isValidISODate(action.deadline) || action.deadline < tehranDay(at))) return fail("مهلت اصلاح معتبر نیست.");
       const versions = flow.versions.map((v,i) => i === flow.versions.length-1 ? {...v, review:{decision:action.decision, comment:action.comment.trim(), at, ...(action.decision === "revision" ? {deadline:action.deadline} : {})}} : v);
-      return enter(action.decision === "approve" ? flow.internship?.mode === "unpaid" ? "completed" : "settlement" : action.decision === "revision" ? "revision" : "dispute", {versions});
+      return finishLocalSettlement(enter(action.decision === "approve" ? "settlement" : action.decision === "revision" ? "revision" : "dispute", {versions}),at);
     }
     case "rate": {
-      if (flow.phase !== "completed" || flow.ratings.employer || !Number.isInteger(action.stars) || action.stars < 1 || action.stars > 5 || !action.comment.trim()) return fail("امتیاز و نظر معتبر وارد کنید.");
+      if (flow.phase !== "completed" || flow.ratings.employer || !Number.isInteger(action.stars) || action.stars < 1 || action.stars > 5 || !action.comment.trim() || action.comment.trim().length>1000) return fail("امتیاز و نظر معتبر وارد کنید.");
       return {...flow, ratings:{...flow.ratings, employer:{stars:action.stars,comment:action.comment.trim(),at}}};
     }
     case "report": {
@@ -91,7 +98,7 @@ export function transitionWorkflow(flow: AgreementWorkflow, action: WorkflowActi
 const key = (adId: string) => `zedlancer:local-collaboration:v1:${adId}`;
 export function readWorkflow(adId: string): AgreementWorkflow | null {
   if (!adId.startsWith("mock-")) return null;
-  try { const text = localStorage.getItem(key(adId)); return text ? JSON.parse(text) as AgreementWorkflow : null; } catch { return null; }
+  try { const text = localStorage.getItem(key(adId)); if(!text)return null;const flow=JSON.parse(text) as AgreementWorkflow;return finishLocalSettlement(flow,flow.versions.at(-1)?.review?.at??flow.enteredAt); } catch { return null; }
 }
 export function writeWorkflow(adId: string, flow: AgreementWorkflow) {
   if (!adId.startsWith("mock-")) throw new Error("شناسه همکاری معتبر نیست.");

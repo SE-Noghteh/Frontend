@@ -78,7 +78,7 @@ export function EmployerSignupForm() {
             </div>
           </div>
           <p className="text-caption text-text-secondary mt-2 leading-relaxed">
-            برای کارفرمای مستقل، صاحب کسب‌وکار خانگی یا سفارش‌دهنده شخصی.<br />اطلاعات شخصی و مدارک هویتی آزمایشی
+            برای کارفرمای مستقل، صاحب کسب‌وکار خانگی یا سفارش‌دهنده شخصی.<br />اطلاعات شخصی و مدارک هویتی
           </p>
         </div>
       </div>
@@ -106,7 +106,7 @@ export function EmployerSignupForm() {
             </div>
           </div>
           <p className="text-caption text-text-secondary mt-2 leading-relaxed">
-            برای شرکت، مؤسسه، آموزشگاه یا سازمان ثبت‌شده.<br />اطلاعات سازمان و نماینده مجاز، مدارک ثبتی آزمایشی
+            برای شرکت، مؤسسه، آموزشگاه یا سازمان ثبت‌شده.<br />اطلاعات سازمان و نماینده مجاز، مدارک ثبتی
           </p>
         </div>
       </div>

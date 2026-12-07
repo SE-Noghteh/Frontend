@@ -111,7 +111,7 @@ export default function ButtonDemo() {
         </div>
       </Section>
 
-      <Section title="حالت لودینگ و عرض کامل (نمونه فرم ورود)">
+      <Section title="حالت لودینگ و عرض کامل (فرم ورود)">
         <form
           className="mx-auto flex max-w-sm flex-col gap-3"
           onSubmit={(event) => {
@@ -125,7 +125,7 @@ export default function ButtonDemo() {
         </form>
       </Section>
 
-      <Section title="نمونه کاربرد: ردیف‌های لیست آگهی">
+      <Section title="ردیف‌های لیست آگهی">
         <div className="flex flex-col gap-3">
           {[
             { text: "۳ جدید از ۱۲", action: "درخواست‌ها", variant: "primary" as const, size: "sm" as const },

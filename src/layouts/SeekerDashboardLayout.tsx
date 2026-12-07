@@ -22,6 +22,7 @@ import { useAuthStore, useIsAuthenticatedJobSeeker } from "@/store/auth/useAuthS
 
 /** Which sidebar item the current URL belongs to. */
 function getActiveKey(pathname: string): string {
+  if (pathname.startsWith("/seeker/calendar")) return "calendar";
   if (pathname.startsWith("/seeker/passport")) return "passport";
   if (pathname.startsWith("/seeker/requests")) return "requests";
   if (

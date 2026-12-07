@@ -122,8 +122,8 @@ export interface ApplicantResumeData {
   completed_collaborations?: number;
   on_time_delivery_percent?: number | null;
   profile_skills?: string[];
-  skills?: { name: string; source?: "verified"; collaboration_count?: number; average_rating?: number | null }[];
-  recent_collaborations?: { contract_id?: number; title?: string; employer_name?: string; organization_name?: string; rating?: number | null; opportunity_type?: "work" | "internship" }[];
+  skills?: { name: string; source?: "verified"; collaboration_count?: number; average_rating?: number | null; last_collaboration_started_on?: string }[];
+  recent_collaborations?: { contract_id?: number; title?: string; employer_name?: string; organization_name?: string; rating?: number | null; opportunity_type?: "work" | "internship"; starts_on?: string; ends_on?: string; duration_days?: number; delivered_on?: string; delivery_delay_days?: number; extension_count?: number; revision_count?: number; certificate_included?: boolean }[];
 }
 interface PortfolioPage { items?: ApplicantPortfolioItem[]; personal_count?: number; project_count?: number }
 function validId(id: number) {

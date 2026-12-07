@@ -1,4 +1,4 @@
-import { acknowledgeApproval } from "@/utils/approvalAcknowledgement";
+import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
 import { getRoleToken, loginDestination } from "@/services/api/session";
 import {
   ArrowLeft,
@@ -10,6 +10,7 @@ import {
   Link,
   Navigate,
   useNavigate,
+  useSearchParams,
 } from "react-router-dom";
 
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
@@ -74,6 +75,8 @@ function ReviewIssues({ issues }: { issues: ParentSignupFieldIssue[] }) {
 
 export default function ParentCasePage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const approvedTarget = approvedDashboardTarget("parent", params.get("returnTo"));
   const parentQuery = useParentProfile();
   const signupQuery = useParentSignupForm();
   const trackingStatusQuery = useParentSignupStatus();
@@ -149,7 +152,6 @@ export default function ParentCasePage() {
           </AuthNotice>
           <Link
             to="/parent/dashboard"
-            onClick={() => { if (parent.admin_approval_status === "approved") acknowledgeApproval("parent", parent.id); }}
             className="btn w-full"
             data-variant="primary"
             data-size="md"
@@ -235,6 +237,9 @@ export default function ParentCasePage() {
   };
 
   if (!getRoleToken("parent") && !hasTrackingCode) return <Navigate to={loginDestination("parent")} replace />;
+  if (getRoleToken("parent") && parentQuery.isSuccess && !parentQuery.isFetching && parent?.admin_approval_status === "approved") {
+    return <Navigate to={approvedTarget} replace />;
+  }
 
   if (!parent && hasFinalTrackingResult && trackingStatus) {
     return (

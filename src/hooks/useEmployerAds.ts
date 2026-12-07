@@ -1,3 +1,4 @@
+import { settlementPreview } from "@/services/Collaboration/settlementPreview";
 import { getEmployerApplicationSummaries, groupApplicantSummaries } from "@/services/Employer/applicationApi";
 import { useQuery } from "@tanstack/react-query";
 import { getEmployerAgreements } from "@/services/Employer/agreementApi";
@@ -20,7 +21,7 @@ export function useEmployerAds() {
   const postings = useQuery({
     queryKey: ["employer-posting", "list", token],
     queryFn: async () => {
-      if (!token) throw new Error("برای دریافت آگهی‌های واقعی وارد حساب کارفرما شوید.");
+      if (!token) throw new Error("برای دریافت آگهی‌ها وارد حساب کارفرما شوید.");
       return (await getEmployerPostings(token)).map(summaryToAd);
     },
     retry: false,
@@ -46,7 +47,7 @@ export function useEmployerAds() {
     void localRevision; // Recompute when local collaboration storage changes.
     const allContracts=agreements.data??[];
     const backend = (token ? postings.data ?? [] : []).map(ad=>{
-      const active=allContracts.find(item=>item.adId===ad.id&&["awaiting_job_seeker_approval","awaiting_parent_approval","awaiting_employer_payment","scheduled","in_progress"].includes(item.status));
+      const active=allContracts.find(item=>item.adId===ad.id&&!settlementPreview(item)&&["awaiting_job_seeker_approval","awaiting_parent_approval","awaiting_employer_payment","scheduled","in_progress"].includes(item.status));
       const funded=allContracts.find(item=>item.adId===ad.id&&["scheduled","in_progress","completed"].includes(item.status));
       return {...ad,...applicantGroups.get(ad.id),applicantSummaryState,status:funded?"closed" as const:ad.status,activeAgreementId:active?.id,collaborationId:(active??funded)?.id};
     });

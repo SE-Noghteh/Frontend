@@ -31,7 +31,7 @@ const SAMPLE_SECTIONS = [
   },
   {
     title: "۵. تغییرات قوانین",
-    body: "این متن صرفاً نمونه نمایشی است و در نسخه نهایی محصول با متن تأییدشده جایگزین خواهد شد.",
+    body: "متن نهایی شرایط استفاده پس از تأیید منتشر خواهد شد.",
   },
 ];
 
@@ -49,13 +49,13 @@ export default function ParentTermsPage() {
           </span>
           <div>
             <p className="text-caption font-bold text-action-primary">
-              صفحه نمونه
+              پیش‌نویس شرایط استفاده
             </p>
             <h1 className="mt-1 text-page-title font-black text-text-primary">
               قوانین زدلنسر و حریم خصوصی
             </h1>
             <p className="mt-2 text-label leading-7 text-text-secondary">
-              این صفحه برای نمایش نمونه قوانین طراحی شده است. برای ادامه ثبت‌نام،
+              برای ادامه ثبت‌نام،
               پس از مطالعه می‌توانی به مرحله حساب کاربری برگردی.
             </p>
           </div>
@@ -68,7 +68,7 @@ export default function ParentTermsPage() {
             aria-hidden="true"
           />
           <p className="text-label leading-7 text-text-secondary">
-            این محتوا نمونه است و متن حقوقی نهایی محسوب نمی‌شود.
+            این متن هنوز به‌عنوان شرایط حقوقی نهایی تأیید نشده است.
           </p>
         </div>
 

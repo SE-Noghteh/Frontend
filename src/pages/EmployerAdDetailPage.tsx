@@ -1,3 +1,5 @@
+import { settlementPreview } from "@/services/Collaboration/settlementPreview";
+import { getEmployerAgreements } from "@/services/Employer/agreementApi";
 import { readWorkflow, activePhase, workflowFunded } from "@/services/Employer/agreementWorkflow";
 import { useLocalWorkflowRevision } from "@/hooks/useLocalAgreementWorkflow";
 import { Notice } from "@/components/ui/Notice";
@@ -83,7 +85,9 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
   const localLock = !!localFlow && activePhase(localFlow.phase);
   const localFunded = !!localFlow && workflowFunded(localFlow);
   const applicants: AdApplicant[] = isBackend ? (applicationsQuery.data ?? []).map(applicationToApplicant) : localApplicants.map(item=>localFlow && localFlow.applicant?.id===item.id ? {...item,status:localFlow.phase==="cancelled"?"rejected":"accepted"} : localFlow && item.status==="accepted" ? {...item,status:"rejected"} : item);
-  const activeContract = applicationsQuery.data?.find(item => item.contract_id && item.contract_status && ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment", "scheduled", "in_progress"].includes(item.contract_status));
+  const contracts = useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:isBackend&&!!token,retry:false,refetchInterval:8000});
+  const previewIds=new Set((contracts.data??[]).filter(a=>!!settlementPreview(a)).map(a=>a.id));
+  const activeContract = applicationsQuery.data?.find(item => item.contract_id && !previewIds.has(String(item.contract_id)) && item.contract_status && ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment", "scheduled", "in_progress"].includes(item.contract_status));
   const collaborationUrl = (id: string) => `${collaborationPath(ad.id)}?source=backend&kind=${ad.kind}&contractId=${encodeURIComponent(id)}`;
   const setApplicantStatus = useEmployerStore(state => state.setApplicantStatus);
   const showToast = useToastStore(state => state.showToast);
@@ -95,9 +99,9 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
     }
   }, [isBackend, location.key, location.state?.publicationSucceeded, showToast]);
   const today = useAdClock();
-  const completedContract = applicationsQuery.data?.find(item=>item.contract_id && item.contract_status==="completed");
+  const completedContract = applicationsQuery.data?.find(item=>item.contract_id && (item.contract_status==="completed"||previewIds.has(String(item.contract_id))));
   const backendFunded = ad.kind==="internship" ? ["closed","collaboration"].includes(ad.status) : !!completedContract || activeContract?.contract_status === "scheduled" || activeContract?.contract_status === "in_progress";
-  const hasActiveAgreement = isBackend ? !!activeContract : localLock || (!localFlow && localApplicants.some(item=>item.status==="accepted"));
+  const hasActiveAgreement = isBackend ? !!(activeContract || completedContract && previewIds.has(String(completedContract.contract_id))) : localLock || (!localFlow && localApplicants.some(item=>item.status==="accepted"));
   const status = backendFunded || localFunded ? "closed" : getEffectiveAdStatus(ad, today);
   const isOpen = status === "published";
   const currentAd = { ...ad, status };
