@@ -76,17 +76,17 @@ export function EmployerLoginForm() {
       return;
     }
 
-    // The auth hook returns true only when the employer login request succeeds.
-    // Do not use a possibly stale localStorage token as the success condition.
     const loginSucceeded = await login(formData, "employer");
     if (!loginSucceeded) return;
 
     showGlobalToast({
       tone: "success",
       title: "ورود موفقیت‌آمیز",
-      description: "خوش آمدید! در حال ورود به داشبورد کارفرما هستید.",
+      description: "خوش آمدید! در حال انتقال به صفحه وضعیت پرونده...",
     });
-    navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/ads", { replace: true });
+
+    // هدایت به صفحه وضعیت، ولی اگه returnTo توی URL بود، از safeReturnTo استفاده کن
+    navigate(safeReturnTo("employer", params.get("returnTo")) ?? "/employer/status", { replace: true });
   };
 
   return (

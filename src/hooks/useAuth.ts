@@ -87,27 +87,35 @@ export function useAuth() {
       // active alongside the shared authentication state.
       useParentAuthStore.getState().clearSession();
 
+      const token = response.accessToken || (response as any).access_token;
+      if (token) {
+        localStorage.setItem("accessToken", token);
+        if (role === "employer") {
+          localStorage.setItem("employerAccessToken", token);
+        }
+      }
+
       queryClient.clear();
       setUser({
         ...response.user,
-        role, 
+        role,
       });
+
+      // 🔥 ذخیره نوع کارفرما برای استفاده در صفحه وضعیت
+      const employerType = (response as any).user?.employer_type || "individual";
+      localStorage.setItem("employerAccountType", employerType === "legal" ? "legal" : "real");
 
       return true;
 
     } catch (error: unknown) {
 
       if (role === "jobseeker") {
-
         setGlobalError(
           resolveLoginErrorMessage(error),
         );
-
       } else {
-
         const translated =
           getBackendFieldErrors(error);
-
         setGlobalError(
           translated.message ||
           (
@@ -121,14 +129,18 @@ export function useAuth() {
       return false;
 
     } finally {
-
       setLoading(false);
-
     }
   };
 
   const logout = () => {
+    localStorage.removeItem("employerAccessToken");
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("token");
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("employerAccountType");
 
+    clearEmployerSession();
     clearRoleSession("employer");
     clearRoleSession("jobseeker");
 
@@ -153,9 +165,7 @@ function resolveLoginErrorMessage(
 ): string {
 
   if (!isAxiosError(error) || !error.response) {
-
     return "خطا در برقراری ارتباط با سرور. لطفا اتصال اینترنت خود را بررسی کنید.";
-
   }
 
   const { status, data } = error.response;
@@ -170,7 +180,6 @@ function resolveLoginErrorMessage(
       : "";
 
   switch (status) {
-
     case 400:
     case 422:
       return (
