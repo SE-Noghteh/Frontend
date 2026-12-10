@@ -50,6 +50,8 @@ import EmployerCollabsPage from "@/pages/EmployerCollabsPage";
 import EmployerChatPage from "@/pages/EmployerChatPage";
 import DashboardCalendarPage from "@/pages/DashboardCalendarPage";
 
+import { AdminLoginPage } from "@/pages/AdminLoginPage";
+
 export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
@@ -80,6 +82,7 @@ export const router = createBrowserRouter([
   { path: "/employer/status", element: <EmployerStatusPage /> },
   { path: "/employer/edit-info", element: <EmployerEditPage /> },
   { path: "/jobseekerlogin/review", element: <JobSeekerRegistrationReviewPage /> },
+  { path: "/adminlogin", element: <AdminLoginPage /> },
   {
     path: "/seeker",
     element: <SeekerDashboardLayout />,
