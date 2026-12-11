@@ -51,6 +51,10 @@ import EmployerChatPage from "@/pages/EmployerChatPage";
 import DashboardCalendarPage from "@/pages/DashboardCalendarPage";
 
 import { AdminLoginPage } from "@/pages/AdminLoginPage";
+import { AdminDashboardPage } from "@/pages/Admin/AdminDashboardPage";
+import { AdminJobSeekersPage } from "@/pages/Admin/AdminJobSeekersPage";
+import { AdminParentsPage } from "@/pages/Admin/AdminParentsPage";
+import { AdminEmployersPage } from "@/pages/Admin/AdminEmployersPage";
 
 export const router = createBrowserRouter([
   {
@@ -117,4 +121,26 @@ export const router = createBrowserRouter([
     ],
   },
   { path: "/components-test", element: <ComponentsTestPage /> },
+
+  {
+    path: "/admin",
+    children: [
+      {
+        index: true,
+        element: <AdminDashboardPage />,
+      },
+      {
+        path: "job-seekers",
+        element: <AdminJobSeekersPage />,
+      },
+      {
+        path: "parents",
+        element: <AdminParentsPage />,
+      },
+      {
+        path: "employers",
+        element: <AdminEmployersPage />,
+      },
+    ],
+  },
 ]);

@@ -1,0 +1,68 @@
+
+export type AdminReviewStatus =
+  | "pending"
+  | "approved"
+  | "rejected";
+
+export type AdminListStatus =
+  | AdminReviewStatus
+  | "all";
+
+export type AdminGender =
+  | "male"
+  | "female";
+
+export interface AdminFieldIssue {
+  field: string;
+  message: string;
+}
+
+export interface AdminJobSeeker {
+  id: number;
+  first_name: string;
+  last_name: string;
+  birth_date: string;
+  gender: AdminGender;
+  national_code: string;
+  phone: string;
+
+  address: string;
+  city: string;
+  province: string;
+  postal_code: string;
+
+  interests: string[];
+
+  signup_status: string;
+
+  admin_approval_status: AdminReviewStatus;
+  admin_approved: boolean;
+  admin_approved_parent: boolean;
+
+  parent_approval_required: boolean;
+  parent_connected: boolean;
+  parent_id: number | null;
+  parent_relationship: string | null;
+
+  has_identity_document: boolean;
+  has_verification_video: boolean;
+
+  admin_review_message: string | null;
+  admin_reviewed_at: string | null;
+
+  correction_attempts: number;
+  created_at: string;
+
+  field_issues: AdminFieldIssue[];
+}
+
+export interface AdminJobSeekerListResponse {
+  data: AdminJobSeeker[];
+  total: number;
+}
+
+export interface AdminJobSeekerListParams {
+  status?: AdminListStatus;
+  limit?: number;
+  offset?: number;
+}

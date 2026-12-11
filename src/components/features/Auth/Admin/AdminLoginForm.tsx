@@ -67,7 +67,7 @@ export function AdminLoginForm() {
           const isSuccess = await login(values, "admin");
 
           if (isSuccess) {
-            navigate("/admin/dashboard", {
+            navigate("/admin", {
               replace: true,
             });
           }

@@ -5,14 +5,22 @@ import { checkSessionToken, expireSession, getRoleToken, type SessionRole } from
 export function protectedApiRole(url = "", method = "get", trackingCode = false): SessionRole | null {
   if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) return null;
   const path = url.split(/[?#]/)[0].replace(/^\/(?:api\/v1|api|v1)(?=\/)/, "");
-  const match = path.match(/^\/?(employer|individual-employers|legal-employers|job-seekers|parents)(\/.*)$/);
+  const match = path.match(
+    /^\/?(admin|employer|individual-employers|legal-employers|job-seekers|parents)(\/.*)$/
+  );
   if (!match) return null;
   const [, prefix, rawSuffix] = match;
   const suffix = rawSuffix.replace(/\/+$/, "");
   if (/^\/(login|logout|otp|verify-otp|forgot-password|verify-reset-otp|reset-password|signup-options|invitations\/validate)\/?$/.test(suffix)) return null;
   if (suffix === "/signup" && method.toLowerCase() === "post") return null;
   if (suffix === "/signup/status" && trackingCode) return null;
-  return prefix === "parents" ? "parent" : prefix === "job-seekers" ? "jobseeker" : "employer";
+  return prefix === "admin"
+  ? "admin"
+  : prefix === "parents"
+    ? "parent"
+    : prefix === "job-seekers"
+      ? "jobseeker"
+      : "employer";
 }
 export function attachSessionInterceptors(client: AxiosInstance, allowed: SessionRole) {
   const resolveRole = (url = "", method = "get", trackingCode = false) => {
