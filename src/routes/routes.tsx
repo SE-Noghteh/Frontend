@@ -55,6 +55,9 @@ import { AdminDashboardPage } from "@/pages/Admin/AdminDashboardPage";
 import { AdminJobSeekersPage } from "@/pages/Admin/AdminJobSeekersPage";
 import { AdminParentsPage } from "@/pages/Admin/AdminParentsPage";
 import { AdminEmployersPage } from "@/pages/Admin/AdminEmployersPage";
+import { AdminJobSeekerDetailPage } from "@/pages/Admin/AdminJobSeekerDetailPage";
+import { AdminParentDetailPage } from "@/pages/Admin/AdminParentDetailPage";
+import { AdminEmployerDetailPage } from "@/pages/Admin/AdminEmployerDetailPage";
 
 export const router = createBrowserRouter([
   {
@@ -129,18 +132,14 @@ export const router = createBrowserRouter([
         index: true,
         element: <AdminDashboardPage />,
       },
-      {
-        path: "job-seekers",
-        element: <AdminJobSeekersPage />,
-      },
-      {
-        path: "parents",
-        element: <AdminParentsPage />,
-      },
-      {
-        path: "employers",
-        element: <AdminEmployersPage />,
-      },
+      { path: "job-seekers", element: <AdminJobSeekersPage /> },
+      { path: "job-seekers/:id", element: <AdminJobSeekerDetailPage /> },
+  
+      { path: "parents", element: <AdminParentsPage /> },
+      { path: "parents/:id", element: <AdminParentDetailPage /> },
+  
+      { path: "employers", element: <AdminEmployersPage /> },
+      { path: "employers/:id", element: <AdminEmployerDetailPage /> },
     ],
   },
 ]);
