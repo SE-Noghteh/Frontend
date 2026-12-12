@@ -58,6 +58,7 @@ import { AdminEmployersPage } from "@/pages/Admin/AdminEmployersPage";
 import { AdminJobSeekerDetailPage } from "@/pages/Admin/AdminJobSeekerDetailPage";
 import { AdminParentDetailPage } from "@/pages/Admin/AdminParentDetailPage";
 import { AdminEmployerDetailPage } from "@/pages/Admin/AdminEmployerDetailPage";
+import { AdminLayout } from "@/components/features/Admin/layout/AdminLayout";
 
 export const router = createBrowserRouter([
   {
@@ -125,21 +126,40 @@ export const router = createBrowserRouter([
   },
   { path: "/components-test", element: <ComponentsTestPage /> },
 
+
   {
     path: "/admin",
+    element: <AdminLayout />,
     children: [
       {
         index: true,
         element: <AdminDashboardPage />,
       },
-      { path: "job-seekers", element: <AdminJobSeekersPage /> },
-      { path: "job-seekers/:id", element: <AdminJobSeekerDetailPage /> },
-  
-      { path: "parents", element: <AdminParentsPage /> },
-      { path: "parents/:id", element: <AdminParentDetailPage /> },
-  
-      { path: "employers", element: <AdminEmployersPage /> },
-      { path: "employers/:id", element: <AdminEmployerDetailPage /> },
+      {
+        path: "job-seekers",
+        element: <AdminJobSeekersPage />,
+      },
+      {
+        path: "job-seekers/:id",
+        element: <AdminJobSeekerDetailPage />,
+      },
+      {
+        path: "parents",
+        element: <AdminParentsPage />,
+      },
+      {
+        path: "parents/:id",
+        element: <AdminParentDetailPage />,
+      },
+      {
+        path: "employers",
+        element: <AdminEmployersPage />,
+      },
+      {
+        path: "employers/:id",
+        element: <AdminEmployerDetailPage />,
+      },
     ],
-  },
+  }
+  
 ]);
