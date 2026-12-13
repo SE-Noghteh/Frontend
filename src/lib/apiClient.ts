@@ -1,5 +1,7 @@
+
 import axios from "axios";
 import { attachSessionInterceptors } from "@/services/api/sessionInterceptors";
+import { attachGlobalErrorInterceptor } from "@/services/api/errorInterceptors";
 
 const BASE_URL = "/v1";
 
@@ -12,3 +14,4 @@ export const apiClient = axios.create({
 });
 
 attachSessionInterceptors(apiClient, "jobseeker");
+attachGlobalErrorInterceptor(apiClient);

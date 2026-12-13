@@ -1,4 +1,6 @@
+
 import { getRoleToken, checkSessionToken, expireSession } from "@/services/api/session";
+import { redirectToErrorPage } from "@/services/api/errorInterceptors";
 import type { DraftInput, DraftReview } from "./workDraftApi";
 
 export type PostingKind = "work" | "internship";
@@ -89,6 +91,8 @@ async function request<T>(
     cache: "no-store",
     signal: init.signal ?? AbortSignal.timeout(30000),
   });
+
+  redirectToErrorPage(response.status);
 
   if (response.status === 401) expireSession("employer", token);
   if (response.status === 204) return undefined as T;

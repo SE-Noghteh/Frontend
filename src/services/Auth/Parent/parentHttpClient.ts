@@ -1,6 +1,8 @@
+
 import axios from "axios";
 
 import { attachSessionInterceptors } from "@/services/api/sessionInterceptors";
+import { attachGlobalErrorInterceptor } from "@/services/api/errorInterceptors";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { getApiErrorMessage } from "@/utils/getApiErrorMessage";
 
@@ -32,16 +34,27 @@ export const parentHttpClient = axios.create({
 });
 
 attachSessionInterceptors(parentHttpClient, "parent");
+attachGlobalErrorInterceptor(parentHttpClient);
 
 parentHttpClient.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
     if (!axios.isCancel(error)) {
-      useToastStore.getState().showToast({
-        tone: "error",
-        title: "خطا در ارتباط با سرور",
-        description: getApiErrorMessage(error),
-      });
+      const status =
+        typeof error === "object" && error !== null && "response" in error
+          ? (error as { response?: { status?: number } }).response?.status
+          : undefined;
+
+      // خطاهایی که به صفحه اختصاصی منتقل می‌شوند، Toast تکراری ندارند.
+      const handledByErrorPage = [403, 500, 502, 503].includes(status ?? -1);
+
+      if (!handledByErrorPage) {
+        useToastStore.getState().showToast({
+          tone: "error",
+          title: "خطا در ارتباط با سرور",
+          description: getApiErrorMessage(error),
+        });
+      }
     }
 
     return Promise.reject(error);

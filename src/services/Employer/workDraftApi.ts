@@ -1,6 +1,8 @@
+
 import { paidInternshipMode } from "./internshipPlan";
 import type { ServerPaymentMode } from "./agreementWorkflowApi";
 import { checkSessionToken, clearRoleSession, expireSession } from "@/services/api/session";
+import { redirectToErrorPage } from "@/services/api/errorInterceptors";
 import type { CreateAdForm } from "@/types/Employer/createAd";
 import { validateAdDates, validateWorkAdDates } from "@/utils/dateValidation";
 import { validateAttachments, normalizeWeeklyHours, validWeeklyHours } from "@/utils/employerAdFields";
@@ -80,6 +82,9 @@ async function request<T>(path: string, init: RequestInit = {}, session?: Employ
   if (session) headers.set("Authorization", `Bearer ${session.token}`);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const response = await fetch(`/v1${path}`, { ...init, headers, credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(30000) });
+
+  redirectToErrorPage(response.status);
+
   if (response.status === 401 && session && !path.endsWith("/logout")) expireSession("employer", session.token);
   if (!response.ok) {
     const data = await response.json().catch(() => null) as { message?: unknown } | null;
