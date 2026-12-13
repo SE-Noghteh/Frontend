@@ -41,7 +41,13 @@ export function JobSeekerRegistrationReview() {
   const isErrorState = status === "needs_correction" || status === "rejected";
 
   if (isEditing) {
-    return <RegistrationReviewEditForm data={data} onCancel={() => setIsEditing(false)} />;
+    return (
+      <RegistrationReviewEditForm
+        data={data}
+        onCancel={() => setIsEditing(false)}
+        onSuccess={() => setIsEditing(false)}
+      />
+    );
   }
 
   return (

@@ -50,12 +50,23 @@ import EmployerCollabsPage from "@/pages/EmployerCollabsPage";
 import EmployerChatPage from "@/pages/EmployerChatPage";
 import DashboardCalendarPage from "@/pages/DashboardCalendarPage";
 
+
 import { UnauthorizedPage } from "@/pages/UnauthorizedPage";
 import { ForbiddenPage } from "@/pages/ForbiddenPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { InternalServerErrorPage } from "@/pages/InternalServerErrorPage";
 import { BadGatewayPage } from "@/pages/BadGatewayPage";
 import { ServiceUnavailablePage } from "@/pages/ServiceUnavailablePage";
+
+import { AdminLoginPage } from "@/pages/AdminLoginPage";
+import { AdminDashboardPage } from "@/pages/Admin/AdminDashboardPage";
+import { AdminJobSeekersPage } from "@/pages/Admin/AdminJobSeekersPage";
+import { AdminParentsPage } from "@/pages/Admin/AdminParentsPage";
+import { AdminEmployersPage } from "@/pages/Admin/AdminEmployersPage";
+import { AdminJobSeekerDetailPage } from "@/pages/Admin/AdminJobSeekerDetailPage";
+import { AdminParentDetailPage } from "@/pages/Admin/AdminParentDetailPage";
+import { AdminEmployerDetailPage } from "@/pages/Admin/AdminEmployerDetailPage";
+import { AdminLayout } from "@/components/features/Admin/layout/AdminLayout";
 
 export const router = createBrowserRouter([
   {
@@ -87,6 +98,7 @@ export const router = createBrowserRouter([
   { path: "/employer/status", element: <EmployerStatusPage /> },
   { path: "/employer/edit-info", element: <EmployerEditPage /> },
   { path: "/jobseekerlogin/review", element: <JobSeekerRegistrationReviewPage /> },
+  { path: "/adminlogin", element: <AdminLoginPage /> },
   {
     path: "/seeker",
     element: <SeekerDashboardLayout />,
@@ -120,6 +132,7 @@ export const router = createBrowserRouter([
       { path: "ads/:adId/collaboration", element: <EmployerCollaborationPreviewPage /> },
     ],
   },
+  
   { path: "/error/401", element: <UnauthorizedPage /> },
   { path: "/error/403", element: <ForbiddenPage /> },
   { path: "/error/404", element: <NotFoundPage /> },
@@ -128,4 +141,18 @@ export const router = createBrowserRouter([
   { path: "/error/503", element: <ServiceUnavailablePage /> },
   { path: "*", element: <NotFoundPage /> },
   { path: "/components-test", element: <ComponentsTestPage /> },
+  
+  {
+    path: "/admin",
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <AdminDashboardPage /> },
+      { path: "job-seekers", element: <AdminJobSeekersPage /> },
+      { path: "job-seekers/:id", element: <AdminJobSeekerDetailPage /> },
+      { path: "parents", element: <AdminParentsPage /> },
+      { path: "parents/:id", element: <AdminParentDetailPage /> },
+      { path: "employers", element: <AdminEmployersPage /> },
+      { path: "employers/:id", element: <AdminEmployerDetailPage /> },
+    ],
+  },
 ]);
