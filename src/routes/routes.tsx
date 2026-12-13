@@ -50,6 +50,13 @@ import EmployerCollabsPage from "@/pages/EmployerCollabsPage";
 import EmployerChatPage from "@/pages/EmployerChatPage";
 import DashboardCalendarPage from "@/pages/DashboardCalendarPage";
 
+import { UnauthorizedPage } from "@/pages/UnauthorizedPage";
+import { ForbiddenPage } from "@/pages/ForbiddenPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+import { InternalServerErrorPage } from "@/pages/InternalServerErrorPage";
+import { BadGatewayPage } from "@/pages/BadGatewayPage";
+import { ServiceUnavailablePage } from "@/pages/ServiceUnavailablePage";
+
 export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
@@ -113,5 +120,12 @@ export const router = createBrowserRouter([
       { path: "ads/:adId/collaboration", element: <EmployerCollaborationPreviewPage /> },
     ],
   },
+  { path: "/error/401", element: <UnauthorizedPage /> },
+  { path: "/error/403", element: <ForbiddenPage /> },
+  { path: "/error/404", element: <NotFoundPage /> },
+  { path: "/error/500", element: <InternalServerErrorPage /> },
+  { path: "/error/502", element: <BadGatewayPage /> },
+  { path: "/error/503", element: <ServiceUnavailablePage /> },
+  { path: "*", element: <NotFoundPage /> },
   { path: "/components-test", element: <ComponentsTestPage /> },
 ]);

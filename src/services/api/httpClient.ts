@@ -1,6 +1,7 @@
 import axios from "axios";
 
 import { attachSessionInterceptors } from "./sessionInterceptors";
+import { attachGlobalErrorInterceptor } from "./errorInterceptors";
 
 const DEFAULT_API_BASE_URL = "https://senoghteh.fpna.ir/v1";
 
@@ -20,3 +21,4 @@ export const httpClient = axios.create({
 });
 
 attachSessionInterceptors(httpClient, "jobseeker");
+attachGlobalErrorInterceptor(httpClient);
