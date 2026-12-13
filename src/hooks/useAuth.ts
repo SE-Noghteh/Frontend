@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { clearRoleSession } from "@/services/api/session";
@@ -10,6 +11,11 @@ import {
 import {
   login as loginJobSeekerService,
 } from "@/services/Auth/JobSeeker/jobSeekerAuthService";
+
+import {
+  login as loginAdminService,
+  type AdminLoginResponse,
+} from "@/services/Auth/Admin/adminAuthService";
 
 import {
   getBackendFieldErrors,
@@ -26,124 +32,256 @@ import type {
   LoginFormValues,
 } from "@/types/Auth/authTypes";
 
+import type {
+  AdminLoginValues,
+} from "@/types/Auth/adminAuth";
+
+
+// --------------------------------------------------
+// Types
+// --------------------------------------------------
+
+type AuthRole = "employer" | "jobseeker" | "admin";
+
+type AuthLoginValues =
+  | LoginFormValues
+  | AdminLoginValues;
+
+
+// --------------------------------------------------
+// Hook
+// --------------------------------------------------
+
 export function useAuth() {
   const queryClient = useQueryClient();
-  const user = useAuthStore(state => state.user);
 
-  const isAuthenticated = useAuthStore(
-    state => state.isAuthenticated,
+  const user = useAuthStore(
+    (state) => state.user,
   );
 
-  const setUser = useAuthStore(state => state.setUser);
+  const isAuthenticated = useAuthStore(
+    (state) => state.isAuthenticated,
+  );
+
+  const setUser = useAuthStore(
+    (state) => state.setUser,
+  );
 
   const isLoading = useAuthStore(
-    state => state.isLoading,
+    (state) => state.isLoading,
   );
 
   const setLoading = useAuthStore(
-    state => state.setLoading,
+    (state) => state.setLoading,
   );
 
   const logoutStore = useAuthStore(
-    state => state.logout,
+    (state) => state.logout,
   );
 
   const [globalError, setGlobalError] =
     useState<string | null>(null);
 
+  // --------------------------------------------------
+  // Login
+  // --------------------------------------------------
+
   const login = async (
-    values: LoginFormValues,
-    role: "employer" | "jobseeker" = "employer",
+    values: AuthLoginValues,
+    role: AuthRole = "employer",
   ): Promise<boolean> => {
 
     setLoading(true);
     setGlobalError(null);
 
+
     try {
-      let response;
-
-      if (role === "jobseeker") {
-        response = await loginJobSeekerService(values);
-
-        clearRoleSession("employer");
-
-      } else {
+      // ----------------------------------------------
+      // Admin Login
+      // ----------------------------------------------
+    
+      if (role === "admin") {
+        const adminValues = values as AdminLoginValues;
+    
         if (
-          !values.mobile.trim() ||
-          !values.password?.trim()
+          !adminValues.username.trim() ||
+          !adminValues.password.trim()
         ) {
           throw new Error(
-            "شماره موبایل و رمز عبور را وارد کنید",
+            "نام کاربری و رمز عبور را وارد کنید."
           );
         }
-
-        response = await loginEmployerService(values);
-
+    
+        // مستقل از AuthResponse
+        const adminResponse = await loginAdminService(
+          adminValues
+        );
+    
+        if (!adminResponse.access_token) {
+          throw new Error(
+            "توکن ورود از سرور دریافت نشد."
+          );
+        }
+    
+        // Clear previous sessions
+        clearRoleSession("employer");
+        clearRoleSession("jobseeker");
+        clearEmployerSession();
+    
+        localStorage.removeItem("employerAccessToken");
+        localStorage.removeItem("employerAccountType");
+    
+        useParentAuthStore.getState().clearSession();
+    
+        // Save admin token
+        localStorage.setItem(
+          "accessToken",
+          adminResponse.access_token
+        );
+    
+        localStorage.setItem(
+          "adminAccessToken",
+          adminResponse.access_token
+        );
+    
+        localStorage.removeItem("token");
+        localStorage.removeItem("access_token");
+    
+        queryClient.clear();
+    
+        setUser({
+          username: adminResponse.username,
+          role: "admin",
+        });
+    
+        return true;
+      }
+    
+      // ----------------------------------------------
+      // Employer / JobSeeker Login
+      // ----------------------------------------------
+    
+      let response:
+        | Awaited<ReturnType<typeof loginEmployerService>>
+        | Awaited<ReturnType<typeof loginJobSeekerService>>;
+    
+      if (role === "jobseeker") {
+        response = await loginJobSeekerService(
+          values as LoginFormValues
+        );
+    
+        clearRoleSession("employer");
+        clearEmployerSession();
+    
+      } else {
+        const employerValues = values as LoginFormValues;
+    
+        if (
+          !employerValues.mobile.trim() ||
+          !employerValues.password?.trim()
+        ) {
+          throw new Error(
+            "شماره موبایل و رمز عبور را وارد کنید."
+          );
+        }
+    
+        response = await loginEmployerService(
+          employerValues
+        );
+    
         clearRoleSession("jobseeker");
         clearEmployerSession();
       }
-
-      // A successful role switch must not leave the previous parent session
-      // active alongside the shared authentication state.
+    
+      // Clear previous admin session
+      localStorage.removeItem("adminAccessToken");
+    
       useParentAuthStore.getState().clearSession();
-
-      const token = response.accessToken || (response as any).access_token;
+    
+      const token =
+        response.accessToken ||
+        (response as any).access_token;
+    
       if (token) {
         localStorage.setItem("accessToken", token);
+    
         if (role === "employer") {
-          localStorage.setItem("employerAccessToken", token);
+          localStorage.setItem(
+            "employerAccessToken",
+            token
+          );
         }
       }
-
+    
       queryClient.clear();
+    
       setUser({
         ...response.user,
         role,
       });
-
-      // 🔥 ذخیره نوع کارفرما برای استفاده در صفحه وضعیت
-      if (role === "employer") localStorage.setItem("employerAccountType", response.employerType === "legal" ? "legal" : "real");
-
-      return true;
-
-    } catch (error: unknown) {
-
-      if (role === "jobseeker") {
-        setGlobalError(
-          resolveLoginErrorMessage(error),
+    
+      if (role === "employer") {
+        localStorage.setItem(
+          "employerAccountType",
+          response.employerType === "legal"
+            ? "legal"
+            : "real"
         );
+      }
+    
+      return true;
+    
+    } catch (error: unknown) {
+      if (role === "admin") {
+        setGlobalError(resolveAdminLoginError(error));
+    
+      } else if (role === "jobseeker") {
+        setGlobalError(resolveLoginErrorMessage(error));
+    
       } else {
-        const translated =
-          getBackendFieldErrors(error);
+        const translated = getBackendFieldErrors(error);
+    
         setGlobalError(
           translated.message ||
           (
             error instanceof Error
               ? error.message
               : "خطایی رخ داده است."
-          ),
+          )
         );
       }
-
+    
       return false;
-
+    
     } finally {
       setLoading(false);
     }
+    
   };
+
+  // --------------------------------------------------
+  // Logout
+  // --------------------------------------------------
 
   const logout = () => {
     localStorage.removeItem("employerAccessToken");
+    localStorage.removeItem("adminAccessToken");
+
     localStorage.removeItem("accessToken");
     localStorage.removeItem("token");
     localStorage.removeItem("access_token");
+
     localStorage.removeItem("employerAccountType");
 
     clearEmployerSession();
+
     clearRoleSession("employer");
     clearRoleSession("jobseeker");
 
+    useParentAuthStore.getState().clearSession();
+
     logoutStore();
+
     queryClient.clear();
 
     setGlobalError(null);
@@ -158,6 +296,89 @@ export function useAuth() {
     globalError,
   };
 }
+
+// --------------------------------------------------
+// Admin Error Handler
+// --------------------------------------------------
+
+function resolveAdminLoginError(
+  error: unknown,
+): string {
+
+  if (error instanceof Error && !isAxiosError(error)) {
+    return error.message;
+  }
+
+  if (!isAxiosError(error)) {
+    return "خطایی رخ داده است. لطفاً دوباره تلاش کنید.";
+  }
+
+  if (!error.response) {
+    return "خطا در برقراری ارتباط با سرور. لطفاً اتصال اینترنت خود را بررسی کنید.";
+  }
+
+  const { status, data } = error.response;
+
+  if (
+    typeof data === "object" &&
+    data !== null
+  ) {
+    const responseData = data as {
+      message?: unknown;
+      messages?: unknown;
+    };
+
+    // Backend Persian message
+    if (
+      typeof responseData.message === "string" &&
+      responseData.message.trim()
+    ) {
+      return responseData.message;
+    }
+
+    // Backend validation messages
+    if (
+      responseData.messages &&
+      typeof responseData.messages === "object"
+    ) {
+      const messages = Object.values(
+        responseData.messages as Record<string, unknown>,
+      )
+        .flatMap((value) =>
+          Array.isArray(value) ? value : [value],
+        )
+        .filter(
+          (value): value is string =>
+            typeof value === "string" && Boolean(value.trim()),
+        );
+
+      if (messages.length) {
+        return messages.join("، ");
+      }
+    }
+  }
+
+  switch (status) {
+    case 400:
+      return "اطلاعات وارد شده معتبر نیست.";
+
+    case 401:
+      return "نام کاربری یا رمز عبور صحیح نیست.";
+
+    case 429:
+      return "تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً پس از مدتی دوباره تلاش کنید.";
+
+    case 500:
+      return "خطای داخلی سرور. لطفاً بعداً دوباره تلاش کنید.";
+
+    default:
+      return "ورود انجام نشد. لطفاً دوباره تلاش کنید.";
+  }
+}
+
+// --------------------------------------------------
+// Job Seeker Error Handler
+// --------------------------------------------------
 
 function resolveLoginErrorMessage(
   error: unknown,

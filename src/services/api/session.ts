@@ -1,14 +1,27 @@
 /** Role-scoped browser sessions. Server-issued expiry is authoritative. */
 import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
 
-export type SessionRole = "employer" | "jobseeker" | "parent";
-export const loginPaths: Record<SessionRole, string> = {
-  employer: "/employerlogin", jobseeker: "/jobseekerlogin", parent: "/parent/login",
-};
-const roles: SessionRole[] = ["employer", "jobseeker", "parent"];
+export type SessionRole =
+  | "employer"
+  | "jobseeker"
+  | "parent"
+  | "admin";
+  export const loginPaths: Record<SessionRole, string> = {
+    employer: "/employerlogin",
+    jobseeker: "/jobseekerlogin",
+    parent: "/parent/login",
+    admin: "/adminlogin",
+  };
+  const roles: SessionRole[] = [
+    "employer",
+    "jobseeker",
+    "parent",
+    "admin",
+  ];
 const draftKey = "noghteh.employer.work-draft.session.v1";
 const employerKey = "employerAccessToken";
 const seekerKey = "accessToken";
+const adminKey = "adminAccessToken";
 const expiryKey = (role: SessionRole) => `noghteh.auth.expiry.${role}`;
 const clean = (value: unknown) => typeof value === "string" ? value.trim().replace(/^Bearer\s+/i, "") || null : null;
 function readJson<T>(storage: Storage, key: string): T | null {
@@ -20,12 +33,29 @@ function draftSession() {
 }
 export function getRoleToken(role: SessionRole): string | null {
   if (typeof window === "undefined") return null;
-  if (role === "parent") return clean(getParentAccessToken());
-  const employer = clean(localStorage.getItem(employerKey)) ?? clean(draftSession()?.token);
+
+  if (role === "admin") {
+    return clean(localStorage.getItem(adminKey));
+  }
+
+  if (role === "parent") {
+    return clean(getParentAccessToken());
+  }
+
+  const employer =
+    clean(localStorage.getItem(employerKey)) ??
+    clean(draftSession()?.token);
+
   if (role === "employer") return employer;
+
   const seeker = clean(localStorage.getItem(seekerKey));
+
   // Older employer logins mirrored their token into the seeker storage key.
-  return seeker && seeker !== employer && seeker !== clean(getParentAccessToken()) ? seeker : null;
+  return seeker &&
+    seeker !== employer &&
+    seeker !== clean(getParentAccessToken())
+    ? seeker
+    : null;
 }
 function jwtExpiry(token: string): number | null {
   try {
@@ -70,7 +100,10 @@ export function getExpiry(role: SessionRole, token: string): number | null {
 export function clearRoleSession(role: SessionRole, expectedToken?: string) {
   const current = getRoleToken(role);
   if (expectedToken && current !== expectedToken) return false;
-  if (role === "employer") {
+  if (role === "admin") {
+    localStorage.removeItem(adminKey);
+  }
+  else if (role === "employer") {
     if (current && clean(localStorage.getItem(seekerKey)) === current) localStorage.removeItem(seekerKey);
     localStorage.removeItem(employerKey);
     sessionStorage.removeItem(draftKey);
@@ -91,13 +124,27 @@ export function clearRoleSession(role: SessionRole, expectedToken?: string) {
 }
 export function protectedPageRole(path: string): SessionRole | null {
   path = path.replace(/\/+$/, "") || "/";
-  if (/^\/employer(?:\/|$)/.test(path) && path !== "/employer/forgot-password") return "employer";
-  if (/^\/seeker(?:\/|$)/.test(path) || path === "/jobseekerlogin/review") return "jobseeker";
-  if (path === "/parent" || /^\/parent\/(dashboard|case)(?:\/|$)/.test(path)) return "parent";
+
+  if (/^\/admin(?:\/|$)/.test(path)) return "admin";
+
+  if (/^\/employer(?:\/|$)/.test(path) && path !== "/employer/forgot-password") {
+    return "employer";
+  }
+
+  if (/^\/seeker(?:\/|$)/.test(path) || path === "/jobseekerlogin/review") {
+    return "jobseeker";
+  }
+
+  if (path === "/parent" || /^\/parent\/(dashboard|case)(?:\/|$)/.test(path)) {
+    return "parent";
+  }
+
   return null;
 }
 function isAuthPage(path: string) {
-  return /^\/(?:employerlogin|jobseekerlogin|parentlogin|login|signup)(?:\/|$)/.test(path) || /^\/parent(?:\/(?:login|signup|terms|forgot-password))?\/?$/.test(path) || path === "/employer/forgot-password";
+  return /^\/(?:employerlogin|jobseekerlogin|adminlogin|parentlogin|login|signup)(?:\/|$)/.test(path)
+    || /^\/parent(?:\/(?:login|signup|terms|forgot-password))?\/?$/.test(path)
+    || path === "/employer/forgot-password";
 }
 export function safeReturnTo(role: SessionRole, value: string | null): string | null {
   if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u001f]/.test(value)) return null;
@@ -166,7 +213,16 @@ export function startSessionMonitor() {
   const onStorage = (event: StorageEvent) => {
     if (pendingLogin) return;
     const role = protectedPageRole(window.location.pathname);
-    const keyRole = event.key === employerKey ? "employer" : event.key === seekerKey ? "jobseeker" : event.key === "parent_access_token" || event.key === "parent_auth" ? "parent" : null;
+    const keyRole =
+    event.key === employerKey
+      ? "employer"
+      : event.key === seekerKey
+        ? "jobseeker"
+        : event.key === adminKey
+          ? "admin"
+          : event.key === "parent_access_token" || event.key === "parent_auth"
+            ? "parent"
+            : null;
     if (role && role === keyRole && event.oldValue && !event.newValue && !getRoleToken(role)) redirectToLogin(role);
     else check();
   };

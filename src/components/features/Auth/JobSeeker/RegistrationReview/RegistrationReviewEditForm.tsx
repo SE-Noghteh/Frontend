@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/Button";
 import { Toast } from "@/components/ui/Toast";
 import { Checkbox } from "@/components/ui/Checkbox";
 
-import { useNavigate } from "react-router-dom";
 import { useUpdateSignupReview } from "@/hooks/JobSeeker/useRegistrationReview";
 
 import { DateObject } from "react-multi-date-picker";
@@ -20,11 +19,13 @@ import type { SignupReviewResponse } from "@/types/Auth/jobSeeker_registrationRe
 interface Props {
   data: SignupReviewResponse;
   onCancel: () => void;
+  onSuccess: () => void;
 }
 
 export function RegistrationReviewEditForm({
   data,
   onCancel,
+  onSuccess,
 }: Props) {
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -38,16 +39,30 @@ export function RegistrationReviewEditForm({
   const [basicData, setBasicData] = useState<any>(null);
   const [accountData, setAccountData] = useState<any>(null);
 
-  const navigate = useNavigate();
 
   const {
     mutate: updateSignup,
     isPending,
   } = useUpdateSignupReview();
 
-  const formData = data.data;
-  const docUrls = data.document_urls || {};
-  const fieldIssues = data.field_issues || [];
+  const formData = data?.data;
+  const docUrls = data?.document_urls || {};
+  const fieldIssues = data?.field_issues || [];
+  
+  if (!formData) {
+    return (
+      <div className="text-center p-10">
+        اطلاعات فرم اصلاحیه در دسترس نیست.
+        <Button
+          variant="secondary"
+          onClick={onCancel}
+          className="mt-4"
+        >
+          بازگشت
+        </Button>
+      </div>
+    );
+  }
 
   // --------------------------------------------------
   // تبدیل تاریخ دریافتی از بک‌اند به تاریخ شمسی
@@ -490,34 +505,32 @@ export function RegistrationReviewEditForm({
     updateSignup(submitData, {
       onSuccess: () => {
         showMessage(
-          "اطلاعات با موفقیت ارسال شد و در حال بررسی است.",
+          "اطلاعات با موفقیت ارسال شد و در انتظار بررسی است.",
           true
         );
-
-        setTimeout(() => {
-          navigate("/jobseekerlogin/review");
-        }, 3000);
+    
+        onSuccess();
       },
-
+    
       onError: (error: any) => {
         console.error(
           "Signup correction error:",
           error?.response?.data || error
         );
-
+    
         if (error?.response?.status === 401) {
           showMessage(
             "نشست شما منقضی شده است. لطفاً دوباره وارد شوید."
           );
           return;
         }
-
+    
         const serverMessage =
           error?.response?.data?.message ||
           error?.response?.data?.detail ||
           error?.response?.data?.errors ||
           "خطا در ارسال اطلاعات.";
-
+    
         showMessage(
           typeof serverMessage === "string"
             ? serverMessage
