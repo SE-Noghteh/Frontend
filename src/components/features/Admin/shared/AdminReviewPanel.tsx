@@ -59,12 +59,7 @@ interface ValidationErrors {
   fieldIssues?: string;
 }
 
-/**
- * گزینه‌های فیلد برای هر نوع حساب
- *
- * value همان نام اصلی فیلد در بک‌اند است.
- * label عنوان فارسی است که به مدیر نمایش داده می‌شود.
- */
+
 const FIELD_OPTIONS: Record<ReviewEntityType, FieldOption[]> = {
   "job-seeker": [
     { value: "identity_document", label: "تصویر شناسنامه" },

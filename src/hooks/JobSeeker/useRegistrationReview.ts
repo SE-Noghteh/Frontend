@@ -26,18 +26,18 @@ export function useParentApprovalRequest(
   });
 }
 
+
 export function useUpdateSignupReview() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn:
-      registrationReviewService.updateSignupReview,
+    mutationFn: registrationReviewService.updateSignupReview,
 
-    onSuccess: (data) => {
-      queryClient.setQueryData(
-        registrationReviewKeys.signupReview(),
-        data
-      );
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: registrationReviewKeys.signupReview(),
+      });
     },
   });
 }
+

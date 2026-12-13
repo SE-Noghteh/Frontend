@@ -114,3 +114,33 @@
   .role-select-page *, .role-select-page *::before, .role-select-page *::after { transition: none !important; animation: none !important; }
   .role-select-card:hover, .role-select-card:hover .role-select-card-photo, .role-select-card:hover .role-select-card-arrow { transform: none; }
 }
+
+.role-select-page:has(.role-select-card[data-role="admin"])
+.role-select-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.role-select-page:not(:has(.role-select-card[data-role="admin"]))
+.role-select-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 22px);
+}
+
+.role-select-card {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .role-select-page:has(.role-select-card[data-role="admin"])
+  .role-select-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .role-select-page .role-select-cards {
+    grid-template-columns: 1fr;
+  }
+}

@@ -19,6 +19,12 @@ import {
 } from "../shared/AdminTable";
 import { AdminStatusBadge } from "../shared/AdminStatusBadge";
 
+import {
+  formatDateTime,
+  formatParentRelationship,
+  formatReviewStatus,
+} from "@/utils/Admin/adminFormatters";
+
 interface ParentsTableProps {
   data: AdminParent[];
 }
@@ -115,7 +121,7 @@ export function ParentsTable({ data }: ParentsTableProps) {
         header: "نسبت با فرزند",
         render: (row) => (
           <span className="whitespace-nowrap text-text-secondary">
-            {row.relationship || "—"}
+            {formatParentRelationship(row.relationship) || "—"}
           </span>
         ),
       },
