@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { Button } from "@/components/ui/Button";
+
 import {
   getAdminEmployerById,
   getAdminEmployerDocument,
+  reviewAdminEmployer,
 } from "@/services/Admin/adminReviewService";
 
 import type {
   AdminEmployerDetail,
   AdminEmployerDocumentKind,
 } from "@/types/Admin/adminEmployer";
+
+import type {
+  AdminReviewActionResponse,
+} from "@/types/Admin/adminJobSeeker";
 
 import {
   formatDateTime,
@@ -22,17 +29,17 @@ import {
 import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
 import { AdminListState } from "@/components/features/Admin/shared/AdminListState";
-import { AdminStatusBadge } from "@/components/features/Admin/shared/AdminStatusBadge";
 import { AdminDetailSection } from "@/components/features/Admin/shared/AdminDetailSection";
 import { AdminInfoGrid } from "@/components/features/Admin/shared/AdminInfoGrid";
 import { AdminDocumentLink } from "@/components/features/Admin/shared/AdminDocumentLink";
 import { AdminDetailReview } from "@/components/features/Admin/shared/AdminDetailReview";
+import { AdminReviewPanel } from "@/components/features/Admin/shared/AdminReviewPanel";
 
 const yesNo = (value: boolean) => (value ? "بله" : "خیر");
 
 const documentTitles: Record<AdminEmployerDocumentKind, string> = {
   identity: "مدرک هویتی",
-  video: "ویدئوی احراز هویت",
+  video: "ویدیوی احراز هویت",
   "business-license": "مجوز کسب‌وکار",
   establishment: "مدرک تأسیس",
   "activity-license": "مجوز فعالیت",
@@ -40,7 +47,7 @@ const documentTitles: Record<AdminEmployerDocumentKind, string> = {
 };
 
 const documentKinds = Object.keys(
-  documentTitles
+  documentTitles,
 ) as AdminEmployerDocumentKind[];
 
 export function AdminEmployerDetail() {
@@ -61,7 +68,9 @@ export function AdminEmployerDetail() {
     try {
       setLoading(true);
       setError(null);
-      setData(await getAdminEmployerById(Number(id)));
+
+      const result = await getAdminEmployerById(Number(id));
+      setData(result);
     } catch {
       setError("خطا در دریافت اطلاعات کارفرما");
     } finally {
@@ -72,6 +81,17 @@ export function AdminEmployerDetail() {
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  const handleReviewSuccess = (
+    response: AdminReviewActionResponse<AdminEmployerDetail>,
+  ) => {
+    if (!response.data && response.status === "rejected") {
+      navigate(-1);
+      return;
+    }
+
+    void fetchData();
+  };
 
   if (loading || error || !data) {
     return (
@@ -97,7 +117,7 @@ export function AdminEmployerDetail() {
   const availableDocuments = data.available_documents ?? [];
 
   const validDocuments = documentKinds.filter((kind) =>
-    availableDocuments.includes(kind)
+    availableDocuments.includes(kind),
   );
 
   if (isIndividual && !data.individual) {
@@ -126,20 +146,44 @@ export function AdminEmployerDetail() {
     );
   }
 
+  // اطلاعات بررسی از پروفایل حقیقی یا حقوقی خوانده می‌شود.
+  const reviewStatus = isIndividual
+    ? data.individual!.review_status
+    : data.legal!.review_status;
+
+  const correctionAttempts = isIndividual
+    ? data.individual!.correction_attempts
+    : data.legal!.correction_attempts;
+
+  const reviewMessage = isIndividual
+    ? data.individual!.admin_review_message
+    : data.legal!.admin_review_message;
+
+  const fieldIssues = isIndividual
+    ? data.individual!.field_issues ?? []
+    : data.legal!.field_issues ?? [];
+
   return (
     <AdminPageContainer>
       <AdminPageHeader
         title={employerTitle}
         description="تمام اطلاعات و مدارک کارفرما"
-        action={<button onClick={() => navigate(-1)}>بازگشت</button>}
+        action={
+          <Button
+            type="button"
+            color="blue"
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate(-1)}
+          >
+            بازگشت
+          </Button>
+        }
       />
 
       <div className="space-y-6">
+        {/* اطلاعات اصلی کارفرما */}
         <AdminDetailSection title="اطلاعات اصلی کارفرما">
-          {/* <div className="mb-4">
-            <AdminStatusBadge status={data.review_status} />
-          </div> */}
-
           <AdminInfoGrid
             items={[
               { label: "شناسه کارفرما", value: data.id },
@@ -159,6 +203,7 @@ export function AdminEmployerDetail() {
           />
         </AdminDetailSection>
 
+        {/* اطلاعات کارفرمای حقیقی */}
         {isIndividual && data.individual ? (
           <>
             <AdminDetailSection title="اطلاعات شخصی کارفرمای حقیقی">
@@ -183,7 +228,7 @@ export function AdminEmployerDetail() {
                   {
                     label: "نوع کارفرما در پروفایل",
                     value: formatEmployerType(
-                      data.individual.employer_type
+                      data.individual.employer_type,
                     ),
                   },
                   {
@@ -229,7 +274,7 @@ export function AdminEmployerDetail() {
             <AdminDetailReview
               message={data.individual.admin_review_message}
               reviewedAt={formatDateTime(
-                data.individual.admin_reviewed_at
+                data.individual.admin_reviewed_at,
               )}
               correctionAttempts={data.individual.correction_attempts}
               fieldIssues={data.individual.field_issues ?? []}
@@ -245,7 +290,7 @@ export function AdminEmployerDetail() {
                   {
                     label: "وضعیت بررسی پروفایل",
                     value: formatReviewStatus(
-                      data.individual.review_status
+                      data.individual.review_status,
                     ),
                   },
                   {
@@ -255,14 +300,17 @@ export function AdminEmployerDetail() {
                   {
                     label: "تاریخ آخرین بررسی",
                     value: formatDateTime(
-                      data.individual.admin_reviewed_at
+                      data.individual.admin_reviewed_at,
                     ),
                   },
                 ]}
               />
             </AdminDetailSection>
           </>
-        ) : !isIndividual && data.legal ? (
+        ) : null}
+
+        {/* اطلاعات کارفرمای حقوقی */}
+        {!isIndividual && data.legal ? (
           <>
             <AdminDetailSection title="اطلاعات ثبتی شرکت">
               <AdminInfoGrid
@@ -307,7 +355,7 @@ export function AdminEmployerDetail() {
                   {
                     label: "جنسیت نماینده",
                     value: formatGender(
-                      data.legal.representative_gender
+                      data.legal.representative_gender,
                     ),
                   },
                   {
@@ -387,6 +435,7 @@ export function AdminEmployerDetail() {
           </>
         ) : null}
 
+        {/* فهرست مدارک */}
         <AdminDetailSection title="فهرست مدارک موجود">
           <AdminInfoGrid
             items={[
@@ -411,11 +460,27 @@ export function AdminEmployerDetail() {
               ))}
             </div>
           ) : (
-            <p className="mt-4 text-sm text-charcoal-2">
+            <p className="mt-4 text-sm text-text-secondary">
               مدرکی برای این کارفرما در سرور ثبت نشده است.
             </p>
           )}
         </AdminDetailSection>
+
+        <AdminReviewPanel<AdminEmployerDetail>
+          entityType={
+            isIndividual
+              ? "individual-employer"
+              : "legal-employer"
+          }
+          status={reviewStatus}
+          correctionAttempts={correctionAttempts}
+          message={reviewMessage}
+          fieldIssues={fieldIssues}
+          onSubmit={(payload) =>
+            reviewAdminEmployer(data.id, payload)
+          }
+          onSuccess={handleReviewSuccess}
+        />
       </div>
     </AdminPageContainer>
   );

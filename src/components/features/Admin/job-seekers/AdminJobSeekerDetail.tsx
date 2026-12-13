@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { Button } from "@/components/ui/Button";
+
 import {
   getAdminJobSeekerById,
   getAdminJobSeekerIdentityDocument,
   getAdminJobSeekerVideoDocument,
+  reviewAdminJobSeeker,
 } from "@/services/Admin/adminReviewService";
 
-import type { AdminJobSeeker } from "@/types/Admin/adminJobSeeker";
+import type {
+  AdminJobSeeker,
+  AdminReviewActionResponse,
+} from "@/types/Admin/adminJobSeeker";
 
 import {
   formatDateTime,
@@ -19,11 +25,11 @@ import {
 import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
 import { AdminListState } from "@/components/features/Admin/shared/AdminListState";
-import { AdminStatusBadge } from "@/components/features/Admin/shared/AdminStatusBadge";
 import { AdminDetailSection } from "@/components/features/Admin/shared/AdminDetailSection";
 import { AdminInfoGrid } from "@/components/features/Admin/shared/AdminInfoGrid";
 import { AdminDocumentLink } from "@/components/features/Admin/shared/AdminDocumentLink";
 import { AdminDetailReview } from "@/components/features/Admin/shared/AdminDetailReview";
+import { AdminReviewPanel } from "@/components/features/Admin/shared/AdminReviewPanel";
 
 const yesNo = (value: boolean) => (value ? "بله" : "خیر");
 
@@ -45,7 +51,9 @@ export function AdminJobSeekerDetail() {
     try {
       setLoading(true);
       setError(null);
-      setData(await getAdminJobSeekerById(Number(id)));
+
+      const result = await getAdminJobSeekerById(Number(id));
+      setData(result);
     } catch {
       setError("خطا در دریافت اطلاعات کارجو");
     } finally {
@@ -56,6 +64,19 @@ export function AdminJobSeekerDetail() {
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  const handleReviewSuccess = (
+    response: AdminReviewActionResponse<AdminJobSeeker>,
+  ) => {
+    // اگر پاسخ نهایی رد حساب باشد و سرور داده‌ای برنگرداند،
+    // به صفحه قبلی برمی‌گردیم.
+    if (!response.data && response.status === "rejected") {
+      navigate(-1);
+      return;
+    }
+
+    void fetchData();
+  };
 
   if (loading || error || !data) {
     return (
@@ -71,15 +92,33 @@ export function AdminJobSeekerDetail() {
     );
   }
 
+  // تا زمانی که والد به حساب کارجو متصل نشده باشد،
+  // امکان بررسی و تغییر وضعیت کارجو وجود ندارد.
+  const disabledReviewReason =
+    data.parent_approval_required && !data.parent_connected
+      ? "این کارجو نیازمند اتصال به والد است. تا زمانی که والد ثبت‌نام خود را تکمیل نکرده و به حساب کارجو متصل نشده باشد، امکان بررسی و ثبت تصمیم وجود ندارد."
+      : undefined;
+
   return (
     <AdminPageContainer>
       <AdminPageHeader
         title={`${data.first_name} ${data.last_name}`}
         description="تمام اطلاعات و مدارک کارجو"
-        action={<button onClick={() => navigate(-1)}>بازگشت</button>}
+        action={
+          <Button
+            type="button"
+            color="blue"
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate(-1)}
+          >
+            بازگشت
+          </Button>
+        }
       />
 
       <div className="space-y-6">
+        {/* اطلاعات پایه */}
         <AdminDetailSection title="اطلاعات پایه">
           <AdminInfoGrid
             items={[
@@ -98,6 +137,7 @@ export function AdminJobSeekerDetail() {
           />
         </AdminDetailSection>
 
+        {/* اطلاعات شخصی و هویتی */}
         <AdminDetailSection title="اطلاعات شخصی و هویتی">
           <AdminInfoGrid
             items={[
@@ -109,6 +149,7 @@ export function AdminJobSeekerDetail() {
           />
         </AdminDetailSection>
 
+        {/* اطلاعات محل سکونت */}
         <AdminDetailSection title="اطلاعات محل سکونت">
           <AdminInfoGrid
             items={[
@@ -120,6 +161,7 @@ export function AdminJobSeekerDetail() {
           />
         </AdminDetailSection>
 
+        {/* علاقه‌مندی‌ها */}
         <AdminDetailSection title="علاقه‌مندی‌ها">
           <AdminInfoGrid
             items={[
@@ -131,6 +173,7 @@ export function AdminJobSeekerDetail() {
           />
         </AdminDetailSection>
 
+        {/* اطلاعات والد */}
         <AdminDetailSection title="اطلاعات والد">
           <AdminInfoGrid
             items={[
@@ -151,11 +194,8 @@ export function AdminJobSeekerDetail() {
           />
         </AdminDetailSection>
 
+        {/* وضعیت تأیید */}
         <AdminDetailSection title="وضعیت تأیید">
-          {/* <div className="mb-4">
-            <AdminStatusBadge status={data.admin_approval_status} />
-          </div> */}
-
           <AdminInfoGrid
             items={[
               {
@@ -170,6 +210,7 @@ export function AdminJobSeekerDetail() {
           />
         </AdminDetailSection>
 
+        {/* مدارک کارجو */}
         <AdminDetailSection title="مدارک کارجو">
           <AdminInfoGrid
             items={[
@@ -203,11 +244,26 @@ export function AdminJobSeekerDetail() {
           </div>
         </AdminDetailSection>
 
+        {/* سابقه بررسی */}
         <AdminDetailReview
           message={data.admin_review_message}
           reviewedAt={formatDateTime(data.admin_reviewed_at)}
           correctionAttempts={data.correction_attempts}
           fieldIssues={data.field_issues ?? []}
+        />
+
+        {/* پنل تصمیم مدیر */}
+        <AdminReviewPanel<AdminJobSeeker>
+          entityType="job-seeker"
+          status={data.admin_approval_status}
+          correctionAttempts={data.correction_attempts}
+          message={data.admin_review_message}
+          fieldIssues={data.field_issues ?? []}
+          disabledReason={disabledReviewReason}
+          onSubmit={(payload) =>
+            reviewAdminJobSeeker(data.id, payload)
+          }
+          onSuccess={handleReviewSuccess}
         />
       </div>
     </AdminPageContainer>

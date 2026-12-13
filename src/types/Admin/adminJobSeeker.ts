@@ -1,3 +1,4 @@
+
 export type AdminReviewStatus =
   | "pending"
   | "approved"
@@ -60,4 +61,26 @@ export interface AdminJobSeekerListParams {
 export interface AdminPrivateDocumentResponse {
   url: string;
   expires_in: number;
+}
+
+// Admin Review
+
+export type AdminReviewRequest =
+  | {
+      correction_attempts: number;
+      status: "approved";
+      message?: string;
+      field_issues?: AdminFieldIssue[];
+    }
+  | {
+      correction_attempts: number;
+      status: "rejected";
+      message?: string;
+      field_issues: AdminFieldIssue[];
+    };
+
+export interface AdminReviewActionResponse<T> {
+  status: "approved" | "rejected";
+  data?: T;
+  message?: string;
 }

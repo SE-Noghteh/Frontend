@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { Button } from "@/components/ui/Button";
+
 import {
   getAdminParentById,
   getAdminParentDocument,
+  reviewAdminParent,
 } from "@/services/Admin/adminReviewService";
 
 import type { AdminParent } from "@/types/Admin/adminParent";
+
+import type {
+  AdminReviewActionResponse,
+} from "@/types/Admin/adminJobSeeker";
 
 import {
   formatDateTime,
@@ -17,11 +24,11 @@ import {
 import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
 import { AdminListState } from "@/components/features/Admin/shared/AdminListState";
-import { AdminStatusBadge } from "@/components/features/Admin/shared/AdminStatusBadge";
 import { AdminDetailSection } from "@/components/features/Admin/shared/AdminDetailSection";
 import { AdminInfoGrid } from "@/components/features/Admin/shared/AdminInfoGrid";
 import { AdminDocumentLink } from "@/components/features/Admin/shared/AdminDocumentLink";
 import { AdminDetailReview } from "@/components/features/Admin/shared/AdminDetailReview";
+import { AdminReviewPanel } from "@/components/features/Admin/shared/AdminReviewPanel";
 
 const yesNo = (value: boolean) => (value ? "بله" : "خیر");
 
@@ -43,7 +50,9 @@ export function AdminParentDetail() {
     try {
       setLoading(true);
       setError(null);
-      setData(await getAdminParentById(Number(id)));
+
+      const result = await getAdminParentById(Number(id));
+      setData(result);
     } catch {
       setError("خطا در دریافت اطلاعات والد");
     } finally {
@@ -54,6 +63,17 @@ export function AdminParentDetail() {
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  const handleReviewSuccess = (
+    response: AdminReviewActionResponse<AdminParent>,
+  ) => {
+    if (!response.data && response.status === "rejected") {
+      navigate(-1);
+      return;
+    }
+
+    void fetchData();
+  };
 
   if (loading || error || !data) {
     return (
@@ -76,10 +96,21 @@ export function AdminParentDetail() {
       <AdminPageHeader
         title={`${data.first_name} ${data.last_name}`}
         description="تمام اطلاعات و مدارک والد"
-        action={<button onClick={() => navigate(-1)}>بازگشت</button>}
+        action={
+          <Button
+            type="button"
+            color="blue"
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate(-1)}
+          >
+            بازگشت
+          </Button>
+        }
       />
 
       <div className="space-y-6">
+        {/* اطلاعات پایه و شخصی */}
         <AdminDetailSection title="اطلاعات پایه و شخصی">
           <AdminInfoGrid
             items={[
@@ -99,6 +130,7 @@ export function AdminParentDetail() {
           />
         </AdminDetailSection>
 
+        {/* اطلاعات فرزندان */}
         <AdminDetailSection title="اطلاعات فرزندان">
           <AdminInfoGrid
             items={[
@@ -113,7 +145,7 @@ export function AdminParentDetail() {
                 <Link
                   key={childId}
                   to={`/admin/job-seekers/${childId}`}
-                  className="text-blue underline"
+                  className="text-ocean-4 underline underline-offset-4"
                 >
                   مشاهده کارجو #{childId}
                 </Link>
@@ -122,11 +154,8 @@ export function AdminParentDetail() {
           )}
         </AdminDetailSection>
 
+        {/* وضعیت بررسی */}
         <AdminDetailSection title="وضعیت بررسی">
-          {/* <div className="mb-4">
-            <AdminStatusBadge status={data.admin_approval_status} />
-          </div> */}
-
           <AdminInfoGrid
             items={[
               {
@@ -141,6 +170,7 @@ export function AdminParentDetail() {
           />
         </AdminDetailSection>
 
+        {/* مدارک والد */}
         <AdminDetailSection title="مدارک والد">
           <AdminInfoGrid
             items={[
@@ -174,11 +204,25 @@ export function AdminParentDetail() {
           </div>
         </AdminDetailSection>
 
+        {/* سابقه بررسی */}
         <AdminDetailReview
           message={data.admin_review_message}
           reviewedAt={formatDateTime(data.admin_reviewed_at)}
           correctionAttempts={data.correction_attempts}
           fieldIssues={data.field_issues ?? []}
+        />
+
+        {/* پنل تصمیم مدیر */}
+        <AdminReviewPanel<AdminParent>
+          entityType="parent"
+          status={data.admin_approval_status}
+          correctionAttempts={data.correction_attempts}
+          message={data.admin_review_message}
+          fieldIssues={data.field_issues ?? []}
+          onSubmit={(payload) =>
+            reviewAdminParent(data.id, payload)
+          }
+          onSuccess={handleReviewSuccess}
         />
       </div>
     </AdminPageContainer>

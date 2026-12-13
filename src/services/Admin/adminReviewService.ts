@@ -1,3 +1,4 @@
+
 import { adminApiClient } from "./adminApiClient";
 
 import type {
@@ -5,6 +6,8 @@ import type {
   AdminJobSeekerListParams,
   AdminJobSeekerListResponse,
   AdminPrivateDocumentResponse,
+  AdminReviewRequest,
+  AdminReviewActionResponse,
 } from "@/types/Admin/adminJobSeeker";
 
 import type {
@@ -73,6 +76,21 @@ export async function getAdminJobSeekerVideoDocument(
   return response.data;
 }
 
+export async function reviewAdminJobSeeker(
+  id: number,
+  payload: AdminReviewRequest,
+): Promise<AdminReviewActionResponse<AdminJobSeeker>> {
+  const response =
+    await adminApiClient.post<
+      AdminReviewActionResponse<AdminJobSeeker>
+    >(
+      `/admin/job-seekers/${id}/review`,
+      payload,
+    );
+
+  return response.data;
+}
+
 // Parents
 
 export async function getAdminParents(
@@ -110,6 +128,21 @@ export async function getAdminParentDocument(
   const response =
     await adminApiClient.get<AdminPrivateDocumentResponse>(
       `/admin/parents/${id}/documents/${kind}`,
+    );
+
+  return response.data;
+}
+
+export async function reviewAdminParent(
+  id: number,
+  payload: AdminReviewRequest,
+): Promise<AdminReviewActionResponse<AdminParent>> {
+  const response =
+    await adminApiClient.post<
+      AdminReviewActionResponse<AdminParent>
+    >(
+      `/admin/parents/${id}/review`,
+      payload,
     );
 
   return response.data;
@@ -154,6 +187,21 @@ export async function getAdminEmployerDocument(
   const response =
     await adminApiClient.get<AdminPrivateDocumentResponse>(
       `/admin/employers/${id}/documents/${kind}`,
+    );
+
+  return response.data;
+}
+
+export async function reviewAdminEmployer(
+  id: number,
+  payload: AdminReviewRequest,
+): Promise<AdminReviewActionResponse<AdminEmployerDetail>> {
+  const response =
+    await adminApiClient.post<
+      AdminReviewActionResponse<AdminEmployerDetail>
+    >(
+      `/admin/employers/${id}/review`,
+      payload,
     );
 
   return response.data;
