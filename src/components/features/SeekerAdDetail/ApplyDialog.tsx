@@ -1,3 +1,4 @@
+import { useSeekerIdentity } from "@/hooks/useSeekerCollaboration";
 import { ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
@@ -31,6 +32,7 @@ export function ApplyDialog({
   onClose,
 }: ApplyDialogProps) {
   const [message, setMessage] = useState("");
+  const identity = useSeekerIdentity();
 
   const [isSending, setIsSending] = useState(false);
 
@@ -110,14 +112,14 @@ export function ApplyDialog({
           )}
         />
 
-        <p className="mt-4 flex items-center gap-2 rounded-xl bg-error-soft px-3 py-3 text-caption text-text-primary">
+        {identity.data?.parent_approval_required === true && <p className="mt-4 flex items-center gap-2 rounded-xl bg-error-soft px-3 py-3 text-caption text-text-primary">
           <ShieldCheck
             size={16}
             aria-hidden="true"
             className="shrink-0 text-error"
           />
           تأیید والد در مرحله نهایی‌شدن قرارداد انجام می‌شود.
-        </p>
+        </p>}
 
         <Button
           type="submit"

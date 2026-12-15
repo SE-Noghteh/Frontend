@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { settlementPreview } from "@/services/Collaboration/settlementPreview";
 import { getEmployerApplicationSummaries, groupApplicantSummaries } from "@/services/Employer/applicationApi";
 import { useQuery } from "@tanstack/react-query";
@@ -40,7 +41,8 @@ export function useEmployerAds() {
   const loading = postings.isPending;
   const error = postings.error ? postingApiErrorMessage(postings.error) : "";
   const [tab, setTab] = useState<EmployerAdsTab>("all");
-  const [query, setQuery] = useState("");
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(() => params.get("q") ?? "");
   const [sort, setSort] = useState<EmployerAdsSort>("newest");
 
   const allAds = useMemo(() => {

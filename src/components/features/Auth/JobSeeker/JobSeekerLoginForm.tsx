@@ -35,7 +35,7 @@ export function JobSeekerLoginForm() {
   return (
     <>
       <SharedLoginForm
-        title="ورود به زدلنسر"
+        title="ورود کارجو"
         description="با شماره موبایل وارد شو و فرصت‌های مناسب با مهارتت را ببین."
         mobile={{ ...register("mobile"), error: errors.mobile?.message }}
         password={{ ...register("password"), error: errors.password?.message }}

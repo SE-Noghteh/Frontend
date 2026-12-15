@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getSeekerPostingCategories } from "@/services/Seeker/seekerOpportunityService";
 
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { EMPTY_FILTERS, type SeekerAdsFilters } from "@/hooks/useSeekerAds";
-import type { BudgetBucket, SeekerAdCategory, SeekerAdKind } from "@/types/Seeker/seeker";
+import type { BudgetBucket } from "@/types/Seeker/seeker";
 import { cn } from "@/utils/cn";
 
 interface AdsFilterDialogProps {
@@ -12,17 +14,6 @@ interface AdsFilterDialogProps {
   onApply: (filters: SeekerAdsFilters) => void;
   onClose: () => void;
 }
-
-const KIND_OPTIONS: { value: SeekerAdKind; label: string }[] = [
-  { value: "internship", label: "کارآموزی" },
-  { value: "work", label: "کاری" },
-];
-
-const CATEGORY_OPTIONS: { value: SeekerAdCategory; label: string }[] = [
-  { value: "programming", label: "برنامه‌نویسی" },
-  { value: "video", label: "ویدئو" },
-  { value: "design", label: "طراحی" },
-];
 
 const BUDGET_OPTIONS: { value: BudgetBucket; label: string }[] = [
   { value: "over3", label: "بیش از ۳ میلیون" },
@@ -69,6 +60,7 @@ function ChipGroup<T extends string>({ legend, options, value, onChange }: ChipG
 
 export function AdsFilterDialog({ isOpen, filters, onApply, onClose }: AdsFilterDialogProps) {
   const [draft, setDraft] = useState<SeekerAdsFilters>(filters);
+  const categories=useQuery({queryKey:["seeker-posting-categories"],queryFn:getSeekerPostingCategories,enabled:isOpen,staleTime:5*60*1000});
 
   // Re-sync the draft each time the dialog opens, so cancelled edits do not stick.
   const [wasOpen, setWasOpen] = useState(isOpen);
@@ -80,14 +72,8 @@ export function AdsFilterDialog({ isOpen, filters, onApply, onClose }: AdsFilter
   return (
     <Dialog isOpen={isOpen} title="فیلتر آگهی‌ها" onClose={onClose}>
       <ChipGroup
-        legend="نوع آگهی"
-        options={KIND_OPTIONS}
-        value={draft.kind}
-        onChange={(kind) => setDraft((current) => ({ ...current, kind }))}
-      />
-      <ChipGroup
         legend="دسته‌بندی"
-        options={CATEGORY_OPTIONS}
+        options={(categories.data??[]).map(value=>({value,label:value}))}
         value={draft.category}
         onChange={(category) => setDraft((current) => ({ ...current, category }))}
       />

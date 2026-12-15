@@ -15,7 +15,7 @@ export async function resolveCollaborationCards(
 ) {
   const cards = input.map(card => card.status === "completed" ? { ...card, progress: fullProgress(card) } : card);
   const previews: { id: string; title: string; preview: SettlementPreview }[] = [];
-  const candidates = cards.flatMap((card, index) => card.status === "in_progress" ? [index] : []);
+  const candidates = cards.flatMap((card, index) => ["in_progress","awaiting_job_seeker_approval","awaiting_parent_approval","awaiting_employer_payment","scheduled"].includes(card.status) ? [index] : []);
   // Bound concurrency, and preserve the server card if an individual detail request fails.
   // The normal query polling retries failed lookups without inventing completion.
   for (let start = 0; start < candidates.length; start += 5) {
@@ -25,12 +25,17 @@ export async function resolveCollaborationCards(
       if (result.status !== "fulfilled") return;
       const index = batch[offset], card = cards[index], detail = result.value;
       if (detail.id !== card.contract_id || detail.job_posting_id !== card.job_posting_id) return;
+      const changes=detail.workflow?.change_requests??[];
+      const pendingParentChange=changes.some(change=>["awaiting_parent","awaiting_parent_approval"].includes(change.status??""));
+      const pendingChange=changes.some(change=>["awaiting_parent","awaiting_parent_approval","awaiting_seeker","awaiting_employer","pending","pending_approval","awaiting_approval","awaiting_job_seeker_approval","awaiting_employer_approval","awaiting_payment","awaiting_employer_payment","payment_pending","awaiting_difference_payment"].includes(change.status??""));
+      const enriched={...card,status:detail.status,delivery_status:detail.delivery_status,dispute_status:detail.dispute_status,delivery_overdue:detail.delivery_overdue,pendingParentChange,pendingChange};
+      cards[index]=enriched;
       const preview = settlementPreviewFromApi(detail);
       if (preview) {
-        cards[index] = { ...card, settlementPreview: true, progress: fullProgress(card) };
+        cards[index] = { ...enriched, settlementPreview: true, progress: fullProgress(card) };
         previews.push({ id: String(card.contract_id), title: card.title, preview });
       } else if (detail.status === "completed") {
-        cards[index] = { ...card, status: "completed", progress: fullProgress(card) };
+        cards[index] = { ...enriched, status: "completed", progress: fullProgress(card) };
       }
     });
   }

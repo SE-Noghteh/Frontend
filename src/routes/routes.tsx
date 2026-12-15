@@ -31,6 +31,8 @@ import ParentSignupPage from "@/pages/ParentSignupPage";
 import ParentTermsPage from "@/pages/ParentTermsPage";
 
 import SeekerAdDetailPage from "@/pages/SeekerAdDetailPage";
+import SeekerHomePage from "@/pages/SeekerHomePage";
+import EmployerHomePage from "@/pages/EmployerHomePage";
 import SeekerAdsPage from "@/pages/SeekerAdsPage";
 import SeekerCollabDetailPage from "@/pages/SeekerCollabDetailPage";
 import SeekerCollabsPage from "@/pages/SeekerCollabsPage";
@@ -103,7 +105,7 @@ export const router = createBrowserRouter([
     path: "/seeker",
     element: <SeekerDashboardLayout />,
     children: [
-      { index: true, element: <Navigate to="/seeker/ads" replace /> },
+      { index: true, element: <SeekerHomePage /> },
       { path: "ads", element: <SeekerAdsPage /> },
       { path: "ads/:adId", element: <SeekerAdDetailPage /> },
       { path: "opportunities/:opportunityId", element: <SeekerOpportunityDetailPage /> },
@@ -119,7 +121,7 @@ export const router = createBrowserRouter([
     path: "/employer",
     element: <EmployerDashboardLayout />,
     children: [
-      { index: true, element: <Navigate to="/employer/ads" replace /> },
+      { index: true, element: <EmployerHomePage /> },
       { path: "ads", element: <EmployerAdsPage /> },
       { path: "ads/create", element: <EmployerCreateAdPage /> },
       { path: "wallet", element: <EmployerWalletPage /> },

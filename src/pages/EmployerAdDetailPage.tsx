@@ -68,7 +68,8 @@ function BackendDetail({ adId, kindHint }: {adId: string; kindHint?: PostingKind
 function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {ad: EmployerAd; remoteAttachments?: PostingAttachment[]; postingRefreshing?: boolean}) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState<AdDetailTab>("overview");
+  const [homeParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<AdDetailTab>(() => homeParams.get("tab") === "applicants" ? "applicants" : "overview");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");

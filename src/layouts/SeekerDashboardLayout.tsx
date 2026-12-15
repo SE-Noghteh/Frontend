@@ -86,12 +86,12 @@ export default function SeekerDashboardLayout() {
 
   return (
     <div className="min-h-svh bg-background-page text-text-primary" dir="rtl">
-      <Header onMenuToggle={toggle} menuExpanded={expanded} onDashboardLogout={handleLogout} />
+      <Header onMenuToggle={toggle} menuExpanded={expanded} onDashboardLogout={handleLogout} homeSearch={activeKey === "home" && /^\/seeker\/?$/.test(pathname) ? { to: "/seeker/ads", placeholder: "جست‌وجو در آگهی‌های کاری و کارآموزی" } : undefined} />
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 pb-24 lg:gap-6 lg:p-6">
         <div className="flex items-start gap-6">
           <Sidebar
-            items={seekerSidebarItems}
-            bottomItems={seekerBottomBarItems}
+            items={activeKey === "home" ? seekerSidebarItems.map(item => ({...item,badge:undefined})) : seekerSidebarItems}
+            bottomItems={activeKey === "home" ? seekerBottomBarItems.map(item => ({...item,badge:undefined})) : seekerBottomBarItems}
             activeKey={shownKey}
             onSelect={handleSelect}
             collapsed={collapsed}

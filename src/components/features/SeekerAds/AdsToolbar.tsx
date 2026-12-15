@@ -8,6 +8,7 @@ const SORT_OPTIONS: { value: SeekerAdsSort; label: string }[] = [
   { value: "newest", label: "جدیدترین" },
   { value: "deadline", label: "نزدیک‌ترین مهلت" },
   { value: "match", label: "بیشترین تطابق" },
+  { value: "highest", label: "بیشترین مبلغ" },
 ];
 
 interface AdsToolbarProps {
@@ -41,7 +42,7 @@ export function AdsToolbar({ query, onQueryChange, sort, onSortChange }: AdsTool
             type="search"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="جست‌وجو در عنوان آگهی، مهارت یا کارفرما"
+            placeholder="جست‌وجو در عنوان آگهی"
             className={`${FIELD} ps-9 pe-3 placeholder:text-text-secondary`}
           />
           <Search

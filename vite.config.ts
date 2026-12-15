@@ -15,6 +15,8 @@ export default defineConfig({
   },
 
   server: {
+      host : '0.0.0.0' ,
+      allowedHosts : ['zedlancer.fpna.ir'] ,
     proxy: {
       "/api": {
         target: "https://senoghteh.fpna.ir",

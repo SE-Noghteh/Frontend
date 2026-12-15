@@ -6,7 +6,7 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import { seekerDropdownColors } from "@/data/seekerDropdownColors";
 import { FileDropZone } from "@/components/ui/FileDropZone";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -16,18 +16,19 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { CollabStepper } from "@/components/features/SeekerCollabDetail/CollabStepper";
 import { AdKindTag } from "@/components/features/SeekerAds/AdKindTag";
-import { AgreementChangeTermsDialog } from "@/components/features/EmployerAgreement/AgreementChangeTermsDialog";
+import { SeekerChangeTermsDialog } from "@/components/features/SeekerCollabDetail/SeekerChangeTermsDialog";
+import { MyMessageCard } from "@/components/features/SeekerRequestDetail/MyMessageCard";
+import { isRequestPhase } from "@/services/Seeker/seekerRequestLifecycle";
 import { AgreementVersionList } from "@/components/features/EmployerAgreement/AgreementVersionList";
 import { CollaborationRatingForm } from "@/components/features/Collaboration/CollaborationRatingForm";
 import { AdFormField } from "@/components/features/EmployerCreateAd/AdFormField";
 import { useOpportunity } from "@/hooks/useOpportunity";
 import { useSeekerAgreement, useSeekerWorkflow, useSeekerCollaborationCards, useSeekerIdentity, seekerAgreementKey, seekerWorkflowKey, seekerApplicationKey } from "@/hooks/useSeekerCollaboration";
 import { agreementFromApi } from "@/services/Employer/agreementApi";
-import { employerRole, type ServerRating, type ServerChange, type ServerTerms } from "@/services/Employer/agreementWorkflowApi";
+import { employerRole, type ServerRating, type ServerChange } from "@/services/Employer/agreementWorkflowApi";
 import * as api from "@/services/Seeker/seekerCollaborationApi";
 import { agreementView, serverLabel } from "@/services/Seeker/seekerAgreementView";
 import { formatToman, formatJalaliDate } from "@/utils/formatToman";
-import { normalizeAdDeadline } from "@/utils/employerAdStatus";
 import { useToastStore } from "@/store/ui/useToastStore";
 import type { EmployerAgreement } from "@/types/Agreement/agreement";
 
@@ -59,11 +60,11 @@ function deliveryOrPayoutStarted(agreement: api.SeekerAgreement, workflow?: Seek
     ));
 }
 function changeStageAvailable(agreement: api.SeekerAgreement, workflow?: SeekerWorkflow) {
-  return liveStatuses.includes(agreement.status) && !!workflow?.deliveries.data &&
+  return agreement.status === "in_progress" && !!workflow?.deliveries.data &&
     !workflow.deliveries.error && !workflow.settlement.error &&
     !deliveryOrPayoutStarted(agreement, workflow);
 }
-const changeStageError = "در مرحله تحویل، اصلاح خروجی یا واریز، ثبت درخواست تغییر شرایط مجاز نیست.";
+const changeStageError = "درخواست تغییر شرایط فقط در مرحله انجام کار، پیش از تحویل و تسویه، امکان‌پذیر است.";
 const employerApproved = (c: ServerChange) => c.decisions?.some(d => employerRole(d.role) && ["approve", "approved"].includes(d.decision ?? ""));
 const awaitingEmployer = (c: ServerChange) => c.proposed_by === "job_seeker" && pendingChange(c) && !paymentStatuses.includes(c.status ?? "") && !employerApproved(c) && c.status !== "awaiting_job_seeker_approval" && !waitingParentChange(c);
 const canSeekerDecideChange = (c: ServerChange) => pendingChange(c) && !paymentStatuses.includes(c.status ?? "") && !waitingParentChange(c) && !["awaiting_employer", "awaiting_employer_approval"].includes(c.status ?? "") && !c.decisions?.some(d => d.role === "job_seeker") && (employerRole(c.proposed_by) || (c.proposed_by === "job_seeker" && (["awaiting_seeker", "awaiting_job_seeker_approval"].includes(c.status ?? "") || employerApproved(c))));
@@ -82,8 +83,9 @@ function Row({title,children}:{title:string;children:ReactNode}) {return <div cl
 function Item({children}:{children:ReactNode}) {return <article className="flex flex-col gap-2 rounded-xl border border-border-soft p-3 text-label">{children}</article>;}
 function ErrorNote({error}:{error?:string}) {return error?<Notice tone="error">{error}</Notice>:null;}
 
-export default function SeekerCollabDetailPage() {
-  const {collabId} = useParams(); const q=useSeekerAgreement(collabId); const raw=q.data;
+export default function SeekerCollabDetailPage({contractId,requestContext}:{contractId?:string;requestContext?:{id:string;message:string;sentAt:string}} = {}) {
+  const params = useParams(); const collabId=contractId??params.collabId; const q=useSeekerAgreement(collabId); const raw=q.data;
+  const navigate=useNavigate();
   const identity=useSeekerIdentity();
   const workflow=useSeekerWorkflow(raw?String(raw.id):undefined, raw?.opportunity_type==="internship");
   const cards=useSeekerCollaborationCards();
@@ -101,6 +103,8 @@ export default function SeekerCollabDetailPage() {
   if(q.isPending)return <SectionCard>در حال دریافت قرارداد...</SectionCard>;
   if(!raw)return <SectionCard><Notice tone="error">{api.seekerApiError(q.error)}</Notice><Button variant="secondary" onClick={()=>void q.refetch()}>تلاش مجدد</Button><ButtonLink to="/seeker/collabs" variant="text">بازگشت</ButtonLink></SectionCard>;
   const id=String(raw.id), a=agreementFromApi(raw), w=workflow.data;
+  if(!busy && !requestContext && isRequestPhase(raw.status) && raw.job_application_id) return <Navigate to={`/seeker/requests/${raw.job_application_id}`} replace/>;
+  if(!busy && requestContext && !isRequestPhase(raw.status)) return <Navigate to={`/seeker/collabs/${id}`} replace/>;
   const versions=w?.versions.data??raw.workflow?.versions??[], changes=w?.changes.data??raw.workflow?.change_requests??[], deliveries=w?.deliveries.data??raw.workflow?.deliveries??[], reports=w?.reports.data??raw.workflow?.reports??[], ratings=[...(w?.ratings.data??[]),...(raw.workflow?.ratings??[])];
   const dispute=w?.dispute.data??raw.workflow?.dispute, settlement=w?.settlement.data??raw.workflow?.settlement, schedule=w?.schedule.data??raw.payment_schedule;
   const preview=!q.isError ? settlementPreviewFromApi(raw) : undefined;
@@ -119,7 +123,7 @@ export default function SeekerCollabDetailPage() {
   const showParentStep = raw.requires_parent_approval === true || profileRequiresParent === true || parentWaiting || raw.status === "parent_rejected";
   const earlyStage = ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment"].includes(raw.status);
   const parentStepActive = showParentStep && earlyStage && parentWaiting;
-  const view = parentStepActive ? { ...baseView, label: "در انتظار تأیید والد", tone: "warning" as const } : showParentStep && raw.status === "awaiting_employer_payment" && parentUnverified ? { ...baseView, label: "نیازمند بررسی تأیید والد", tone: "warning" as const } : baseView;
+  const view = parentWaiting && !earlyStage ? {...baseView,label:"در انتظار تأیید والد برای تغییر شرایط",tone:"warning" as const} : parentStepActive ? { ...baseView, label: "در انتظار تأیید والد", tone: "warning" as const } : showParentStep && raw.status === "awaiting_employer_payment" && parentUnverified ? { ...baseView, label: "نیازمند بررسی تأیید والد", tone: "warning" as const } : baseView;
   const steps: typeof baseView.steps = !showParentStep ? baseView.steps :
     parentStepActive ? ["done", "current", "upcoming", "upcoming", "upcoming", "upcoming"] :
     raw.status === "parent_rejected" ? ["done", "failed", "upcoming", "upcoming", "upcoming", "upcoming"] :
@@ -133,14 +137,14 @@ export default function SeekerCollabDetailPage() {
   const deliveryWaiting=!!latest&&!latest.decided_at&&(!latest.decision||["pending","submitted","awaiting_review"].includes(latest.decision));
   const canDecide=ready&&!parentWaiting&&actionAllowed(raw,"decide_agreement")&&raw.status==="awaiting_job_seeker_approval"&&!!raw.active_version_id&&!expired(raw.seeker_decision_deadline)&&!!w?.changes.data&&!changes.some(pendingChange);
   const changeStageBlocked=deliveryOrPayoutStarted(raw,w);
-  const canChange=ready&&!parentWaiting&&actionAllowed(raw,"propose_change")&&changeStageAvailable(raw,w)&&!disputeOpen&&!currentChange&&!!raw.active_version_id&&!!w?.versions.data&&!!w?.changes.data;
+  const canChange=ready&&!parentWaiting&&!parentUnverified&&actionAllowed(raw,"propose_change")&&changeStageAvailable(raw,w)&&!disputeOpen&&!currentChange&&!!raw.active_version_id&&!!w?.versions.data&&!!w?.changes.data;
   const canDeliver=ready&&!parentWaiting&&!parentUnverified&&working&&!disputeOpen&&!deliveryWaiting&&!!w?.deliveries.data&&(!latest||["request_revision","revision_requested"].includes(latest.decision??""));
   const unpaidAfterDeadline = (value: api.SeekerAgreement) => value.status === "awaiting_employer_payment" && expired(value.payment_deadline) && !["held", "simulated", "requires_reconciliation"].includes(value.payment_status ?? "") && !(typeof value.held_amount_toman === "number" && value.held_amount_toman > 0);
   const canCancel=ready&&!parentWaiting&&!parentUnverified&&unpaidAfterDeadline(raw);
   const ownRating=ratings.find(r=>r.role==="job_seeker");
   async function submit(event:FormEvent){event.preventDefault(); if(!dialog)return;const d=dialog;
     if(d.kind==="delivery") {if(files.length>5||files.some(f=>!deliveryMime(f))){setError("حداکثر ۵ فایل PDF، PNG یا JPEG مجاز است.");return;}if(!description.trim()&&!links.trim()&&!files.length){setError("توضیح، پیوند یا فایل تحویل را وارد کنید.");return;}if(links.split(/\n+/).filter(s=>s.trim()).length>20){setError("حداکثر ۲۰ پیوند مجاز است.");return;}}
-    await run(async()=>{const fresh=await api.getSeekerAgreement(id);if(settlementPreviewFromApi(fresh))throw new Error("تحویل نهایی تأیید شده است؛ صفحه را به‌روز کنید.");if(fresh.status!==raw!.status)throw new Error("وضعیت قرارداد تغییر کرده است. دوباره بررسی کنید.");
+    const ok = await run(async()=>{const fresh=await api.getSeekerAgreement(id);if(settlementPreviewFromApi(fresh))throw new Error("تحویل نهایی تأیید شده است؛ صفحه را به‌روز کنید.");if(fresh.status!==raw!.status)throw new Error("وضعیت قرارداد تغییر کرده است. دوباره بررسی کنید.");
       switch(d.kind){
         case "decision": {
           if(fresh.active_version_id!==d.version||fresh.status!=="awaiting_job_seeker_approval"||expired(fresh.seeker_decision_deadline))throw new Error("نسخه یا مهلت قرارداد تغییر کرده است.");
@@ -160,21 +164,30 @@ export default function SeekerCollabDetailPage() {
         case "dispute":return api.openDispute(id,description.trim());
       }
     },()=>setDialog(null));
+    if(ok&&d.kind==="decision"&&d.decision==="approve"){
+      // Do not move on a failed request or assume a successful response changed the stage.
+      try{const confirmed=await api.getSeekerAgreement(id);if(!isRequestPhase(confirmed.status)){toast({tone:"success",title:"شرایط را تأیید کردید",description:"ادامه فرایند از بخش همکاری‌ها قابل پیگیری است."});navigate(`/seeker/collabs/${id}`,{replace:true});}else{toast({tone:"info",title:"تصمیم ثبت شد",description:"منتظر به‌روزرسانی وضعیت قرارداد از سرور باشید."});}}catch{toast({tone:"info",title:"تصمیم ثبت شد",description:"برای مشاهده وضعیت جدید، صفحه را به‌روز کنید."});}
+    }
   }
   const dialogTitle=dialog?.kind==="decision"?(dialog.decision==="approve"?"تأیید شرایط قرارداد":"رد شرایط قرارداد"):dialog?.kind==="change"?(dialog.decision==="approve"?"تأیید تغییر شرایط":"رد تغییر شرایط"):dialog?.kind==="delivery"?"ثبت تحویل":dialog?.kind==="report"?"گزارش مشکل":dialog?.kind==="dispute"?"ثبت اختلاف":"لغو همکاری";
   return <div className="flex flex-col gap-4 lg:gap-5">
-    <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/seeker/collabs"},{label:"جزئیات همکاری"}]} title={a.title} subtitle={card?.employer_name??opportunity.data?.employerName??`شناسه کارفرما: ${raw.employer_id??"—"}`} eyebrow={<><AdKindTag kind={a.opportunityType==="internship"?"internship":"work"}/><StatusChip tone={view.tone}>{view.label}</StatusChip></>} />
+    <PageHeader breadcrumb={requestContext?[{label:"درخواست‌های من",to:"/seeker/requests"},{label:"جزئیات درخواست"}]:[{label:"همکاری‌ها",to:"/seeker/collabs"},{label:"جزئیات همکاری"}]} title={a.title} subtitle={card?.employer_name??opportunity.data?.employerName??`شناسه کارفرما: ${raw.employer_id??"—"}`} eyebrow={<><AdKindTag kind={a.opportunityType==="internship"?"internship":"work"}/><StatusChip tone={view.tone}>{requestContext&&raw.status==="awaiting_job_seeker_approval"&&!parentWaiting?"پذیرفته‌شده؛ نیازمند تأیید شما":view.label}</StatusChip></>} />
     <CollabStepper steps={steps} requiresParent={showParentStep}/>
+    {requestContext&&raw.status==="awaiting_job_seeker_approval"&&!parentWaiting&&<Notice tone="warning">کارفرما درخواست شما را پذیرفته است. شرایط قرارداد را بررسی کنید و در صورت موافقت، آن را تأیید کنید. بعد از تأیید، ادامه مراحل در بخش همکاری‌ها نمایش داده می‌شود.</Notice>}
+    {!requestContext&&!parentWaiting&&raw.status==="awaiting_employer_payment"&&!parentUnverified&&<Notice tone="info">تأییدهای لازم انجام شده است. اکنون نوبت پرداخت کارفرماست؛ فعلاً نیازی به اقدام شما نیست.</Notice>}
+    {!requestContext&&!parentWaiting&&raw.status==="in_progress"&&!preview&&<Notice tone="info">{disputeOpen?"اختلاف ثبت شده است و در انتظار رسیدگی است.":deliveryWaiting?"خروجی ارسال شده؛ منتظر بررسی کارفرما باشید.":canDeliver?(latest?"اصلاحات خواسته‌شده را بررسی و نسخه اصلاح‌شده را تحویل دهید.":"همکاری آغاز شده است. خروجی را تا مهلت تحویل در همین صفحه ارسال کنید."):"وضعیت فعلی همکاری و مراحل تحویل را در همین صفحه پیگیری کنید."}</Notice>}
+    {raw.status==="parent_rejected"&&<Notice tone="error">والد شرایط این همکاری را تأیید نکرده است. این همکاری در بخش همکاری‌های پایان‌یافته باقی می‌ماند.</Notice>}
+    
     {preview&&<Notice tone="success">{preview.unpaid?"تبریک! دوره بدون کمک‌هزینه به پایان رسید.":"تبریک! تحویل نهایی شما تأیید شد."}</Notice>}
     {q.isError&&<Notice tone="error">{api.seekerApiError(q.error)}</Notice>}
     {inconsistentParent&&<Notice tone="error">طبق وضعیت حساب شما تأیید والد الزامی است، اما اطلاعات قرارداد از سرور با آن مطابقت ندارد. لطفاً برای اصلاح قرارداد با پشتیبانی تماس بگیرید.</Notice>}
     {parentUnverified&&<Notice tone="warning">تأیید لازم والد برای نسخه فعال قرارداد احراز نشده است. ادامه همکاری باید پس از بررسی این وضعیت انجام شود.</Notice>}
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
-      <div className="flex min-w-0 flex-col gap-4">
-        <SectionCard title="وضعیت همکاری"><div className="flex flex-col gap-3"><Notice tone={view.tone==="error"?"error":view.tone==="warning"?"warning":view.tone==="success"?"success":"info"}>{view.label}{raw.reason?` — ${raw.reason}`:""}</Notice>
+    <div className={`grid items-start gap-4 lg:gap-5 ${requestContext?"lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]":"lg:grid-cols-[minmax(0,1fr)_20rem]"}`}>
+      <div className={`flex min-w-0 flex-col gap-4 ${requestContext?"order-2":""}`}>
+        <SectionCard title={requestContext?"تأیید شرایط همکاری":"وضعیت همکاری"}><div className="flex flex-col gap-3"><Notice tone={view.tone==="error"?"error":view.tone==="warning"?"warning":view.tone==="success"?"success":"info"}>{view.label}{raw.reason?` — ${raw.reason}`:""}</Notice>
           {raw.status==="scheduled"&&<Row title="تاریخ شروع">{date(raw.starts_at)}</Row>}
           {raw.status==="awaiting_job_seeker_approval"&&!parentWaiting&&<Row title="مهلت تصمیم کارجو">{date(raw.seeker_decision_deadline)}</Row>}
-          {parentWaiting&&<><Notice tone="info">{parentWaitMessage}</Notice>{raw.parent_decision_deadline&&<Row title="مهلت تصمیم والد">{date(raw.parent_decision_deadline)}</Row>}</>}
+          {parentWaiting&&<><Notice tone="info">{raw.status==="in_progress"?"شرایط پیشنهادی جدید در انتظار تأیید والد است. تا اعلام نتیجه و اعمال نسخه جدید، شرایط فعلی قرارداد معتبر می‌ماند.":parentWaitMessage}</Notice>{raw.parent_decision_deadline&&<Row title="مهلت تصمیم والد">{date(raw.parent_decision_deadline)}</Row>}</>}
           {!parentWaiting&&parentChangeApproved&&<Notice tone="success">والد پیشنهاد تغییر شرایط همکاری را تأیید کرده است.{raw.status === "awaiting_employer_payment" ? " وضعیت پرداخت در همین صفحه نمایش داده می‌شود." : " وضعیت فعلی قرارداد را در بالا مشاهده کنید."}</Notice>}
           {!parentWaiting&&parentChangeRejected&&<Notice tone="warning">والد پیشنهاد تغییر شرایط همکاری را رد کرده است. وضعیت فعلی قرارداد را در بالا مشاهده کنید.</Notice>}
           {!parentWaiting&&!parentChangeApproved&&!parentChangeRejected&&consent === "approved"&&<Notice tone="success">والد نسخه فعال قرارداد را تأیید کرده است.</Notice>}
@@ -184,8 +197,8 @@ export default function SeekerCollabDetailPage() {
         </div></SectionCard>
         <SectionCard title="تغییر شرایط و نسخه‌های قرارداد"><div className="flex flex-col gap-3"><ErrorNote error={w?.changes.error??w?.versions.error}/>
           {canChange&&<Button variant="secondary" onClick={()=>setEditing(visible)}>درخواست تغییر شرایط</Button>}
-          {changeStageBlocked&&<Notice tone="info">{changeStageError}</Notice>}
-          {changes.map(c=><Item key={c.id}><b>پیشنهاد {serverLabel(c.proposed_by)}</b><Row title="وضعیت">{waitingParentChange(c)?"در انتظار تأیید والد":serverLabel(c.status)}</Row>{awaitingEmployer(c)&&<Notice tone="info">درخواست تغییر شرایط شما ثبت شد؛ کارفرما در حال بررسی است.</Notice>}{c.proposed_by==="job_seeker"&&canSeekerDecideChange(c)&&<Notice tone="success">کارفرما تغییر شرایط را پذیرفته است. شرایط را دوباره بررسی و تأیید کنید.</Notice>}<Row title="مبلغ پیشنهادی">{amount(c.terms?.amount_toman)}</Row><Row title="تحویل">{date(c.terms?.delivery_deadline)}</Row>{c.terms?.start_date&&<Row title="شروع">{date(c.terms.start_date)}</Row>}{c.terms?.duration_months!==undefined&&<Row title="مدت (ماه)">{c.terms.duration_months}</Row>}{c.terms?.payment_mode&&<Row title="شیوه پرداخت">{serverLabel(c.terms.payment_mode)}</Row>}{c.terms?.description&&<p className="whitespace-pre-wrap break-words">{c.terms.description}</p>}{c.reason&&<p className="break-words">{c.reason}</p>}{active&&ready&&!parentWaiting&&!!w?.changes.data&&canSeekerDecideChange(c)&&<div className="flex gap-2"><Button onClick={()=>open({kind:"change",change:c,decision:"approve"})}>تأیید تغییر</Button><Button variant="secondary" color="error" onClick={()=>open({kind:"change",change:c,decision:"reject"})}>رد تغییر</Button></div>}</Item>)}
+          {(changeStageBlocked||raw.status!=="in_progress")&&<Notice tone="info">{changeStageError}</Notice>}
+          {changes.map(c=><Item key={c.id}><b>پیشنهاد {serverLabel(c.proposed_by)}</b><Row title="وضعیت">{waitingParentChange(c)?"در انتظار تأیید والد":serverLabel(c.status)}</Row>{awaitingEmployer(c)&&<Notice tone="info">درخواست تغییر شرایط شما ثبت شد؛ کارفرما در حال بررسی است.</Notice>}{c.proposed_by==="job_seeker"&&canSeekerDecideChange(c)&&<Notice tone="success">کارفرما تغییر شرایط را پذیرفته است. شرایط را دوباره بررسی و تأیید کنید.</Notice>}<Row title="مبلغ پیشنهادی">{amount(c.terms?.amount_toman)}</Row><Row title="تحویل">{date(c.terms?.delivery_deadline)}</Row>{c.terms?.start_date&&<Row title="شروع">{date(c.terms.start_date)}</Row>}{c.terms?.duration_months!==undefined&&<Row title="مدت (ماه)">{c.terms.duration_months}</Row>}{c.terms?.payment_mode&&<Row title="شیوه پرداخت">{serverLabel(c.terms.payment_mode)}</Row>}{c.terms?.description&&<p className="whitespace-pre-wrap break-words">{c.terms.description}</p>}{Array.isArray(c.terms?.deliverables)&&c.terms.deliverables.length>0&&<Row title="خروجی‌های پیشنهادی"><span className="whitespace-pre-wrap">{c.terms.deliverables.join("\n")}</span></Row>}{c.reason&&<p className="break-words">{c.reason}</p>}{active&&ready&&!parentWaiting&&!!w?.changes.data&&canSeekerDecideChange(c)&&<div className="flex gap-2"><Button onClick={()=>open({kind:"change",change:c,decision:"approve"})}>تأیید تغییر</Button><Button variant="secondary" color="error" onClick={()=>open({kind:"change",change:c,decision:"reject"})}>رد تغییر</Button></div>}</Item>)}
           {!changes.length&&!w?.changes.error&&<p className="text-caption text-text-secondary">درخواست تغییر ثبت نشده است.</p>}
         </div></SectionCard>
         {versions.length>0&&<AgreementVersionList agreement={visible}/>}
@@ -196,9 +209,9 @@ export default function SeekerCollabDetailPage() {
         {preview&&<PreviewRatingCard key={preview.key} storageKey={preview.key} role="seeker" canSubmit={!busy&&!q.isError} ownServerRating={rating(ownRating)} otherServerRating={rating(ratings.find(r=>employerRole(r.role)))}/>}
         {!preview&&(raw.status==="completed"||ratings.length>0)&&<SectionCard title="ارزیابی همکاری"><div className="flex flex-col gap-3"><ErrorNote error={w?.ratings.error}/><CollaborationRatingForm title="نظر کارجو درباره کارفرما" value={rating(ownRating)} onSubmit={ready&&!!w?.ratings.data&&raw.status==="completed"&&!ownRating?(score,comment)=>{void run(()=>api.rateAgreement(id,score,comment));return true;}:undefined}/><CollaborationRatingForm title="نظر کارفرما درباره کارجو" value={rating(ratings.find(r=>employerRole(r.role)))}/></div></SectionCard>}
       </div>
-      <div className="flex min-w-0 flex-col gap-4"><SectionCard title="شرایط توافق‌شده"><div className="flex flex-col gap-3"><Row title="مبلغ قرارداد">{amount(raw.amount_toman)}</Row>{raw.payment_status!=="simulated"&&<Row title="مبلغ در امانت">{amount(raw.held_amount_toman)}</Row>}<Row title="تاریخ شروع">{date(a.startDate)}</Row><Row title="مهلت تحویل">{date(a.deliveryDate)}</Row>{terms?.duration_months!==undefined&&<Row title="مدت (ماه)">{terms.duration_months}</Row>}{(terms?.payment_mode??raw.payment_mode)&&<Row title="شیوه پرداخت">{serverLabel(terms?.payment_mode??raw.payment_mode)}</Row>}<Row title="نیاز به تأیید والد">{consent === "unknown" ? "نامشخص" : consent === "not-required" ? "ندارد" : "دارد"}</Row>{consent !== "not-required"&&<Row title="وضعیت تأیید والد">{parentWaiting ? "در انتظار تأیید والد" : raw.status === "awaiting_job_seeker_approval" && consent === "pending" ? "پس از تأیید کارجو" : parentConsentLabels[consent]}</Row>}{terms?.description&&<p className="whitespace-pre-wrap break-words text-label">{terms.description}</p>}<b className="text-label">خروجی‌های مورد انتظار</b><p className="whitespace-pre-wrap break-words text-label">{visible.deliverables}</p></div></SectionCard><SectionCard title="کارفرما"><p className="text-label">{card?.employer_name??opportunity.data?.employerName??`شناسه کارفرما: ${raw.employer_id??"—"}`}</p><ButtonLink to={`/seeker/ads/${raw.job_posting_id}`} variant="secondary" size="sm" className="mt-3">مشاهده آگهی</ButtonLink></SectionCard></div>
+      <div className={`flex min-w-0 flex-col gap-4 ${requestContext?"order-1":""}`}><SectionCard title={requestContext?"شرایط پیشنهادی قرارداد":"شرایط توافق‌شده"}><div className="flex flex-col gap-3"><Row title="مبلغ قرارداد">{amount(raw.amount_toman)}</Row>{raw.payment_status!=="simulated"&&<Row title="مبلغ در امانت">{amount(raw.held_amount_toman)}</Row>}<Row title="تاریخ شروع">{date(a.startDate)}</Row><Row title="مهلت تحویل">{date(a.deliveryDate)}</Row>{terms?.duration_months!==undefined&&<Row title="مدت (ماه)">{terms.duration_months}</Row>}{(terms?.payment_mode??raw.payment_mode)&&<Row title="شیوه پرداخت">{serverLabel(terms?.payment_mode??raw.payment_mode)}</Row>}<Row title="نیاز به تأیید والد">{consent === "unknown" ? "نامشخص" : consent === "not-required" ? "ندارد" : "دارد"}</Row>{consent !== "not-required"&&<Row title="وضعیت تأیید والد">{parentWaiting ? "در انتظار تأیید والد" : raw.status === "awaiting_job_seeker_approval" && consent === "pending" ? "پس از تأیید کارجو" : parentConsentLabels[consent]}</Row>}{terms?.description&&<p className="whitespace-pre-wrap break-words text-label">{terms.description}</p>}<b className="text-label">خروجی‌های مورد انتظار</b><p className="whitespace-pre-wrap break-words text-label">{visible.deliverables}</p></div></SectionCard>{requestContext&&<MyMessageCard message={requestContext.message||"پیامی برای کارفرما ثبت نشده است."}/>}<SectionCard title="کارفرما"><p className="text-label">{card?.employer_name??opportunity.data?.employerName??`شناسه کارفرما: ${raw.employer_id??"—"}`}</p><ButtonLink to={`/seeker/ads/${raw.job_posting_id}`} variant="secondary" size="sm" className="mt-3">مشاهده آگهی</ButtonLink></SectionCard></div>
     </div>
-    {editing&&!preview&&<AgreementChangeTermsDialog agreement={editing} previous={null} onClose={close} onSubmit={(next,reason)=>run(async()=>{const fresh=await api.getSeekerAgreement(id);if(fresh.active_version_id!==editing.activeVersionId||fresh.status!==raw.status||!editing.activeVersionId)throw new Error("نسخه قرارداد تغییر کرده است. دوباره فرم را باز کنید.");const freshWorkflow=await api.getWorkflow(id,fresh.opportunity_type==="internship");if(!freshWorkflow.changes.data||freshWorkflow.changes.error||waitingParent(fresh,freshWorkflow.changes.data)||freshWorkflow.changes.data.some(pendingChange)||!actionAllowed(fresh,"propose_change"))throw new Error("تا پایان بررسی شرایط فعلی، ثبت درخواست تغییر جدید مجاز نیست.");if(deliveryOrPayoutStarted(fresh,freshWorkflow))throw new Error(changeStageError);if(!changeStageAvailable(fresh,freshWorkflow))throw new Error("وضعیت تحویل یا تسویه قرارداد قابل بررسی نیست؛ دوباره تلاش کنید.");const original=editing.serverTerms;const proposed:ServerTerms={...original,deliverables:original?.deliverables??next.deliverables.split(/\n+/).map(v=>v.trim()).filter(Boolean),amount_toman:next.amount,delivery_deadline:next.deliveryDate};const start=original?.start_date||normalizeAdDeadline(editing.startDate);if(start)proposed.start_date=start;if(original?.description!==undefined)proposed.description=original.description;else if(editing.description)proposed.description=editing.description;if(original?.duration_months!==undefined)proposed.duration_months=original.duration_months;if(original?.payment_mode!==undefined)proposed.payment_mode=original.payment_mode;else if(editing.paymentMode)proposed.payment_mode=editing.paymentMode;if(!proposed.deliverables.length||proposed.deliverables.length>30)throw new Error("حداکثر ۳۰ خروجی وارد کنید.");return api.proposeChange(id,editing.activeVersionId,proposed,reason);},()=>setEditing(null))}/>}
+    {editing&&!preview&&<SeekerChangeTermsDialog agreement={editing} requiresParent={showParentStep} onClose={close} onSubmit={(proposed,reason)=>run(async()=>{const fresh=await api.getSeekerAgreement(id);if(fresh.active_version_id!==editing.activeVersionId||fresh.status!=="in_progress"||!editing.activeVersionId)throw new Error("نسخه یا مرحله قرارداد تغییر کرده است. دوباره فرم را باز کنید.");const freshWorkflow=await api.getWorkflow(id,fresh.opportunity_type==="internship");if(!freshWorkflow.changes.data||freshWorkflow.changes.error||waitingParent(fresh,freshWorkflow.changes.data)||freshWorkflow.changes.data.some(pendingChange)||!actionAllowed(fresh,"propose_change"))throw new Error("تا پایان بررسی شرایط فعلی، ثبت درخواست تغییر جدید مجاز نیست.");const freshConsent=parentConsent(fresh.requires_parent_approval,fresh.status,fresh.active_version_id,freshWorkflow.versions.data??fresh.workflow?.versions,profileRequiresParent);if(!["approved","not-required"].includes(freshConsent))throw new Error("وضعیت تأیید والد برای نسخه فعال معتبر نیست.");if(!changeStageAvailable(fresh,freshWorkflow))throw new Error(changeStageError);return api.proposeChange(id,editing.activeVersionId,proposed,reason);},()=>setEditing(null))}/> }
     {dialog&&!preview&&<Dialog isOpen title={dialogTitle} onClose={close} isDismissible={!busy}><form className="flex flex-col gap-3" onSubmit={submit}>{dialog.kind==="decision"&&<Notice tone="info">تصمیم شما برای نسخه فعلی قرارداد ثبت می‌شود.</Notice>}{dialog.kind==="report"&&<AdFormField label="موضوع" value={subject} onChange={setSubject} required maxLength={200}/>}{dialog.kind==="delivery"&&<><div className="flex flex-col gap-1.5"><label htmlFor="seeker-delivery-channel" className="text-label font-bold">روش تحویل</label><Dropdown id="seeker-delivery-channel" value={deliveryChannels[channel]} options={Object.values(deliveryChannels)} onChange={label=>{const next=(Object.keys(deliveryChannels) as (keyof typeof deliveryChannels)[]).find(k=>deliveryChannels[k]===label);if(next)setChannel(next);}} colors={seekerDropdownColors} disabled={busy}/></div><FileDropZone label="فایل‌های پیوست (حداکثر ۵ فایل PDF، PNG یا JPEG)" files={files} onChange={setFiles} accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"/><AdFormField label="پیوندها (هر پیوند در یک خط)" type="textarea" rows={3} value={links} onChange={setLinks}/></>}
       <AdFormField label={dialog.kind==="delivery"?"توضیحات تحویل":"توضیحات"} type="textarea" rows={4} maxLength={dialog.kind==="delivery"||dialog.kind==="report"?5000:dialog.kind==="decision"?1000:2000} required={dialog.kind==="report"||dialog.kind==="dispute"} value={description} onChange={setDescription}/><ErrorNote error={error}/><div className="flex gap-2"><Button type="submit" loading={busy} disabled={busy||(dialog.kind==="report"&&(!subject.trim()||!description.trim()))||(dialog.kind==="dispute"&&!description.trim())}>ثبت</Button><Button variant="secondary" disabled={busy} onClick={close}>انصراف</Button></div></form></Dialog>}
   </div>;

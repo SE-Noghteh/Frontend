@@ -49,7 +49,7 @@ export async function listSeekerAgreements(): Promise<SeekerAgreement[]> {
   }
 }
 export type CollaborationTab = "all" | "active" | "completed" | "cancelled";
-export interface CollaborationCard { contract_id: number; job_posting_id: number; title: string; employer_name?: string; opportunity_type: "work" | "internship"; delivery_deadline?: string; status: AgreementStatus; settlementPreview?: boolean; progress?: { completed_steps: number; total_steps: number } }
+export interface CollaborationCard { contract_id: number; job_posting_id: number; title: string; employer_name?: string; opportunity_type: "work" | "internship"; delivery_deadline?: string; status: AgreementStatus; delivery_status?: string; dispute_status?: string; delivery_overdue?: boolean; pendingParentChange?: boolean; pendingChange?: boolean; settlementPreview?: boolean; progress?: { completed_steps: number; total_steps: number } }
 interface CollaborationPage { data: CollaborationCard[]; total: number; active_count: number; limit: number; offset: number }
 export async function listCollaborationCards(tab: CollaborationTab): Promise<{data: CollaborationCard[]; active_count: number; total: number; previews:{id:string;title:string;preview:SettlementPreview}[]}> {
   const all: CollaborationCard[] = []; const seen = new Set<number>(); let offset = 0;

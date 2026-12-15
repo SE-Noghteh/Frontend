@@ -1,0 +1,10 @@
+/* Parent-only foreground contrast. Keep shared button shapes, fills and tints.
+   Do not declare @layer components here: this route stylesheet can load before
+   index.css and establish an incorrect Tailwind cascade-layer order. */
+.parent-dashboard .btn[data-color="green"]:not([data-tone="on-dark"]) {
+  --btn-muted: var(--color-green-3);
+}
+
+.parent-dashboard .btn[data-color="green"]:is([data-variant="secondary"], [data-variant="text"]):not([data-tone="on-dark"]):not(:disabled) {
+  color: var(--color-green-2, #485037);
+}

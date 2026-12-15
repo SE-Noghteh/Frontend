@@ -25,7 +25,7 @@ function applicationToView(application: SeekerApplication) {
     contractStatus: application.contract_status,
   };
 }
-export type SeekerApplicationView = ReturnType<typeof applicationToView>;
+export type SeekerApplicationView = ReturnType<typeof applicationToView> & { pendingParentChange?: boolean; pendingChange?: boolean };
 const applicationListKey = (token: string | null) => [...seekerApplicationKey, token, "list"] as const;
 
 export function useSeekerIdentity() {
