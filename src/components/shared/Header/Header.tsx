@@ -48,8 +48,8 @@ const { pathname } = useLocation();
 const [isDropdownOpen, setIsDropdownOpen] =
   useState(false);
 
-const [confirmSeekerLogout, setConfirmSeekerLogout] = useState(false);
-const [seekerLoggingOut, setSeekerLoggingOut] = useState(false);
+const [confirmLogout, setConfirmLogout] = useState(false);
+const [loggingOut, setLoggingOut] = useState(false);
 
 const [isParentLoggingOut, setIsParentLoggingOut] =
   useState(false);
@@ -126,6 +126,8 @@ const isParent = Boolean(parentSession);
     !isParent && user?.role === "jobseeker";
 
   const seekerDashboard = isJobSeeker && pathname.startsWith("/seeker") && !!onDashboardLogout;
+
+  const compactAccountMenu = Boolean(onMenuToggle) || seekerDashboard;
 
   const isAuthenticated =
     authState || isEmployer || isParent;
@@ -322,24 +324,24 @@ const isParent = Boolean(parentSession);
                 userName={displayName}
                 role={isParent ? "parent" : isEmployer ? "employer" : "seeker"}
                 roleLabel={roleLabel}
-                compact={seekerDashboard}
+                compact={compactAccountMenu}
                 open={isDropdownOpen}
                 onToggle={() => setIsDropdownOpen(previous => !previous)}
                 onClose={() => setIsDropdownOpen(false)}
-                items={isParent ? [
+                items={compactAccountMenu ? [
+                  { label: "پروفایل", icon: UserRound, onClick: () => {}, disabled: true },
+                ] : isParent ? [
                   { label: "داشبورد من", icon: LayoutDashboard, onClick: () => navigateFromMenu("/parent/dashboard") },
                   { label: "پیگیری پرونده", icon: ClipboardList, onClick: () => navigateFromMenu("/parent/case") },
                 ] : isEmployer ? [
                   { label: "آگهی‌های من", icon: Megaphone, onClick: () => navigateFromMenu("/employer/ads") },
                   { label: "کیف پول", icon: Wallet, onClick: () => navigateFromMenu("/employer/wallet") },
-                ] : seekerDashboard ? [
-                  { label: "پروفایل", icon: UserRound, onClick: () => {}, disabled: true },
                 ] : [
                   { label: "پروفایل من", icon: UserRound, onClick: () => navigateFromMenu("/") },
                   { label: "تنظیمات", icon: Settings, onClick: () => navigateFromMenu("/") },
                 ]}
-                onLogout={seekerDashboard ? () => { setIsDropdownOpen(false); setConfirmSeekerLogout(true); } : handleLogout}
-                loggingOut={seekerDashboard ? seekerLoggingOut : parentSession?.isLoggingOut}
+                onLogout={compactAccountMenu ? () => { setIsDropdownOpen(false); setConfirmLogout(true); } : handleLogout}
+                loggingOut={loggingOut || Boolean(parentSession?.isLoggingOut)}
               />
 
             </>
@@ -349,12 +351,12 @@ const isParent = Boolean(parentSession);
 
       </div>
 
-      {seekerDashboard && confirmSeekerLogout && <Dialog isOpen title="خروج از حساب کاربری" onClose={() => setConfirmSeekerLogout(false)} isDismissible={!seekerLoggingOut}>
+      {compactAccountMenu && confirmLogout && <Dialog isOpen title="خروج از حساب کاربری" onClose={() => { if (!loggingOut) setConfirmLogout(false); }} isDismissible={!loggingOut} className={isParent || isEmployer ? "[&_[data-dialog-close]:hover]:bg-green-7" : undefined}>
         <div className="flex flex-col gap-6">
           <p className="text-label leading-7 text-text-secondary">آیا می‌خواهید از حساب کاربری خود خارج شوید؟</p>
           <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" disabled={seekerLoggingOut} onClick={() => setConfirmSeekerLogout(false)}>انصراف</Button>
-            <Button color="error" loading={seekerLoggingOut} disabled={seekerLoggingOut} onClick={async () => { setSeekerLoggingOut(true); try { await handleLogout(); } finally { setSeekerLoggingOut(false); setConfirmSeekerLogout(false); } }}>خروج از حساب کاربری</Button>
+            <Button variant="secondary" color={isParent ? "green" : "blue"} disabled={loggingOut} onClick={() => setConfirmLogout(false)}>انصراف</Button>
+            <Button color="error" loading={loggingOut} disabled={loggingOut} onClick={async () => { setLoggingOut(true); try { await handleLogout(); } finally { setLoggingOut(false); setConfirmLogout(false); } }}>خروج از حساب کاربری</Button>
           </div>
         </div>
       </Dialog>}

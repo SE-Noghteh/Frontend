@@ -1,6 +1,7 @@
 import { ChevronDown, LogOut, X, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
+import { ROLE_STYLES } from "@/constants/roles";
 import { InitialAvatar } from "@/components/ui/InitialAvatar";
 import type { UserRole } from "@/types/Landing/landing";
 
@@ -31,6 +32,8 @@ export function AccountDropdown({ userName, role, roleLabel, statusLabel, open, 
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const menuHover = role === "seeker" ? "enabled:hover:bg-peach-8" : "enabled:hover:bg-green-8";
+  const iconTone = ROLE_STYLES[role].chip;
   useEffect(() => {
     if (!open) return;
     const onOutside = (event: PointerEvent) => {
@@ -68,8 +71,8 @@ export function AccountDropdown({ userName, role, roleLabel, statusLabel, open, 
           {detail ? (
             <div className="border-b border-border-decorative py-2.5">{detail}</div>
           ) : items.map(({ label, icon: ItemIcon, onClick, disabled }) => (
-            <button key={label} type="button" onClick={onClick} disabled={disabled} title={disabled ? "این بخش هنوز فعال نیست" : undefined} className={`flex w-full items-center gap-3 text-start text-label font-bold focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-60 ${compact ? "rounded-lg px-2 py-2 enabled:hover:bg-surface-hover" : "border-b border-border-decorative py-2.5 hover:bg-surface-hover"}`}>
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-background-page text-text-secondary"><ItemIcon size={16} aria-hidden="true" /></span>
+            <button key={label} type="button" onClick={onClick} disabled={disabled} title={disabled ? "این بخش هنوز فعال نیست" : undefined} className={`flex w-full items-center gap-3 text-start text-label font-bold focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-60 ${compact ? `rounded-lg px-2 py-2 ${menuHover}` : "border-b border-border-decorative py-2.5 hover:bg-surface-hover"}`}>
+              <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${compact ? iconTone : "bg-background-page text-text-secondary"}`}><ItemIcon size={16} aria-hidden="true" /></span>
               {label}
             </button>
           ))}
