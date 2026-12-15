@@ -27,6 +27,7 @@ export const seekerBottomBarItems: SidebarNavItem[] = [
 
 /** Sidebar items that already have a page. The rest stay inert until their pages exist. */
 export const seekerRoutes: Record<string, string> = {
+  home: "/seeker",
   ads: "/seeker/ads",
   requests: "/seeker/requests",
   collabs: "/seeker/collabs",

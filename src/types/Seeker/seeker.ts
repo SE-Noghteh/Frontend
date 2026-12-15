@@ -8,7 +8,7 @@ export type SeekerAdsTab =
   | "work"
   | "internship"
   | "saved";
-export type SeekerAdsSort = "newest" | "deadline" | "match";
+export type SeekerAdsSort = "newest" | "deadline" | "match" | "highest";
 export type BudgetBucket = "under1" | "from1to3" | "over3";
 
 export type AdApplicationState =

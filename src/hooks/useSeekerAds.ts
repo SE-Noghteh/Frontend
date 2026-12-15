@@ -1,190 +1,44 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-
+import { useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { opportunityKeys } from "@/queryKeys/opportunityKeys";
-import {
-  getSeekerOpportunityPage,
-  saveOpportunity,
-  unsaveOpportunity,
-  type SeekerOpportunityQuery,
-} from "@/services/Seeker/seekerOpportunityService";
+import { getSeekerOpportunityPage, saveOpportunity, unsaveOpportunity, type SeekerOpportunityQuery } from "@/services/Seeker/seekerOpportunityService";
 import { useSeekerRequests } from "@/hooks/useSeekerCollaboration";
-import type {
-  BudgetBucket,
-  SeekerAd,
-  SeekerAdCategory,
-  SeekerAdKind,
-  SeekerAdsSort,
-  SeekerAdsTab,
-} from "@/types/Seeker/seeker";
+import type { BudgetBucket, SeekerAdsSort, SeekerAdsTab } from "@/types/Seeker/seeker";
 
 export interface SeekerAdsFilters {
-  kind: SeekerAdKind | null;
-  category: SeekerAdCategory | null;
+  category: string | null;
   budget: BudgetBucket | null;
+  workMode: string;
+  ageGroup: string;
+  skillLevel: string;
+  duration: string;
+  city: string;
 }
-
-export const EMPTY_FILTERS: SeekerAdsFilters = {
-  kind: null,
-  category: null,
-  budget: null,
-};
-
-function overlayApplicationState(
-  ads: SeekerAd[],
-  backendRequestIds: Set<string>,
-): SeekerAd[] {
-  return ads.map((ad) =>
-    backendRequestIds.has(ad.id)
-      ? { ...ad, application: "sentToEmployer" as const }
-      : ad,
-  );
-}
-
+export const EMPTY_FILTERS: SeekerAdsFilters = {category:null,budget:null,workMode:"",ageGroup:"",skillLevel:"",duration:"",city:""};
+const LIMIT=20;
 export function useSeekerAds() {
-  const queryClient = useQueryClient();
-  const { requests } = useSeekerRequests();
-
-  const [tab, setTab] = useState<SeekerAdsTab>("all");
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SeekerAdsSort>("newest");
-  const [filters, setFilters] =
-    useState<SeekerAdsFilters>(EMPTY_FILTERS);
-
-  const hasActiveFilters =
-    filters.kind !== null ||
-    filters.category !== null ||
-    filters.budget !== null;
-
-  const dashboardQuery: SeekerOpportunityQuery = {
-    tab,
-    query,
-    sort,
-    category: filters.category,
-    budget: filters.budget,
-    limit: 100,
-    offset: 0,
-  };
-
-  const pageQuery = useQuery({
-    queryKey: opportunityKeys.dashboard(dashboardQuery),
-    queryFn: () => getSeekerOpportunityPage(dashboardQuery),
-    placeholderData: keepPreviousData,
-  });
-
-  const recommendedQueryConfig: SeekerOpportunityQuery = {
-    tab: "recommended",
-    query: "",
-    sort: "match",
-    category: null,
-    budget: null,
-    limit: 3,
-    offset: 0,
-  };
-
-  const recommendedQuery = useQuery({
-    queryKey: opportunityKeys.dashboard(recommendedQueryConfig),
-    queryFn: () => getSeekerOpportunityPage(recommendedQueryConfig),
-    placeholderData: keepPreviousData,
-  });
-
-  const saveMutation = useMutation({
-    mutationFn: async ({
-      id,
-      saved,
-    }: {
-      id: string;
-      saved: boolean;
-    }) => {
-      if (saved) await unsaveOpportunity(id);
-      else await saveOpportunity(id);
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: opportunityKeys.all,
-      });
-    },
-  });
-
-  const backendRequestIds = useMemo(
-    () =>
-      new Set(
-        requests
-          .filter(
-            (request) =>
-              request.sourceOpportunityId,
-          )
-          .map((request) => request.sourceOpportunityId as string),
-      ),
-    [requests],
-  );
-
-  const serverAds = pageQuery.data?.data ?? [];
-
-  const ads = useMemo(() => {
-    let result = overlayApplicationState(
-      serverAds,
-      backendRequestIds,
-    );
-
-    // Swagger dashboard uses one `tab`, so a kind filter is applied locally
-    // when it needs to be combined with tabs such as `saved` or `for_me`.
-    if (filters.kind) {
-      result = result.filter((ad) => ad.kind === filters.kind);
-    }
-
-    return result;
-  }, [backendRequestIds, filters.kind, serverAds]);
-
-  const recommendedAds = useMemo(
-    () =>
-      overlayApplicationState(
-        recommendedQuery.data?.data ?? [],
-        backendRequestIds,
-      ),
-    [backendRequestIds, recommendedQuery.data?.data],
-  );
-
-  const toggleSaved = (adId: string) => {
-    const ad =
-      ads.find((item) => item.id === adId) ??
-      recommendedAds.find((item) => item.id === adId);
-
-    if (!ad || saveMutation.isPending) return;
-
-    saveMutation.mutate({
-      id: adId,
-      saved: ad.saved,
-    });
-  };
-
-  const clearFilters = () => {
-    setQuery("");
-    setFilters(EMPTY_FILTERS);
-  };
-
-  return {
-    ads,
-    total: pageQuery.data?.total ?? 0,
-    recommendedAds,
-    tab,
-    setTab,
-    query,
-    setQuery,
-    sort,
-    setSort,
-    filters,
-    setFilters,
-    hasActiveFilters,
-    clearFilters,
-    toggleSaved,
-    isPending: pageQuery.isPending,
-    isFetching: pageQuery.isFetching,
-    isError: pageQuery.isError,
-  };
+  const client=useQueryClient();
+  const {requests}=useSeekerRequests();
+  const [tab,setTabState]=useState<SeekerAdsTab>("all");
+  const [params] = useSearchParams();
+  const [query,setQueryState]=useState(() => params.get("q") ?? "");
+  const [sort,setSortState]=useState<SeekerAdsSort>("newest");
+  const [filters,setFiltersState]=useState(EMPTY_FILTERS);
+  const [page,setPage]=useState(0);
+  const setTab=(value:SeekerAdsTab)=>{if(value!==tab){if(value==="recommended")setSortState("match");else if(tab==="recommended"&&sort==="match")setSortState("newest");setTabState(value);setPage(0);}};
+  const setQuery=(value:string)=>{setQueryState(value);setPage(0);};
+  const setSort=(value:SeekerAdsSort)=>{setSortState(value);setPage(0);};
+  const setFilters=(value:SeekerAdsFilters)=>{setFiltersState(value);setPage(0);};
+  const config:SeekerOpportunityQuery={tab,query,sort,...filters,limit:LIMIT,offset:page*LIMIT};
+  const result=useQuery({queryKey:opportunityKeys.dashboard(config),queryFn:()=>getSeekerOpportunityPage(config)});
+  const saveMutation=useMutation({mutationFn:async({id,saved}:{id:string;saved:boolean})=>{if(saved)await unsaveOpportunity(id);else await saveOpportunity(id);},onSuccess:()=>client.invalidateQueries({queryKey:opportunityKeys.all})});
+  const applied=new Set(requests.map(r=>r.sourceOpportunityId));
+  const ads=(result.data?.data??[]).map(ad=>applied.has(ad.id)?{...ad,application:"sentToEmployer" as const}:ad);
+  const total=result.data?.total??0;
+  const hasActiveFilters=tab!=="all"||!!query.trim()||sort!=="newest"||Object.values(filters).some(Boolean);
+  return {ads,total,tab,setTab,query,setQuery,sort,setSort,filters,setFilters,hasActiveFilters,page,setPage,pageSize:LIMIT,
+    clearFilters:()=>{setTabState("all");setQueryState("");setSortState("newest");setFiltersState(EMPTY_FILTERS);setPage(0);},
+    toggleSaved:(id:string)=>{const ad=ads.find(item=>item.id===id);if(ad&&!saveMutation.isPending)saveMutation.mutate({id,saved:ad.saved});},
+    isPending:result.isPending,isFetching:result.isFetching,isError:result.isError,refetch:result.refetch};
 }
