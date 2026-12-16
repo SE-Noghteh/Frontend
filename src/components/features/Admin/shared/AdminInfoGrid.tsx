@@ -15,13 +15,13 @@ export function AdminInfoGrid({ items }: AdminInfoGridProps) {
       {items.map((item, index) => (
         <div
           key={`${item.label}-${index}`}
-          className="group min-w-0 rounded-lg border border-border-decorative bg-ocean-8/35 px-3 py-2.5 transition-colors duration-200 hover:border-ocean-6 hover:bg-brand-peach-pale"
+          className="group min-w-0 rounded-lg border border-ocean-7/60 border-r-[3px] border-r-brand-peach bg-ocean-8/50 px-3 py-2 transition-colors duration-200 hover:border-ocean-5 hover:bg-brand-peach-soft"
         >
-          <p className="mb-1 text-caption font-medium leading-5 text-ocean-3">
+          <p className="mb-1 text-caption font-medium leading-5 text-ocean-2">
             {item.label}
           </p>
 
-          <div className="break-words text-label font-bold leading-6 text-text-primary">
+          <div className="break-words text-label font-bold leading-6 text-charcoal">
             {item.value ?? "—"}
           </div>
         </div>

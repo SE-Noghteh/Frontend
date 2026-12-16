@@ -23,9 +23,9 @@ export default function AdminPagination({
   const hasNext = offset + limit < total;
 
   return (
-    <div className="flex flex-col gap-4 border-t border-border-decorative px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm text-text-secondary">
+    <div className="flex flex-col gap-3 border-t border-border-decorative px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="text-caption text-text-secondary">
           تعداد در هر صفحه
         </span>
 
@@ -34,7 +34,7 @@ export default function AdminPagination({
           onChange={(event) =>
             onLimitChange(Number(event.target.value))
           }
-          className="rounded-lg border border-border-decorative bg-surface-card px-3 py-2 text-sm text-text-primary outline-none focus:ring-2 focus:ring-focus-ring"
+          className="rounded-lg border border-ocean-7/60 bg-surface-card px-2.5 py-1.5 text-caption text-text-primary outline-none focus:ring-2 focus:ring-ocean-4"
         >
           {[10, 20, 50, 100].map((size) => (
             <option key={size} value={size}>
@@ -43,7 +43,7 @@ export default function AdminPagination({
           ))}
         </select>
 
-        <span className="text-sm text-text-secondary">
+        <span className="text-caption text-text-secondary">
           نمایش {start} تا {end} از {total} رکورد
         </span>
       </div>
@@ -55,7 +55,7 @@ export default function AdminPagination({
           color="blue"
           size="sm"
           disabled={!hasPrevious}
-          startIcon={<ChevronRight size={16} />}
+          startIcon={<ChevronRight size={15} />}
           onClick={() =>
             onPageChange(Math.max(0, offset - limit))
           }
@@ -69,7 +69,7 @@ export default function AdminPagination({
           color="blue"
           size="sm"
           disabled={!hasNext}
-          endIcon={<ChevronLeft size={16} />}
+          endIcon={<ChevronLeft size={15} />}
           onClick={() => onPageChange(offset + limit)}
         >
           بعدی

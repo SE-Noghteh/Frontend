@@ -14,16 +14,16 @@ export function AdminPageHeader({
 }: AdminPageHeaderProps) {
   return (
     <div className="relative">
-      <div className="absolute inset-y-3 right-0 w-1 rounded-full bg-brand-peach" />
+      <div className="absolute inset-y-2.5 right-0 w-1.5 rounded-full bg-gradient-to-b from-brand-peach via-peach-4 to-ocean-3" />
 
       <SectionCard className="pr-5 sm:pr-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="w-fit rounded-full bg-brand-peach-pale px-2.5 py-1 text-caption font-medium text-ocean-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="w-fit rounded-full bg-brand-peach-soft px-2.5 py-0.5 text-caption font-semibold text-peach-2">
               پنل مدیریت
             </span>
 
-            <h1 className="text-page-title font-bold leading-tight text-text-primary">
+            <h1 className="text-page-title font-black leading-tight text-text-primary">
               {title}
             </h1>
 

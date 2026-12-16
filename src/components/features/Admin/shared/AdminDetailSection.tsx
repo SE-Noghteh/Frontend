@@ -16,12 +16,12 @@ export function AdminDetailSection({
 }: AdminDetailSectionProps) {
   return (
     <SectionCard>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-decorative pb-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="h-7 w-1 shrink-0 rounded-full bg-accent-default" />
+      <div className="-mx-3 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-border-decorative bg-brand-peach-pale/70 px-3 pb-2.5 pt-1 md:-mx-4 md:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="h-6 w-1 shrink-0 rounded-full bg-brand-peach" />
 
           <div className="min-w-0">
-            <h2 className="text-card-title font-bold leading-7 text-text-primary">
+            <h2 className="text-card-title font-bold leading-6 text-ocean-3">
               {title}
             </h2>
 

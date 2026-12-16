@@ -40,10 +40,10 @@ export function AdminDocumentLink({
   };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 rounded-xl border border-border-decorative bg-surface-card p-3 transition-colors duration-150 hover:border-ocean-6 sm:min-w-[240px]">
-      <div className="flex items-center gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-ocean-8 text-ocean-3">
-          <FileText size={20} />
+    <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5 rounded-xl border border-border-decorative bg-surface-card p-2.5 transition-colors duration-150 hover:border-ocean-5 hover:bg-brand-peach-pale/50 sm:min-w-[220px]">
+      <div className="flex items-center gap-2.5">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-ocean-3 text-white">
+          <FileText size={18} />
         </div>
 
         <h3 className="min-w-0 text-label font-bold leading-6 text-text-primary">
@@ -52,7 +52,7 @@ export function AdminDocumentLink({
       </div>
 
       {available ? (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Button
             type="button"
             variant="primary"
@@ -60,7 +60,7 @@ export function AdminDocumentLink({
             size="sm"
             loading={loading}
             fullWidth
-            startIcon={<ExternalLink size={16} />}
+            startIcon={<ExternalLink size={15} />}
             onClick={handleGetDocument}
           >
             {loading ? "در حال دریافت لینک..." : "دریافت لینک مشاهده"}
@@ -71,17 +71,17 @@ export function AdminDocumentLink({
               href={documentUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-9 items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface-success px-3 py-2 text-caption font-semibold text-status-success transition-opacity hover:opacity-80"
+              className="flex min-h-8 items-center justify-center gap-2 rounded-lg border border-green-5 bg-surface-success px-3 py-1.5 text-caption font-semibold text-status-success transition-opacity hover:opacity-80"
             >
-              <ExternalLink size={15} />
+              <ExternalLink size={14} />
               باز کردن مدرک
             </a>
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-lg border border-status-error bg-surface-error p-2.5">
+            <div className="flex items-start gap-2 rounded-lg border border-status-error bg-surface-error p-2">
               <AlertCircle
-                size={16}
+                size={15}
                 className="mt-0.5 shrink-0 text-status-error"
               />
               <p className="text-caption leading-5 text-status-error">

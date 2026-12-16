@@ -396,22 +396,22 @@ export function AdminReviewPanel<T>({
 
   return (
     <SectionCard>
-      <div dir="rtl" className="space-y-6">
+      <div dir="rtl" className="space-y-4">
         {/* عنوان و وضعیت */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-semibold text-charcoal">
+            <h3 className="text-body font-bold text-ocean-3">
               بررسی و تصمیم مدیر
             </h3>
 
-            <p className="mt-1 text-sm text-charcoal-2">
+            <p className="mt-0.5 text-caption text-text-secondary">
               وضعیت نهایی بررسی این حساب را مشخص کنید.
             </p>
           </div>
 
           <StatusChip
             tone={STATUS_TONES[status]}
-            className="rounded-full px-4 py-2 text-sm font-medium"
+            className="rounded-full px-3.5 py-1.5 text-caption font-semibold"
           >
             {STATUS_LABELS[status]}
           </StatusChip>
@@ -419,9 +419,9 @@ export function AdminReviewPanel<T>({
 
         {/* حساب‌های تعیین تکلیف شده */}
         {isReviewLocked ? (
-          <div className="flex items-start gap-3 rounded-xl border border-border-soft bg-off-white p-4">
+          <div className="flex items-start gap-2.5 rounded-xl border border-ocean-7/60 bg-ocean-8/40 p-3">
             <CheckCircle2
-              size={20}
+              size={18}
               className={
                 status === "approved"
                   ? "mt-0.5 shrink-0 text-status-success"
@@ -429,7 +429,7 @@ export function AdminReviewPanel<T>({
               }
             />
 
-            <p className="text-sm leading-7 text-charcoal-1">
+            <p className="text-caption leading-6 text-charcoal-1">
               {status === "approved"
                 ? "این حساب قبلاً تأیید شده است و امکان ثبت تصمیم مجدد از این پنل وجود ندارد."
                 : "برای این حساب قبلاً درخواست اصلاح ثبت شده است. پس از ارسال مجدد اطلاعات توسط کاربر و بازگشت حساب به وضعیت انتظار بررسی، امکان بررسی دوباره فراهم می‌شود."}
@@ -438,38 +438,38 @@ export function AdminReviewPanel<T>({
         ) : (
           <>
             {/* تعداد دفعات اصلاح */}
-            <div className="flex items-center justify-between rounded-xl bg-off-white p-4">
-              <span className="text-sm text-charcoal-1">
+            <div className="flex items-center justify-between rounded-xl border border-ocean-7/60 bg-ocean-8/40 px-3 py-2.5">
+              <span className="text-caption text-charcoal-1">
                 تعداد دفعات اصلاح
               </span>
 
-              <span className="text-base font-semibold tabular-nums text-charcoal">
+              <span className="text-label font-bold tabular-nums text-ocean-3">
                 {correctionAttempts}
               </span>
             </div>
 
             {/* دلیل غیرفعال بودن بررسی */}
             {disabledReason && (
-              <div className="rounded-xl border border-status-warning bg-surface-warning p-4">
-                <p className="text-sm leading-7 text-status-warning">
+              <div className="rounded-xl border border-status-warning/30 bg-surface-warning p-3">
+                <p className="text-caption leading-6 text-status-warning">
                   {disabledReason}
                 </p>
               </div>
             )}
 
             {/* انتخاب تصمیم */}
-            <div className="space-y-4 rounded-xl border border-border-soft p-4 md:p-5">
+            <div className="space-y-3 rounded-xl border border-ocean-7/60 p-3 md:p-4">
               <div>
-                <h4 className="font-semibold text-charcoal">
+                <h4 className="text-label font-bold text-charcoal">
                   تصمیم مدیر
                 </h4>
 
-                <p className="mt-1 text-sm text-charcoal-2">
+                <p className="mt-0.5 text-caption text-charcoal-2">
                   یکی از گزینه‌های زیر را انتخاب کنید.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <Button
                   type="button"
                   color="green"
@@ -481,7 +481,7 @@ export function AdminReviewPanel<T>({
                   size="md"
                   fullWidth
                   disabled={isFormDisabled}
-                  startIcon={<CheckCircle2 size={18} />}
+                  startIcon={<CheckCircle2 size={17} />}
                   onClick={() => handleActionSelect("approved")}
                 >
                   تأیید کاربر
@@ -498,7 +498,7 @@ export function AdminReviewPanel<T>({
                   size="md"
                   fullWidth
                   disabled={isFormDisabled}
-                  startIcon={<RotateCcw size={18} />}
+                  startIcon={<RotateCcw size={17} />}
                   onClick={() => handleActionSelect("rejected")}
                 >
                   درخواست اصلاح
@@ -508,23 +508,23 @@ export function AdminReviewPanel<T>({
 
             {/* فرم درخواست اصلاح */}
             {selectedAction === "rejected" && (
-              <div className="space-y-5 rounded-xl border border-border-soft bg-brand-peach-pale p-4 md:p-5">
+              <div className="space-y-4 rounded-xl border border-peach-5/70 bg-brand-peach-pale/80 p-3 md:p-4">
                 <div>
-                  <h4 className="font-semibold text-charcoal">
+                  <h4 className="text-label font-bold text-charcoal">
                     اطلاعات درخواست اصلاح
                   </h4>
 
-                  <p className="mt-1 text-sm leading-6 text-charcoal-2">
+                  <p className="mt-0.5 text-caption leading-5 text-charcoal-2">
                     برای هر ایراد، فیلد مربوطه را انتخاب و توضیح
                     اصلاح را وارد کنید. پیام کلی مدیر اختیاری است.
                   </p>
                 </div>
 
                 {/* پیام مدیر - اختیاری */}
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-charcoal">
+                <div className="space-y-1.5">
+                  <label className="block text-caption font-semibold text-charcoal">
                     پیام مدیر
-                    <span className="mr-2 text-xs font-normal text-charcoal-2">
+                    <span className="mr-1.5 text-[11px] font-normal text-charcoal-2">
                       (اختیاری)
                     </span>
                   </label>
@@ -537,19 +537,19 @@ export function AdminReviewPanel<T>({
                     rows={3}
                     disabled={isFormDisabled}
                     placeholder="در صورت نیاز، توضیحات کلی خود را وارد کنید..."
-                    className="w-full rounded-xl border border-border-soft bg-white p-3 text-sm text-charcoal outline-none transition placeholder:text-charcoal-3 focus:border-blue focus:ring-2 focus:ring-blue/15 disabled:cursor-not-allowed disabled:bg-surface-disabled"
+                    className="w-full rounded-lg border border-border-soft bg-white p-2.5 text-caption text-charcoal outline-none transition placeholder:text-charcoal-3 focus:border-ocean-4 focus:ring-2 focus:ring-ocean-4/15 disabled:cursor-not-allowed disabled:bg-surface-disabled"
                   />
                 </div>
 
                 {/* موارد اصلاح */}
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h5 className="text-sm font-semibold text-charcoal">
+                      <h5 className="text-caption font-bold text-charcoal">
                         موارد نیازمند اصلاح
                       </h5>
 
-                      <p className="mt-1 text-xs text-charcoal-2">
+                      <p className="mt-0.5 text-[11px] text-charcoal-2">
                         عنوان فارسی را انتخاب کنید؛ نام اصلی فیلد
                         به بک‌اند ارسال می‌شود.
                       </p>
@@ -561,7 +561,7 @@ export function AdminReviewPanel<T>({
                       variant="secondary"
                       size="sm"
                       disabled={isFormDisabled}
-                      startIcon={<Plus size={16} />}
+                      startIcon={<Plus size={15} />}
                       onClick={addIssue}
                     >
                       افزودن مورد
@@ -571,10 +571,10 @@ export function AdminReviewPanel<T>({
                   {issues.map((issue, index) => (
                     <div
                       key={index}
-                      className="space-y-4 rounded-xl border border-border-soft bg-white p-4"
+                      className="space-y-3 rounded-xl border border-ocean-7/50 bg-white p-3"
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-semibold text-charcoal">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-caption font-bold text-ocean-3">
                           مورد اصلاح {index + 1}
                         </span>
 
@@ -584,7 +584,7 @@ export function AdminReviewPanel<T>({
                           variant="text"
                           size="sm"
                           disabled={isFormDisabled}
-                          startIcon={<Trash2 size={15} />}
+                          startIcon={<Trash2 size={14} />}
                           onClick={() => removeIssue(index)}
                         >
                           حذف
@@ -592,8 +592,8 @@ export function AdminReviewPanel<T>({
                       </div>
 
                       {/* انتخاب نام فیلد */}
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-charcoal-1">
+                      <div className="space-y-1.5">
+                        <label className="block text-caption font-semibold text-charcoal-1">
                           فیلد موردنظر
                           <span className="mr-1 text-status-error">*</span>
                         </label>
@@ -620,8 +620,8 @@ export function AdminReviewPanel<T>({
                         />
                       </div>
 
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-charcoal-1">
+                      <div className="space-y-1.5">
+                        <label className="block text-caption font-semibold text-charcoal-1">
                           توضیح ایراد
                           <span className="mr-1 text-status-error">
                             *
@@ -640,28 +640,28 @@ export function AdminReviewPanel<T>({
                           disabled={isFormDisabled}
                           rows={2}
                           placeholder="توضیح دهید چه چیزی باید اصلاح شود..."
-                          className="w-full rounded-lg border border-border-soft bg-white p-3 text-sm text-charcoal outline-none transition placeholder:text-charcoal-3 focus:border-blue focus:ring-2 focus:ring-blue/15 disabled:cursor-not-allowed disabled:bg-surface-disabled"
+                          className="w-full rounded-lg border border-border-soft bg-white p-2.5 text-caption text-charcoal outline-none transition placeholder:text-charcoal-3 focus:border-ocean-4 focus:ring-2 focus:ring-ocean-4/15 disabled:cursor-not-allowed disabled:bg-surface-disabled"
                         />
                       </div>
                     </div>
                   ))}
 
                   {validationErrors.fieldIssues && (
-                    <p className="text-sm leading-6 text-status-error">
+                    <p className="text-caption leading-5 text-status-error">
                       {validationErrors.fieldIssues}
                     </p>
                   )}
 
                   {issues.length === 0 && (
-                    <div className="rounded-lg border border-dashed border-border-soft bg-white p-5 text-center">
-                      <p className="text-sm text-charcoal-2">
+                    <div className="rounded-lg border border-dashed border-peach-5/70 bg-white p-4 text-center">
+                      <p className="text-caption text-charcoal-2">
                         هنوز موردی برای اصلاح اضافه نشده است.
                       </p>
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-2 border-t border-border-soft pt-4">
+                <div className="flex flex-wrap gap-2 border-t border-peach-5/60 pt-3">
                   <Button
                     type="button"
                     color="error"
@@ -689,19 +689,19 @@ export function AdminReviewPanel<T>({
           </>
         )}
 
-        {/* پیام خطا */}
+        {/* پیام خطا - همان فرم قبلی */}
         {error && (
-          <div className="rounded-xl border border-status-error bg-surface-error p-4">
-            <p className="text-sm leading-7 text-status-error">
+          <div className="rounded-xl border border-status-error bg-surface-error p-3">
+            <p className="text-caption leading-6 text-status-error">
               {error}
             </p>
           </div>
         )}
 
-        {/* پیام موفقیت */}
+        {/* پیام موفقیت - همان فرم قبلی */}
         {success && (
-          <div className="rounded-xl border border-status-success bg-surface-success p-4">
-            <p className="text-sm leading-7 text-status-success">
+          <div className="rounded-xl border border-status-success bg-surface-success p-3">
+            <p className="text-caption leading-6 text-status-success">
               {success}
             </p>
           </div>
@@ -709,13 +709,13 @@ export function AdminReviewPanel<T>({
 
         {/* تأیید نهایی عملیات */}
         {confirmationAction && canReview && (
-          <div className="space-y-4 rounded-xl border border-border-soft bg-off-white p-4 md:p-5">
+          <div className="space-y-3 rounded-xl border border-ocean-7/60 bg-off-white p-3 md:p-4">
             <div>
-              <h4 className="font-semibold text-charcoal">
+              <h4 className="text-label font-bold text-charcoal">
                 تأیید نهایی تصمیم
               </h4>
 
-              <p className="mt-2 text-sm leading-7 text-charcoal-1">
+              <p className="mt-1.5 text-caption leading-6 text-charcoal-1">
                 {confirmationAction === "approved"
                   ? "آیا از تأیید این حساب اطمینان دارید؟ با تأیید، درخواست بررسی این حساب ثبت خواهد شد."
                   : "آیا از ثبت درخواست اصلاح با موارد واردشده اطمینان دارید؟"}

@@ -19,14 +19,14 @@ export function AdminListState({
   if (loading) {
     return (
       <div
-        className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border border-border-decorative bg-surface-card"
+        className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-border-decorative bg-surface-card"
         role="status"
         aria-live="polite"
       >
-        <div className="flex size-14 items-center justify-center rounded-2xl bg-ocean-8 text-ocean-3">
-          <LoaderCircle size={28} className="animate-spin" />
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-ocean-3 text-white">
+          <LoaderCircle size={24} className="animate-spin" />
         </div>
-        <p className="text-body font-medium text-text-secondary">
+        <p className="text-label font-medium text-text-secondary">
           در حال دریافت اطلاعات...
         </p>
       </div>
@@ -36,14 +36,14 @@ export function AdminListState({
   if (error) {
     return (
       <div
-        className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border border-error/20 bg-error-soft px-5 text-center"
+        className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-status-error/30 bg-surface-error px-5 text-center"
         role="alert"
       >
-        <div className="flex size-14 items-center justify-center rounded-2xl bg-white text-status-error">
-          <AlertCircle size={28} />
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-white text-status-error">
+          <AlertCircle size={24} />
         </div>
 
-        <p className="text-body font-medium text-status-error">{error}</p>
+        <p className="text-label font-medium text-status-error">{error}</p>
 
         {onRetry && (
           <Button
@@ -61,12 +61,12 @@ export function AdminListState({
 
   if (isEmpty) {
     return (
-      <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border border-border-decorative bg-surface-card px-5 text-center">
-        <div className="flex size-16 items-center justify-center rounded-2xl bg-brand-peach-pale text-peach-3">
-          <Inbox size={30} />
+      <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-border-decorative bg-surface-card px-5 text-center">
+        <div className="flex size-14 items-center justify-center rounded-2xl bg-brand-peach-soft text-peach-2">
+          <Inbox size={26} />
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
           <h3 className="text-card-title font-bold text-text-primary">
             فهرست خالی است
           </h3>
