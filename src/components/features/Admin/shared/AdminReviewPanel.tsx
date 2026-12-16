@@ -1,14 +1,14 @@
-
 import { useState } from "react";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { Button } from "@/components/ui/Button";
+import { SectionCard } from "@/components/ui/SectionCard";
+import { StatusChip, type StatusTone } from "@/components/ui/StatusChip";
 import {
   CheckCircle2,
   Plus,
   RotateCcw,
   Trash2,
 } from "lucide-react";
-
-import { Button } from "@/components/ui/Button";
 
 import type {
   AdminFieldIssue,
@@ -58,7 +58,6 @@ interface FieldIssueForm {
 interface ValidationErrors {
   fieldIssues?: string;
 }
-
 
 const FIELD_OPTIONS: Record<ReviewEntityType, FieldOption[]> = {
   "job-seeker": [
@@ -146,6 +145,13 @@ const STATUS_LABELS: Record<ReviewStatus, string> = {
   rejected: "درخواست اصلاح ثبت شده",
 };
 
+const STATUS_TONES: Record<ReviewStatus, StatusTone> = {
+  pending: "warning",
+  pending_review: "warning",
+  approved: "success",
+  rejected: "warning",
+};
+
 export function AdminReviewPanel<T>({
   status,
   correctionAttempts,
@@ -228,12 +234,6 @@ export function AdminReviewPanel<T>({
     setValidationErrors({});
   };
 
-  /**
-   * طبق Swagger:
-   * - حداقل یک field_issue الزامی است.
-   * - field و message در هر مورد الزامی هستند.
-   * - پیام کلی مدیر اختیاری است.
-   */
   const validateCorrectionRequest = () => {
     const errors: ValidationErrors = {};
 
@@ -395,385 +395,366 @@ export function AdminReviewPanel<T>({
   };
 
   return (
-    <section
-      dir="rtl"
-      className="space-y-6 rounded-2xl border border-border-soft bg-surface-card p-5 md:p-6"
-    >
-      {/* عنوان و وضعیت */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-lg font-semibold text-charcoal">
-            بررسی و تصمیم مدیر
-          </h3>
+    <SectionCard>
+      <div dir="rtl" className="space-y-6">
+        {/* عنوان و وضعیت */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold text-charcoal">
+              بررسی و تصمیم مدیر
+            </h3>
 
-          <p className="mt-1 text-sm text-charcoal-2">
-            وضعیت نهایی بررسی این حساب را مشخص کنید.
-          </p>
-        </div>
-
-        <span
-          className={`rounded-full px-4 py-2 text-sm font-medium ${
-            status === "approved"
-              ? "bg-surface-success text-status-success"
-              : status === "rejected"
-                ? "bg-surface-warning text-status-warning"
-                : "bg-brand-peach-pale text-charcoal-1"
-          }`}
-        >
-          {STATUS_LABELS[status]}
-        </span>
-      </div>
-
-      {/* حساب‌های تعیین تکلیف شده */}
-      {isReviewLocked ? (
-        <div className="flex items-start gap-3 rounded-xl border border-border-soft bg-off-white p-4">
-          <CheckCircle2
-            size={20}
-            className={
-              status === "approved"
-                ? "mt-0.5 shrink-0 text-status-success"
-                : "mt-0.5 shrink-0 text-status-warning"
-            }
-          />
-
-          <p className="text-sm leading-7 text-charcoal-1">
-            {status === "approved"
-              ? "این حساب قبلاً تأیید شده است و امکان ثبت تصمیم مجدد از این پنل وجود ندارد."
-              : "برای این حساب قبلاً درخواست اصلاح ثبت شده است. پس از ارسال مجدد اطلاعات توسط کاربر و بازگشت حساب به وضعیت انتظار بررسی، امکان بررسی دوباره فراهم می‌شود."}
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* تعداد دفعات اصلاح */}
-          <div className="flex items-center justify-between rounded-xl bg-off-white p-4">
-            <span className="text-sm text-charcoal-1">
-              تعداد دفعات اصلاح
-            </span>
-
-            <span className="text-base font-semibold tabular-nums text-charcoal">
-              {correctionAttempts}
-            </span>
+            <p className="mt-1 text-sm text-charcoal-2">
+              وضعیت نهایی بررسی این حساب را مشخص کنید.
+            </p>
           </div>
 
-          {/* دلیل غیرفعال بودن بررسی */}
-          {disabledReason && (
-            <div className="rounded-xl border border-status-warning bg-surface-warning p-4">
-              <p className="text-sm leading-7 text-status-warning">
-                {disabledReason}
-              </p>
-            </div>
-          )}
+          <StatusChip
+            tone={STATUS_TONES[status]}
+            className="rounded-full px-4 py-2 text-sm font-medium"
+          >
+            {STATUS_LABELS[status]}
+          </StatusChip>
+        </div>
 
-          {/* انتخاب تصمیم */}
-          <div className="space-y-4 rounded-xl border border-border-soft p-4 md:p-5">
-            <div>
-              <h4 className="font-semibold text-charcoal">
-                تصمیم مدیر
-              </h4>
+        {/* حساب‌های تعیین تکلیف شده */}
+        {isReviewLocked ? (
+          <div className="flex items-start gap-3 rounded-xl border border-border-soft bg-off-white p-4">
+            <CheckCircle2
+              size={20}
+              className={
+                status === "approved"
+                  ? "mt-0.5 shrink-0 text-status-success"
+                  : "mt-0.5 shrink-0 text-status-warning"
+              }
+            />
 
-              <p className="mt-1 text-sm text-charcoal-2">
-                یکی از گزینه‌های زیر را انتخاب کنید.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Button
-                type="button"
-                color="green"
-                variant={
-                  selectedAction === "approved"
-                    ? "primary"
-                    : "secondary"
-                }
-                size="md"
-                fullWidth
-                disabled={isFormDisabled}
-                startIcon={<CheckCircle2 size={18} />}
-                onClick={() => handleActionSelect("approved")}
-              >
-                تأیید کاربر
-              </Button>
-
-              <Button
-                type="button"
-                color="error"
-                variant={
-                  selectedAction === "rejected"
-                    ? "primary"
-                    : "secondary"
-                }
-                size="md"
-                fullWidth
-                disabled={isFormDisabled}
-                startIcon={<RotateCcw size={18} />}
-                onClick={() => handleActionSelect("rejected")}
-              >
-                درخواست اصلاح
-              </Button>
-            </div>
+            <p className="text-sm leading-7 text-charcoal-1">
+              {status === "approved"
+                ? "این حساب قبلاً تأیید شده است و امکان ثبت تصمیم مجدد از این پنل وجود ندارد."
+                : "برای این حساب قبلاً درخواست اصلاح ثبت شده است. پس از ارسال مجدد اطلاعات توسط کاربر و بازگشت حساب به وضعیت انتظار بررسی، امکان بررسی دوباره فراهم می‌شود."}
+            </p>
           </div>
+        ) : (
+          <>
+            {/* تعداد دفعات اصلاح */}
+            <div className="flex items-center justify-between rounded-xl bg-off-white p-4">
+              <span className="text-sm text-charcoal-1">
+                تعداد دفعات اصلاح
+              </span>
 
-          {/* فرم درخواست اصلاح */}
-          {selectedAction === "rejected" && (
-            <div className="space-y-5 rounded-xl border border-border-soft bg-brand-peach-pale p-4 md:p-5">
+              <span className="text-base font-semibold tabular-nums text-charcoal">
+                {correctionAttempts}
+              </span>
+            </div>
+
+            {/* دلیل غیرفعال بودن بررسی */}
+            {disabledReason && (
+              <div className="rounded-xl border border-status-warning bg-surface-warning p-4">
+                <p className="text-sm leading-7 text-status-warning">
+                  {disabledReason}
+                </p>
+              </div>
+            )}
+
+            {/* انتخاب تصمیم */}
+            <div className="space-y-4 rounded-xl border border-border-soft p-4 md:p-5">
               <div>
                 <h4 className="font-semibold text-charcoal">
-                  اطلاعات درخواست اصلاح
+                  تصمیم مدیر
                 </h4>
 
-                <p className="mt-1 text-sm leading-6 text-charcoal-2">
-                  برای هر ایراد، فیلد مربوطه را انتخاب و توضیح
-                  اصلاح را وارد کنید. پیام کلی مدیر اختیاری است.
+                <p className="mt-1 text-sm text-charcoal-2">
+                  یکی از گزینه‌های زیر را انتخاب کنید.
                 </p>
               </div>
 
-              {/* پیام مدیر - اختیاری */}
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-charcoal">
-                  پیام مدیر
-                  <span className="mr-2 text-xs font-normal text-charcoal-2">
-                    (اختیاری)
-                  </span>
-                </label>
-
-                <textarea
-                  value={managerMessage}
-                  onChange={(event) =>
-                    setManagerMessage(event.target.value)
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Button
+                  type="button"
+                  color="green"
+                  variant={
+                    selectedAction === "approved"
+                      ? "primary"
+                      : "secondary"
                   }
-                  rows={3}
+                  size="md"
+                  fullWidth
                   disabled={isFormDisabled}
-                  placeholder="در صورت نیاز، توضیحات کلی خود را وارد کنید..."
-                  className="w-full rounded-xl border border-border-soft bg-white p-3 text-sm text-charcoal outline-none transition placeholder:text-charcoal-3 focus:border-blue focus:ring-2 focus:ring-blue/15 disabled:cursor-not-allowed disabled:bg-surface-disabled"
-                />
+                  startIcon={<CheckCircle2 size={18} />}
+                  onClick={() => handleActionSelect("approved")}
+                >
+                  تأیید کاربر
+                </Button>
+
+                <Button
+                  type="button"
+                  color="error"
+                  variant={
+                    selectedAction === "rejected"
+                      ? "primary"
+                      : "secondary"
+                  }
+                  size="md"
+                  fullWidth
+                  disabled={isFormDisabled}
+                  startIcon={<RotateCcw size={18} />}
+                  onClick={() => handleActionSelect("rejected")}
+                >
+                  درخواست اصلاح
+                </Button>
               </div>
+            </div>
 
-              {/* موارد اصلاح */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h5 className="text-sm font-semibold text-charcoal">
-                      موارد نیازمند اصلاح
-                    </h5>
+            {/* فرم درخواست اصلاح */}
+            {selectedAction === "rejected" && (
+              <div className="space-y-5 rounded-xl border border-border-soft bg-brand-peach-pale p-4 md:p-5">
+                <div>
+                  <h4 className="font-semibold text-charcoal">
+                    اطلاعات درخواست اصلاح
+                  </h4>
 
-                    <p className="mt-1 text-xs text-charcoal-2">
-                      عنوان فارسی را انتخاب کنید؛ نام اصلی فیلد
-                      به بک‌اند ارسال می‌شود.
-                    </p>
+                  <p className="mt-1 text-sm leading-6 text-charcoal-2">
+                    برای هر ایراد، فیلد مربوطه را انتخاب و توضیح
+                    اصلاح را وارد کنید. پیام کلی مدیر اختیاری است.
+                  </p>
+                </div>
+
+                {/* پیام مدیر - اختیاری */}
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-charcoal">
+                    پیام مدیر
+                    <span className="mr-2 text-xs font-normal text-charcoal-2">
+                      (اختیاری)
+                    </span>
+                  </label>
+
+                  <textarea
+                    value={managerMessage}
+                    onChange={(event) =>
+                      setManagerMessage(event.target.value)
+                    }
+                    rows={3}
+                    disabled={isFormDisabled}
+                    placeholder="در صورت نیاز، توضیحات کلی خود را وارد کنید..."
+                    className="w-full rounded-xl border border-border-soft bg-white p-3 text-sm text-charcoal outline-none transition placeholder:text-charcoal-3 focus:border-blue focus:ring-2 focus:ring-blue/15 disabled:cursor-not-allowed disabled:bg-surface-disabled"
+                  />
+                </div>
+
+                {/* موارد اصلاح */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h5 className="text-sm font-semibold text-charcoal">
+                        موارد نیازمند اصلاح
+                      </h5>
+
+                      <p className="mt-1 text-xs text-charcoal-2">
+                        عنوان فارسی را انتخاب کنید؛ نام اصلی فیلد
+                        به بک‌اند ارسال می‌شود.
+                      </p>
+                    </div>
+
+                    <Button
+                      type="button"
+                      color="blue"
+                      variant="secondary"
+                      size="sm"
+                      disabled={isFormDisabled}
+                      startIcon={<Plus size={16} />}
+                      onClick={addIssue}
+                    >
+                      افزودن مورد
+                    </Button>
                   </div>
+
+                  {issues.map((issue, index) => (
+                    <div
+                      key={index}
+                      className="space-y-4 rounded-xl border border-border-soft bg-white p-4"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-semibold text-charcoal">
+                          مورد اصلاح {index + 1}
+                        </span>
+
+                        <Button
+                          type="button"
+                          color="error"
+                          variant="text"
+                          size="sm"
+                          disabled={isFormDisabled}
+                          startIcon={<Trash2 size={15} />}
+                          onClick={() => removeIssue(index)}
+                        >
+                          حذف
+                        </Button>
+                      </div>
+
+                      {/* انتخاب نام فیلد */}
+                      <div className="space-y-2">
+                        <label className="block text-sm font-medium text-charcoal-1">
+                          فیلد موردنظر
+                          <span className="mr-1 text-status-error">*</span>
+                        </label>
+
+                        <Dropdown
+                          value={
+                            fieldOptions.find(
+                              (option) => option.value === issue.field
+                            )?.label ?? ""
+                          }
+                          options={fieldOptions.map((option) => option.label)}
+                          placeholder="انتخاب فیلد موردنظر"
+                          disabled={isFormDisabled}
+                          onChange={(selectedLabel) => {
+                            const selectedOption = fieldOptions.find(
+                              (option) => option.label === selectedLabel
+                            );
+
+                            if (selectedOption) {
+                              updateIssue(index, "field", selectedOption.value);
+                            }
+                          }}
+                          className="w-full"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="block text-sm font-medium text-charcoal-1">
+                          توضیح ایراد
+                          <span className="mr-1 text-status-error">
+                            *
+                          </span>
+                        </label>
+
+                        <textarea
+                          value={issue.message}
+                          onChange={(event) =>
+                            updateIssue(
+                              index,
+                              "message",
+                              event.target.value
+                            )
+                          }
+                          disabled={isFormDisabled}
+                          rows={2}
+                          placeholder="توضیح دهید چه چیزی باید اصلاح شود..."
+                          className="w-full rounded-lg border border-border-soft bg-white p-3 text-sm text-charcoal outline-none transition placeholder:text-charcoal-3 focus:border-blue focus:ring-2 focus:ring-blue/15 disabled:cursor-not-allowed disabled:bg-surface-disabled"
+                        />
+                      </div>
+                    </div>
+                  ))}
+
+                  {validationErrors.fieldIssues && (
+                    <p className="text-sm leading-6 text-status-error">
+                      {validationErrors.fieldIssues}
+                    </p>
+                  )}
+
+                  {issues.length === 0 && (
+                    <div className="rounded-lg border border-dashed border-border-soft bg-white p-5 text-center">
+                      <p className="text-sm text-charcoal-2">
+                        هنوز موردی برای اصلاح اضافه نشده است.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-2 border-t border-border-soft pt-4">
+                  <Button
+                    type="button"
+                    color="error"
+                    variant="primary"
+                    size="md"
+                    disabled={isFormDisabled}
+                    onClick={handleCorrectionConfirmation}
+                  >
+                    ثبت درخواست اصلاح
+                  </Button>
 
                   <Button
                     type="button"
                     color="blue"
                     variant="secondary"
-                    size="sm"
-                    disabled={isFormDisabled}
-                    startIcon={<Plus size={16} />}
-                    onClick={addIssue}
+                    size="md"
+                    disabled={loading}
+                    onClick={handleCancelCorrection}
                   >
-                    افزودن مورد
+                    انصراف
                   </Button>
                 </div>
-
-                {issues.map((issue, index) => (
-                  <div
-                    key={index}
-                    className="space-y-4 rounded-xl border border-border-soft bg-white p-4"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold text-charcoal">
-                        مورد اصلاح {index + 1}
-                      </span>
-
-                      <Button
-                        type="button"
-                        color="error"
-                        variant="text"
-                        size="sm"
-                        disabled={isFormDisabled}
-                        startIcon={<Trash2 size={15} />}
-                        onClick={() => removeIssue(index)}
-                      >
-                        حذف
-                      </Button>
-                    </div>
-
-                    {/* انتخاب نام فیلد */}
-
-                    <div className="space-y-2">
-                    <label className="block text-sm font-medium text-charcoal-1">
-                        فیلد موردنظر
-                        <span className="mr-1 text-status-error">*</span>
-                    </label>
-
-                    <Dropdown
-                        value={
-                        fieldOptions.find(
-                            (option) => option.value === issue.field
-                        )?.label ?? ""
-                        }
-                        options={fieldOptions.map((option) => option.label)}
-                        placeholder="انتخاب فیلد موردنظر"
-                        disabled={isFormDisabled}
-                        onChange={(selectedLabel) => {
-                        const selectedOption = fieldOptions.find(
-                            (option) => option.label === selectedLabel
-                        );
-
-                        if (selectedOption) {
-                            updateIssue(index, "field", selectedOption.value);
-                        }
-                        }}
-                        className="w-full"
-                    />
-                    </div>
-
-
-                    {/* نمایش نام فنی فیلد */}
-                    {issue.field && (
-                      <p
-                        dir="ltr"
-                        className="text-left text-xs text-charcoal-2"
-                      >
-                        API field: {issue.field}
-                      </p>
-                    )}
-
-                    {/* توضیح ایراد */}
-                    <div className="space-y-2">
-                      <label className="block text-sm font-medium text-charcoal-1">
-                        توضیح ایراد
-                        <span className="mr-1 text-status-error">
-                          *
-                        </span>
-                      </label>
-
-                      <textarea
-                        value={issue.message}
-                        onChange={(event) =>
-                          updateIssue(
-                            index,
-                            "message",
-                            event.target.value
-                          )
-                        }
-                        disabled={isFormDisabled}
-                        rows={2}
-                        placeholder="توضیح دهید چه چیزی باید اصلاح شود..."
-                        className="w-full rounded-lg border border-border-soft bg-white p-3 text-sm text-charcoal outline-none transition placeholder:text-charcoal-3 focus:border-blue focus:ring-2 focus:ring-blue/15 disabled:cursor-not-allowed disabled:bg-surface-disabled"
-                      />
-                    </div>
-                  </div>
-                ))}
-
-                {validationErrors.fieldIssues && (
-                  <p className="text-sm leading-6 text-status-error">
-                    {validationErrors.fieldIssues}
-                  </p>
-                )}
-
-                {issues.length === 0 && (
-                  <div className="rounded-lg border border-dashed border-border-soft bg-white p-5 text-center">
-                    <p className="text-sm text-charcoal-2">
-                      هنوز موردی برای اصلاح اضافه نشده است.
-                    </p>
-                  </div>
-                )}
               </div>
+            )}
+          </>
+        )}
 
-              <div className="flex flex-wrap gap-2 border-t border-border-soft pt-4">
-                <Button
-                  type="button"
-                  color="error"
-                  variant="primary"
-                  size="md"
-                  disabled={isFormDisabled}
-                  onClick={handleCorrectionConfirmation}
-                >
-                  ثبت درخواست اصلاح
-                </Button>
-
-                <Button
-                  type="button"
-                  color="blue"
-                  variant="secondary"
-                  size="md"
-                  disabled={loading}
-                  onClick={handleCancelCorrection}
-                >
-                  انصراف
-                </Button>
-              </div>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* پیام خطا */}
-      {error && (
-        <div className="rounded-xl border border-status-error bg-surface-error p-4">
-          <p className="text-sm leading-7 text-status-error">
-            {error}
-          </p>
-        </div>
-      )}
-
-      {/* پیام موفقیت */}
-      {success && (
-        <div className="rounded-xl border border-status-success bg-surface-success p-4">
-          <p className="text-sm leading-7 text-status-success">
-            {success}
-          </p>
-        </div>
-      )}
-
-      {/* تأیید نهایی عملیات */}
-      {confirmationAction && canReview && (
-        <div className="space-y-4 rounded-xl border border-border-soft bg-off-white p-4 md:p-5">
-          <div>
-            <h4 className="font-semibold text-charcoal">
-              تأیید نهایی تصمیم
-            </h4>
-
-            <p className="mt-2 text-sm leading-7 text-charcoal-1">
-              {confirmationAction === "approved"
-                ? "آیا از تأیید این حساب اطمینان دارید؟ با تأیید، درخواست بررسی این حساب ثبت خواهد شد."
-                : "آیا از ثبت درخواست اصلاح با موارد واردشده اطمینان دارید؟"}
+        {/* پیام خطا */}
+        {error && (
+          <div className="rounded-xl border border-status-error bg-surface-error p-4">
+            <p className="text-sm leading-7 text-status-error">
+              {error}
             </p>
           </div>
+        )}
 
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              color={
-                confirmationAction === "approved"
-                  ? "green"
-                  : "error"
-              }
-              variant="primary"
-              size="md"
-              loading={loading}
-              disabled={isFormDisabled}
-              onClick={handleSubmit}
-            >
-              {confirmationAction === "approved"
-                ? "تأیید و ثبت نهایی"
-                : "ثبت نهایی درخواست اصلاح"}
-            </Button>
-
-            <Button
-              type="button"
-              color="blue"
-              variant="secondary"
-              size="md"
-              disabled={loading}
-              onClick={handleCancelConfirmation}
-            >
-              بازگشت
-            </Button>
+        {/* پیام موفقیت */}
+        {success && (
+          <div className="rounded-xl border border-status-success bg-surface-success p-4">
+            <p className="text-sm leading-7 text-status-success">
+              {success}
+            </p>
           </div>
-        </div>
-      )}
-    </section>
+        )}
+
+        {/* تأیید نهایی عملیات */}
+        {confirmationAction && canReview && (
+          <div className="space-y-4 rounded-xl border border-border-soft bg-off-white p-4 md:p-5">
+            <div>
+              <h4 className="font-semibold text-charcoal">
+                تأیید نهایی تصمیم
+              </h4>
+
+              <p className="mt-2 text-sm leading-7 text-charcoal-1">
+                {confirmationAction === "approved"
+                  ? "آیا از تأیید این حساب اطمینان دارید؟ با تأیید، درخواست بررسی این حساب ثبت خواهد شد."
+                  : "آیا از ثبت درخواست اصلاح با موارد واردشده اطمینان دارید؟"}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                color={
+                  confirmationAction === "approved"
+                    ? "green"
+                    : "error"
+                }
+                variant="primary"
+                size="md"
+                loading={loading}
+                disabled={isFormDisabled}
+                onClick={handleSubmit}
+              >
+                {confirmationAction === "approved"
+                  ? "تأیید و ثبت نهایی"
+                  : "ثبت نهایی درخواست اصلاح"}
+              </Button>
+
+              <Button
+                type="button"
+                color="blue"
+                variant="secondary"
+                size="md"
+                disabled={loading}
+                onClick={handleCancelConfirmation}
+              >
+                بازگشت
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </SectionCard>
   );
 }

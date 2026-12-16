@@ -1,4 +1,3 @@
-
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,6 +10,7 @@ import {
   Video,
 } from "lucide-react";
 
+import { StatusChip } from "@/components/ui/StatusChip";
 import type { AdminJobSeeker } from "@/types/Admin/adminJobSeeker";
 
 import {
@@ -39,31 +39,25 @@ function formatDate(date?: string | null) {
 
 function DocumentStatus({ value }: { value: boolean }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-caption font-medium ${
-        value
-          ? "bg-surface-success text-success"
-          : "bg-surface-error text-error"
-      }`}
+    <StatusChip
+      tone={value ? "success" : "error"}
+      icon={<FileCheck2 size={14} />}
+      className="px-2.5 py-1.5 text-caption"
     >
-      <FileCheck2 size={14} />
       {value ? "دارد" : "ندارد"}
-    </span>
+    </StatusChip>
   );
 }
 
 function VideoStatus({ value }: { value: boolean }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-caption font-medium ${
-        value
-          ? "bg-surface-success text-success"
-          : "bg-surface-error text-error"
-      }`}
+    <StatusChip
+      tone={value ? "success" : "error"}
+      icon={<Video size={14} />}
+      className="px-2.5 py-1.5 text-caption"
     >
-      <Video size={14} />
       {value ? "دارد" : "ندارد"}
-    </span>
+    </StatusChip>
   );
 }
 

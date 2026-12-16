@@ -1,5 +1,5 @@
-
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
 interface AdminPaginationProps {
   total: number;
@@ -49,27 +49,31 @@ export default function AdminPagination({
       </div>
 
       <div className="flex items-center gap-2">
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          color="blue"
+          size="sm"
           disabled={!hasPrevious}
+          startIcon={<ChevronRight size={16} />}
           onClick={() =>
             onPageChange(Math.max(0, offset - limit))
           }
-          className="inline-flex items-center gap-1 rounded-lg border border-border-decorative px-3 py-2 text-sm text-text-primary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronRight size={16} />
           قبلی
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          color="blue"
+          size="sm"
           disabled={!hasNext}
+          endIcon={<ChevronLeft size={16} />}
           onClick={() => onPageChange(offset + limit)}
-          className="inline-flex items-center gap-1 rounded-lg border border-border-decorative px-3 py-2 text-sm text-text-primary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
           بعدی
-          <ChevronLeft size={16} />
-        </button>
+        </Button>
       </div>
     </div>
   );
