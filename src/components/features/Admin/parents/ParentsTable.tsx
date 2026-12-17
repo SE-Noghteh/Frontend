@@ -130,20 +130,20 @@ export function ParentsTable({ data }: ParentsTableProps) {
           </StatusChip>
         ),
       },
-      {
-        key: "identity_document",
-        header: "مدرک هویتی",
-        render: (row) => (
-          <DocumentStatus value={row.has_identity_document} />
-        ),
-      },
-      {
-        key: "consent_video",
-        header: "ویدئوی رضایت",
-        render: (row) => (
-          <VideoStatus value={row.has_consent_video} />
-        ),
-      },
+      // {
+      //   key: "identity_document",
+      //   header: "مدرک هویتی",
+      //   render: (row) => (
+      //     <DocumentStatus value={row.has_identity_document} />
+      //   ),
+      // },
+      // {
+      //   key: "consent_video",
+      //   header: "ویدئوی رضایت",
+      //   render: (row) => (
+      //     <VideoStatus value={row.has_consent_video} />
+      //   ),
+      // },
       {
         key: "status",
         header: "وضعیت بررسی",

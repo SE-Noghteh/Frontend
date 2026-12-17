@@ -29,6 +29,7 @@ interface AccountStepProps {
   isEditing?: boolean;
   originalPhone?: string;
   fieldIssues?: FieldIssue[];
+  isUnder18?: boolean;
 }
 
 interface OtpChallenge {
@@ -55,7 +56,7 @@ function rawError(error: unknown): string {
 
 const EDIT_MODE_PASSWORD_PLACEHOLDER = "EditMode@1234";
 
-export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditing, originalPhone, fieldIssues }: AccountStepProps) {
+export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditing, originalPhone, fieldIssues, isUnder18 = true, }: AccountStepProps) {
   const { register, handleSubmit, trigger, getValues, watch, formState: { errors, isValid } } = useForm<RegisterAccountFormValues>({
     resolver: yupResolver(registerAccountSchema),
     mode: "onTouched",
@@ -274,7 +275,11 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
             fullWidth
             disabled={isEditing ? busy : (!isValid || !isCodeSent || busy)}
           >
-            {isLoggingIn ? "در حال ورود..." : "ادامه: اطلاعات والد"}
+          {isLoggingIn
+            ? "در حال ورود..."
+            : isUnder18
+            ? "ادامه: اطلاعات والد"
+            : "پایان"}
           </Button>
         </AuthActions>
       </form>

@@ -192,10 +192,6 @@ export function AdminEmployerDetail() {
                 value: formatEmployerType(data.employer_type),
               },
               {
-                label: "وضعیت بررسی",
-                value: formatReviewStatus(data.review_status),
-              },
-              {
                 label: "تعداد مدارک موجود",
                 value: availableDocuments.length,
               },
@@ -209,7 +205,6 @@ export function AdminEmployerDetail() {
             <AdminDetailSection title="اطلاعات شخصی کارفرمای حقیقی">
               <AdminInfoGrid
                 items={[
-                  { label: "شناسه پروفایل", value: data.individual.id },
                   { label: "نام", value: data.individual.first_name },
                   {
                     label: "نام خانوادگی",
@@ -224,12 +219,6 @@ export function AdminEmployerDetail() {
                   {
                     label: "کد ملی",
                     value: data.individual.national_code,
-                  },
-                  {
-                    label: "نوع کارفرما در پروفایل",
-                    value: formatEmployerType(
-                      data.individual.employer_type,
-                    ),
                   },
                   {
                     label: "دارای قیم قانونی",
@@ -293,16 +282,6 @@ export function AdminEmployerDetail() {
                       data.individual.review_status,
                     ),
                   },
-                  {
-                    label: "تعداد دفعات اصلاح",
-                    value: data.individual.correction_attempts,
-                  },
-                  {
-                    label: "تاریخ آخرین بررسی",
-                    value: formatDateTime(
-                      data.individual.admin_reviewed_at,
-                    ),
-                  },
                 ]}
               />
             </AdminDetailSection>
@@ -315,7 +294,6 @@ export function AdminEmployerDetail() {
             <AdminDetailSection title="اطلاعات ثبتی شرکت">
               <AdminInfoGrid
                 items={[
-                  { label: "شناسه پروفایل", value: data.legal.id },
                   { label: "نام شرکت", value: data.legal.company_name },
                   {
                     label: "شناسه ملی شرکت",
@@ -332,10 +310,6 @@ export function AdminEmployerDetail() {
                   {
                     label: "نوع شخصیت حقوقی",
                     value: data.legal.legal_entity_type,
-                  },
-                  {
-                    label: "نوع کارفرما در پروفایل",
-                    value: formatEmployerType(data.legal.employer_type),
                   },
                 ]}
               />
@@ -421,14 +395,6 @@ export function AdminEmployerDetail() {
                     label: "وضعیت بررسی پروفایل",
                     value: formatReviewStatus(data.legal.review_status),
                   },
-                  {
-                    label: "تعداد دفعات اصلاح",
-                    value: data.legal.correction_attempts,
-                  },
-                  {
-                    label: "تاریخ آخرین بررسی",
-                    value: formatDateTime(data.legal.admin_reviewed_at),
-                  },
                 ]}
               />
             </AdminDetailSection>
@@ -437,14 +403,6 @@ export function AdminEmployerDetail() {
 
         {/* فهرست مدارک */}
         <AdminDetailSection title="فهرست مدارک موجود">
-          <AdminInfoGrid
-            items={[
-              {
-                label: "مدارک اعلام‌شده توسط سرور",
-                value: formatDocumentList(availableDocuments),
-              },
-            ]}
-          />
 
           {validDocuments.length > 0 ? (
             <div className="mt-4 flex flex-wrap gap-4">

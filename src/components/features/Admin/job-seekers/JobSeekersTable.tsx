@@ -117,20 +117,20 @@ export function JobSeekersTable({ data }: JobSeekersTableProps) {
           </div>
         ),
       },
-      {
-        key: "identity_document",
-        header: "مدرک هویتی",
-        render: (row) => (
-          <DocumentStatus value={row.has_identity_document} />
-        ),
-      },
-      {
-        key: "verification_video",
-        header: "ویدئوی احراز",
-        render: (row) => (
-          <VideoStatus value={row.has_verification_video} />
-        ),
-      },
+      // {
+      //   key: "identity_document",
+      //   header: "مدرک هویتی",
+      //   render: (row) => (
+      //     <DocumentStatus value={row.has_identity_document} />
+      //   ),
+      // },
+      // {
+      //   key: "verification_video",
+      //   header: "ویدئوی احراز",
+      //   render: (row) => (
+      //     <VideoStatus value={row.has_verification_video} />
+      //   ),
+      // },
       {
         key: "parent",
         header: "وضعیت والد",

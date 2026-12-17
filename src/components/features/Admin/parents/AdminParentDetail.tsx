@@ -172,18 +172,6 @@ export function AdminParentDetail() {
 
         {/* مدارک والد */}
         <AdminDetailSection title="مدارک والد">
-          <AdminInfoGrid
-            items={[
-              {
-                label: "دارای مدرک هویتی",
-                value: yesNo(data.has_identity_document),
-              },
-              {
-                label: "دارای ویدیوی رضایت",
-                value: yesNo(data.has_consent_video),
-              },
-            ]}
-          />
 
           <div className="mt-4 flex flex-wrap gap-4">
             <AdminDocumentLink

@@ -124,10 +124,10 @@ export function AdminJobSeekerDetail() {
                 label: "تاریخ و ساعت ایجاد حساب",
                 value: formatDateTime(data.created_at),
               },
-              {
-                label: "وضعیت ثبت‌نام",
-                value: formatSignupStatus(data.signup_status),
-              },
+              // {
+              //   label: "وضعیت ثبت‌نام",
+              //   value: formatSignupStatus(data.signup_status),
+              // },
             ]}
           />
         </AdminDetailSection>
