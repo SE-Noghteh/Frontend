@@ -1,8 +1,4 @@
 import { loginDestination } from "@/services/api/session";
-/**
- * Layout of the job-seeker dashboard: top bar + sidebar (bottom bar and drawer on phones) + page content.
- */
-
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -19,8 +15,10 @@ import {
 import { logout as logoutJobSeeker } from "@/services/Auth/JobSeeker/jobSeekerAuthService";
 import { useSidebar } from "@/hooks/useSidebar";
 import { useAuthStore, useIsAuthenticatedJobSeeker } from "@/store/auth/useAuthStore";
+import { calculatePersianAge } from "@/utils/calculatePersianAge";
 
-/** Which sidebar item the current URL belongs to. */
+import { useSignupReview } from "@/hooks/JobSeeker/useRegistrationReview";
+
 function getActiveKey(pathname: string): string {
   if (pathname.startsWith("/seeker/calendar")) return "calendar";
   if (pathname.startsWith("/seeker/passport")) return "passport";
@@ -32,6 +30,7 @@ function getActiveKey(pathname: string): string {
     return "ads";
   }
   if (pathname.startsWith("/seeker/collabs")) return "collabs";
+  if (pathname.startsWith("/seeker/parent")) return "parent";
   return "home";
 }
 
@@ -43,12 +42,33 @@ export default function SeekerDashboardLayout() {
   const user = useAuthStore((state) => state.user);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { isDesktop, collapsed, drawerOpen, expanded, toggle, closeDrawer } = useSidebar();
-  useEffect(() => () => closeDrawer(), [closeDrawer]);
+
+  const {
+    isDesktop,
+    collapsed,
+    drawerOpen,
+    expanded,
+    toggle,
+    closeDrawer,
+  } = useSidebar();
+
+  const {
+    data: signupReview,
+  } = useSignupReview();
+
+  const age = calculatePersianAge(signupReview?.data?.birth_date);
+  const isParentRequired = age !== null && age < 18;
+
+  useEffect(() => {
+    return () => closeDrawer();
+  }, [closeDrawer]);
 
   if (isRestoring) {
     return (
-      <div role="status" className="grid min-h-svh place-items-center bg-background-page text-label text-text-secondary">
+      <div
+        role="status"
+        className="grid min-h-svh place-items-center bg-background-page text-label text-text-secondary"
+      >
         در حال بررسی وضعیت ورود...
       </div>
     );
@@ -60,23 +80,34 @@ export default function SeekerDashboardLayout() {
 
   const activeKey = getActiveKey(pathname);
   const bottomBarKeys = seekerBottomBarItems.map((item) => item.key);
-  // On phones the bar shows "more" as active when the page lives inside the drawer.
-  const shownKey = isDesktop || drawerOpen || bottomBarKeys.includes(activeKey) ? activeKey : SEEKER_MORE_KEY;
+
+  const shownKey =
+    isDesktop || drawerOpen || bottomBarKeys.includes(activeKey)
+      ? activeKey
+      : SEEKER_MORE_KEY;
 
   const handleSelect = (key: string) => {
     if (key === SEEKER_MORE_KEY) {
       toggle();
       return;
     }
+
+    if (key === "parent" && !isParentRequired) {
+      navigate("/seeker");
+      return;
+    }
+
     const target = seekerRoutes[key];
-    if (target) navigate(target);
+
+    if (target) {
+      navigate(target);
+    }
   };
 
   const handleLogout = async () => {
     try {
       await logoutJobSeeker();
     } catch {
-      // Even if server revocation fails, clear this browser's session.
     } finally {
       logoutLocal();
       queryClient.clear();
@@ -84,14 +115,41 @@ export default function SeekerDashboardLayout() {
     }
   };
 
+  const visibleSidebarItems = seekerSidebarItems
+    .filter((item) => item.key !== "parent" || isParentRequired)
+    .map((item) =>
+      activeKey === "home" ? { ...item, badge: undefined } : item
+    );
+
+  const visibleBottomBarItems =
+    activeKey === "home"
+      ? seekerBottomBarItems.map((item) => ({
+          ...item,
+          badge: undefined,
+        }))
+      : seekerBottomBarItems;
+
   return (
     <div className="min-h-svh bg-background-page text-text-primary" dir="rtl">
-      <Header onMenuToggle={toggle} menuExpanded={expanded} onDashboardLogout={handleLogout} homeSearch={activeKey === "home" && /^\/seeker\/?$/.test(pathname) ? { to: "/seeker/ads", placeholder: "جست‌وجو در آگهی‌های کاری و کارآموزی" } : undefined} />
+      <Header
+        onMenuToggle={toggle}
+        menuExpanded={expanded}
+        onDashboardLogout={handleLogout}
+        homeSearch={
+          activeKey === "home" && /^\/seeker\/?$/.test(pathname)
+            ? {
+                to: "/seeker/ads",
+                placeholder: "جست‌وجو در آگهی‌های کاری و کارآموزی",
+              }
+            : undefined
+        }
+      />
+
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 pb-24 lg:gap-6 lg:p-6">
         <div className="flex items-start gap-6">
           <Sidebar
-            items={activeKey === "home" ? seekerSidebarItems.map(item => ({...item,badge:undefined})) : seekerSidebarItems}
-            bottomItems={activeKey === "home" ? seekerBottomBarItems.map(item => ({...item,badge:undefined})) : seekerBottomBarItems}
+            items={visibleSidebarItems}
+            bottomItems={visibleBottomBarItems}
             activeKey={shownKey}
             onSelect={handleSelect}
             collapsed={collapsed}
@@ -99,6 +157,7 @@ export default function SeekerDashboardLayout() {
             onDrawerClose={closeDrawer}
             className="sticky top-6 min-h-[calc(100svh-7.5rem)] self-start"
           />
+
           <main className="min-w-0 flex-1">
             <Outlet />
           </main>
