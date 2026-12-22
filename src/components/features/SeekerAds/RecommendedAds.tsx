@@ -57,7 +57,7 @@ export function RecommendedAds({
                 {ad.title}
               </p>
               <p className="truncate text-caption text-text-secondary">
-                {ad.employerName} · {formatAdAmount(ad)}
+                {[ad.employerName, formatAdAmount(ad)].filter(Boolean).join(" · ")}
               </p>
             </div>
 

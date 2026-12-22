@@ -5,7 +5,7 @@ export function approvedDashboardTarget(role: SessionRole, returnTo: string | nu
   const target = safeReturnTo(role, returnTo);
   const path = target?.split(/[?#]/, 1)[0].replace(/\/+$/, "");
   if (role === "employer") {
-    return target && path && /^\/employer(?:\/(?:ads|collabs|wallet|chat|calendar)(?:\/|$)|$)/.test(path)
+    return target && path && /^\/employer(?:\/(?:ads|collabs|wallet|chat|calendar|profile)(?:\/|$)|$)/.test(path)
       ? target : "/employer";
   }
   if (role === "jobseeker") {

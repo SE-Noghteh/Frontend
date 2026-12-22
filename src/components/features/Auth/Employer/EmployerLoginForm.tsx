@@ -1,6 +1,6 @@
 import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
-import { getSignupStatus } from "@/services/Auth/employerAuthService";
-import { safeReturnTo } from "@/services/api/session";
+import { getEmployerSessionReview } from "@/services/Auth/employerAuthService";
+import { getRoleToken, safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { SharedLoginForm } from "../Shared/SharedLoginForm";
@@ -81,11 +81,11 @@ export function EmployerLoginForm() {
     try {
       const loginSucceeded = await login(formData, "employer");
       if (!loginSucceeded) return;
-      showGlobalToast({ tone: "success", title: "ورود موفقیت‌آمیز", description: "خوش آمدید!" });
-      const type = localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real";
+      const token = getRoleToken("employer");
       try {
-        const review = await getSignupStatus(type);
-        if (review.status === "approved") {
+        const review = token ? await getEmployerSessionReview(token) : undefined;
+        if (review?.status === "approved") {
+          showGlobalToast({ tone: "success", title: "ورود موفقیت‌آمیز", description: "خوش آمدید!" });
           navigate(approvedDashboardTarget("employer", params.get("returnTo")), { replace: true });
           return;
         }
@@ -110,7 +110,6 @@ export function EmployerLoginForm() {
     >
       {showToast && (
         <Toast
-          type="error"
           title={toastMessage}
           description={toastDesc}
           onClose={() => setShowToast(false)}

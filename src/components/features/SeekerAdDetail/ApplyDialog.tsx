@@ -83,7 +83,7 @@ export function ApplyDialog({
     >
       <form onSubmit={handleSubmit} noValidate>
         <p className="text-caption text-text-secondary">
-          {ad.title} · {ad.employerName}
+          {[ad.title, ad.employerName].filter(Boolean).join(" · ")}
         </p>
 
         <p className="mt-1 text-caption text-text-secondary">

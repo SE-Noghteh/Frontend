@@ -1,6 +1,7 @@
 
 import { getRoleToken, checkSessionToken, expireSession } from "@/services/api/session";
 import { redirectToErrorPage } from "@/services/api/errorInterceptors";
+import { getEmployerSessionReview } from "@/services/Auth/employerAuthService";
 import type { DraftInput, DraftReview } from "./workDraftApi";
 
 export type PostingKind = "work" | "internship";
@@ -50,6 +51,7 @@ export class PostingApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly fieldMessages: Record<string, string> = {},
   ) {
     super(message);
     this.name = "PostingApiError";
@@ -98,13 +100,17 @@ async function request<T>(
   if (response.status === 204) return undefined as T;
 
   const payload = await response.json().catch(() => null) as
-    | { message?: unknown; detail?: unknown; error?: unknown }
+    | { message?: unknown; detail?: unknown; error?: unknown; messages?: unknown }
     | null;
 
   if (!response.ok) {
     const message = [payload?.message, payload?.detail, payload?.error]
       .find((value): value is string => typeof value === "string");
-    throw new PostingApiError(response.status, message ?? `HTTP ${response.status}`);
+    const fields = payload?.messages;
+    const fieldMessages = fields && typeof fields === "object"
+      ? Object.fromEntries(Object.entries(fields).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
+      : {};
+    throw new PostingApiError(response.status, message ?? `HTTP ${response.status}`, fieldMessages);
   }
 
   return payload as T;
@@ -158,11 +164,16 @@ export async function publishPosting(
   if (!idempotencyKey || idempotencyKey.length > 128) {
     throw new Error("کلید یکتای انتشار معتبر نیست.");
   }
+  const authToken = requireToken(token);
+  const review = await getEmployerSessionReview(authToken);
+  if (review.status !== "approved") {
+    throw new PostingApiError(403, "حساب کارفرما هنوز مورد تأیید مدیر نیست.");
+  }
   const result = await request<PublicationResult>(
     input.details.opportunity_type === "work"
       ? "/employer/job-postings"
       : "/employer/internship-postings",
-    requireToken(token),
+    authToken,
     {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },

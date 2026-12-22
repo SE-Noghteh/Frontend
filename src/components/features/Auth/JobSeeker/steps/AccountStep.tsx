@@ -56,7 +56,7 @@ function rawError(error: unknown): string {
 const EDIT_MODE_PASSWORD_PLACEHOLDER = "EditMode@1234";
 
 export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditing, originalPhone, fieldIssues }: AccountStepProps) {
-  const { register, handleSubmit, trigger, getValues, watch, formState: { errors, isValid } } = useForm<RegisterAccountFormValues>({
+  const { register, handleSubmit, trigger, getValues, watch, formState: { errors } } = useForm<RegisterAccountFormValues>({
     resolver: yupResolver(registerAccountSchema),
     mode: "onTouched",
     defaultValues: {
@@ -142,6 +142,7 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
       await verifyOtp({ phone: challenge.phone, code });
       setVerifiedPhone(challenge.phone);
       setIsModalOpen(false);
+      await finishAccount(getValues());
     } catch (error) {
       setVerificationError(rawError(error) || "تأیید کد انجام نشد.");
     } finally {
@@ -167,15 +168,7 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
     }
   };
 
-  const onSubmitHandler = async (data: RegisterAccountFormValues) => {
-    if (!isCodeSent || verifiedPhone !== data.phone) {
-      setSendCodeToastError("لطفاً ابتدا شماره همراه خود را با کد پیامکی تأیید کنید.");
-      if (hasChallenge) setIsModalOpen(true);
-      return;
-    }
-    if (requestInFlight.current || busy) return;
-    requestInFlight.current = true;
-    try {
+  const finishAccount = async (data: RegisterAccountFormValues) => {
       if (isEditing) {
         onNext(data);
         return;
@@ -183,6 +176,17 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
       const success = await login({ mobile: data.phone, password: data.password }, "jobseeker");
       if (success) onNext(data);
       else setSendCodeToastError("خطا در ورود به حساب. لطفاً دوباره تلاش کنید.");
+  };
+
+  const onSubmitHandler = async (data: RegisterAccountFormValues) => {
+    if (requestInFlight.current || busy) return;
+    if (!isCodeSent || verifiedPhone !== data.phone) {
+      await handleSendCode();
+      return;
+    }
+    requestInFlight.current = true;
+    try {
+      await finishAccount(data);
     } finally {
       requestInFlight.current = false;
     }
@@ -213,20 +217,18 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
           })}
           value={phone}
           error={errors.phone?.message || adminPhoneError}
-          onSendCode={handleSendCode}
           isCodeSent={isCodeSent}
           helperText={
             adminPhoneError
               ? undefined
               : hasChallenge && !isCodeSent
-              ? "برای باز کردن پنجره کد، روی ارسال کد کلیک کنید."
+              ? "برای باز کردن پنجره کد، دکمه ادامه را بزنید."
               : isEditing && !isPhoneChanged
               ? "شماره همراه شما تأیید شده است. برای تغییر، شماره جدید را وارد و کد را تأیید کنید."
-              : "ابتدا تمام موارد فرم را پر کنید سپس برای تایید شماره، روی ارسال کد کلیک کنید."
+              : "پس از تکمیل فرم و پذیرش قوانین، با زدن دکمه ادامه کد تأیید برایتان ارسال می‌شود."
           }
           autoComplete="off"
           readOnly={busy}
-          isSendCodeDisabled={(!isValid && !hasChallenge) || isCodeSent || busy}
           isSendingCode={isSendingCode}
         />
 
@@ -272,9 +274,9 @@ export function AccountStep({ onNext, onPrev, defaultValues, basicData, isEditin
             type="submit"
             variant="primary"
             fullWidth
-            disabled={isEditing ? busy : (!isValid || !isCodeSent || busy)}
+            disabled={busy}
           >
-            {isLoggingIn ? "در حال ورود..." : "ادامه: اطلاعات والد"}
+            {isLoggingIn ? "در حال ورود..." : isSendingCode ? "در حال ارسال کد..." : "ادامه: اطلاعات والد"}
           </Button>
         </AuthActions>
       </form>

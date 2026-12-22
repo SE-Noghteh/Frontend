@@ -4,8 +4,9 @@ import type { ServerPaymentMode } from "./agreementWorkflowApi";
 import { checkSessionToken, clearRoleSession, expireSession } from "@/services/api/session";
 import { redirectToErrorPage } from "@/services/api/errorInterceptors";
 import type { CreateAdForm } from "@/types/Employer/createAd";
-import { validateAdDates, validateWorkAdDates } from "@/utils/dateValidation";
-import { validateAttachments, normalizeWeeklyHours, validWeeklyHours } from "@/utils/employerAdFields";
+import { validateAttachments, normalizeWeeklyHours } from "@/utils/employerAdFields";
+import { adAgeRanges, adWorkModes, firstInvalidAdStep, selectedAdSkills } from "@/utils/validateEmployerAd";
+import { normalizeDigits } from "@/utils/normalizeDigits";
 
 // Existing Vite proxy forwards /v1 to the backend. Keep employer auth separate
 // from the job-seeker accessToken in the shared client.
@@ -101,9 +102,8 @@ export function draftErrorMessage(error: unknown): string {
   if (error instanceof TypeError || (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name))) return "ارتباط با سرور برقرار نشد یا زمان درخواست به پایان رسید.";
   return error instanceof Error ? error.message : "خطای غیرمنتظره.";
 }
-const digits = (s: string) => s.replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 export async function loginEmployer(type: EmployerType, phone: string, password: string): Promise<EmployerSession> {
-  const normalized = digits(phone).replace(/\s/g, "");
+  const normalized = normalizeDigits(phone).replace(/\s/g, "");
   if (!/^09\d{9}$/.test(normalized) || !password) throw new Error("شماره موبایل و رمز عبور را وارد کنید.");
   const result = await request<LoginResponse>(`${authPath(type)}/login`, {method:"POST", body:JSON.stringify({phone: normalized, password})});
   if (!result?.access_token || !Number.isSafeInteger(result.data?.id) || result.data.id < 1 || result.data.employer_type !== type) throw new Error("پاسخ ورود معتبر نیست.");
@@ -122,52 +122,28 @@ export async function logoutEmployer(session: EmployerSession) {
   await request<void>(`${authPath(session.type)}/logout`, {method:"POST"}, session);
   clearEmployerSession();
 }
-const modes: Record<string, WorkDraftInput["details"]["work_mode"]> = {"آنلاین":"online", "دورکاری":"online", "حضوری":"onsite", "ترکیبی":"hybrid"};
-// Keep the current Persian labels. 14 and 100 are the API's age limits.
-const ages: Record<string, readonly [number, number]> = {"۱۵ تا ۱۸ سال":[15,18], "۱۸ سال به بالا":[18,100], "همه افراد واجد شرایط":[14,100]};
 const lines = (s: string) => s.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
 const formats = (s: string) => s.split(/[\n،,]+/).map(x => x.trim()).filter(Boolean);
 export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): WorkDraftInput {
   if (form.kind !== "work") throw new Error("در این مرحله فقط آگهی کاری به سرور ارسال می‌شود.");
+  const invalid = firstInvalidAdStep(form, original);
+  if (invalid) throw new Error(invalid.message);
   const title = form.title.trim(), description = form.description.trim(), category = form.category.trim();
-  if (!title || [...title].length > 255 || !category || [...category].length > 200) throw new Error("عنوان و دسته‌بندی را بررسی کنید (حداکثر ۲۵۵ و ۲۰۰ نویسه).");
-  if (!description || new TextEncoder().encode(description).length > 50000) throw new Error("شرح آگهی الزامی و حداکثر ۵۰٬۰۰۰ بایت است.");
-  const skills = [...new Set(form.skills.map(s => s.trim()).filter(Boolean))];
-  if (skills.length > 30 || skills.some(s => [...s].length > 100)) throw new Error("حداکثر ۳۰ مهارت با حداکثر ۱۰۰ نویسه مجاز است.");
-  const budget = digits(form.budget).trim();
-  if (!/^\d+$/.test(budget) || !Number.isSafeInteger(Number(budget)) || Number(budget) < 1) throw new Error("بودجه باید عدد صحیح مثبت به تومان باشد.");
-  const age = ages[form.ageRange], mode = modes[form.collaborationMode];
-  if (!age || !mode) throw new Error("بازه سنی و نحوه همکاری را بررسی کنید.");
-  const dateErrors = validateWorkAdDates(form.deadline, form.startDate, form.deliveryDate, original);
-  const dateError = dateErrors.deadline ?? dateErrors.startDate ?? dateErrors.deliveryDate;
-  if (dateError) throw new Error(dateError);
-  const attachmentError = validateAttachments(form.attachments);
-  if (attachmentError) throw new Error(attachmentError);
-  if (!form.acceptedTerms) throw new Error("اطلاعات آگهی را تأیید کنید.");
+  const skills = selectedAdSkills(form.skills);
+  const age = adAgeRanges[form.ageRange], mode = adWorkModes[form.collaborationMode];
+  const budget = normalizeDigits(form.budget).trim();
   // Per-skill levels have no corresponding field; do not collapse them into skill_level.
   return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, start_date:form.startDate, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
 }
 export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm): InternshipDraftInput {
   if (form.kind !== "internship") throw new Error("نوع آگهی کارآموزی نیست.");
+  const invalid = firstInvalidAdStep(form, original);
+  if (invalid) throw new Error(invalid.message);
   const title = form.title.trim(), description = form.description.trim(), category = form.category.trim();
-  if (!title || [...title].length > 255 || !category || [...category].length > 200) throw new Error("عنوان و دسته‌بندی را بررسی کنید (حداکثر ۲۵۵ و ۲۰۰ نویسه).");
-  if (!description || new TextEncoder().encode(description).length > 50000) throw new Error("شرح کارآموزی الزامی و حداکثر ۵۰٬۰۰۰ بایت است.");
-  const skills = [...new Set(form.skills.map(s => s.trim()).filter(Boolean))];
-  if (skills.length > 30 || skills.some(s => [...s].length > 100)) throw new Error("حداکثر ۳۰ مهارت با حداکثر ۱۰۰ نویسه مجاز است.");
-  const age = ages[form.ageRange], mode = modes[form.collaborationMode];
-  if (!age || !mode) throw new Error("بازه سنی و نحوه همکاری را بررسی کنید.");
-  const dateErrors = validateAdDates(form.deadline, form.deliveryDate, true);
-  if (original && form.deadline === original.deadline && dateErrors.deadline?.includes("قبل از امروز")) delete dateErrors.deadline;
-  if (original && form.deliveryDate === original.deliveryDate && dateErrors.deliveryDate?.includes("قبل از امروز")) delete dateErrors.deliveryDate;
-  if (original && form.deliveryDate && form.deadline && form.deliveryDate < form.deadline) throw new Error("تاریخ شروع دوره نمی‌تواند قبل از مهلت درخواست باشد.");
-  if (dateErrors.deadline || dateErrors.deliveryDate) throw new Error(dateErrors.deadline ?? dateErrors.deliveryDate);
-  const duration = digits(form.internshipDuration).trim();
-  if (!/^\d+$/.test(duration) || Number(duration) < 1 || Number(duration) > 24) throw new Error("مدت دوره باید عدد صحیح بین ۱ تا ۲۴ ماه باشد.");
-  if (!validWeeklyHours(form.weeklyHours)) throw new Error("ساعت هفتگی باید عدد صحیح بین ۱ تا ۱۶۸ باشد.");
-  const stipend = form.hasAllowance ? digits(form.budget).trim() : "0";
-  if (!/^\d+$/.test(stipend) || !Number.isSafeInteger(Number(stipend)) || (form.hasAllowance && Number(stipend) < 1)) throw new Error("کمک‌هزینه ماهانه باید عدد صحیح مثبت به تومان باشد.");
-  if (!form.deliverables.trim()) throw new Error("اهداف یادگیری را در مرحله مشخصات کارآموزی وارد کنید.");
-  if (!form.acceptedTerms) throw new Error("اطلاعات آگهی را تأیید کنید.");
+  const skills = selectedAdSkills(form.skills);
+  const age = adAgeRanges[form.ageRange], mode = adWorkModes[form.collaborationMode];
+  const duration = normalizeDigits(form.internshipDuration).trim();
+  const stipend = form.hasAllowance ? normalizeDigits(form.budget).trim() : "0";
   return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:description, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:Number(stipend),payment_mode:form.hasAllowance?paidInternshipMode(form.internshipPaymentMode):"unpaid"}}};
 }
 export function draftInput(form: CreateAdForm, original?: CreateAdForm): DraftInput {
@@ -183,6 +159,7 @@ function draftPath(ref: DraftRef) {
   return `${collection(ref.kind)}/${ref.id}`;
 }
 export async function createDraft(s: EmployerSession, input: DraftInput): Promise<DraftRef> {
+  await checkEmployer(s);
   const kind = input.details.opportunity_type;
   const result = await request<{id:number;status:string}>(collection(kind),{method:"POST",body:JSON.stringify(input)},s);
   if (!Number.isSafeInteger(result?.id) || result.id < 1 || result.status !== "draft") throw new Error("پاسخ ایجاد پیش‌نویس نامعتبر است. پیش از تلاش مجدد، وضعیت ثبت را با بک‌اند بررسی کنید.");

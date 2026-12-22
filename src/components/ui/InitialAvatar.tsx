@@ -1,8 +1,9 @@
 import { ROLE_STYLES } from "@/constants/roles";
 import type { UserRole } from "@/types/Landing/landing";
+import { optionalText } from "@/utils/optionalText";
 
 interface InitialAvatarProps {
-  name: string;
+  name?: string | null;
   role?: UserRole;
   className?: string;
 }
@@ -19,7 +20,7 @@ export function InitialAvatar({
     <span
       className={`grid shrink-0 place-items-center rounded-full font-bold ${style.solid} ${className}`}
     >
-      {name[0]}
+      {optionalText(name)?.charAt(0) || "؟"}
     </span>
   );
 }

@@ -1,4 +1,6 @@
 import { loginDestination } from "@/services/api/session";
+import { useAccountApproval } from "@/hooks/useAccountApproval";
+import { Button } from "@/components/ui/Button";
 /**
  * Layout of the job-seeker dashboard: top bar + sidebar (bottom bar and drawer on phones) + page content.
  */
@@ -22,6 +24,7 @@ import { useAuthStore, useIsAuthenticatedJobSeeker } from "@/store/auth/useAuthS
 
 /** Which sidebar item the current URL belongs to. */
 function getActiveKey(pathname: string): string {
+  if (pathname.startsWith("/seeker/profile")) return "profile";
   if (pathname.startsWith("/seeker/calendar")) return "calendar";
   if (pathname.startsWith("/seeker/passport")) return "passport";
   if (pathname.startsWith("/seeker/requests")) return "requests";
@@ -36,6 +39,7 @@ function getActiveKey(pathname: string): string {
 }
 
 export default function SeekerDashboardLayout() {
+  const approval = useAccountApproval("jobseeker");
   const queryClient = useQueryClient();
   const logoutLocal = useAuthStore((state) => state.logout);
   const canAccess = useIsAuthenticatedJobSeeker();
@@ -57,6 +61,14 @@ export default function SeekerDashboardLayout() {
   if (!canAccess || !user) {
     return <Navigate to={loginDestination("jobseeker")} replace />;
   }
+
+  if (approval.isPending || approval.isError) {
+    return <div dir="rtl" className="grid min-h-svh place-content-center gap-4 bg-background-page p-6">
+      <p role="status">{approval.isError ? "دریافت وضعیت تأیید حساب ناموفق بود." : "در حال بررسی وضعیت تأیید حساب…"}</p>
+      {approval.isError && <Button onClick={() => void approval.refetch()}>تلاش دوباره</Button>}
+    </div>;
+  }
+  if (!approval.approved) return <Navigate to="/jobseekerlogin/review" replace />;
 
   const activeKey = getActiveKey(pathname);
   const bottomBarKeys = seekerBottomBarItems.map((item) => item.key);
@@ -105,7 +117,7 @@ export default function SeekerDashboardLayout() {
         </div>
       </div>
 
-      <ToastViewport placement="bottom-right" />
+      <ToastViewport placement="bottom-right" theme="seeker" />
     </div>
   );
 }

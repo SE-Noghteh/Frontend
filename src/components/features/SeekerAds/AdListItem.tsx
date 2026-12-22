@@ -49,7 +49,7 @@ export function AdListItem({
           </span>
 
           <span>
-            {ad.employerName} · {formatAdAmount(ad)}
+            {[ad.employerName, formatAdAmount(ad)].filter(Boolean).join(" · ")}
           </span>
         </div>
 

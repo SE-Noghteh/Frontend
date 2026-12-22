@@ -20,7 +20,7 @@ import {
   URGENT_DEADLINE_DAYS,
   WORK_MODE_LABEL,
 } from "@/constants/opportunityOptions";
-import { useIsAuthenticatedJobSeeker } from "@/store/auth/useAuthStore";
+import { useAccountApproval } from "@/hooks/useAccountApproval";
 import type { Opportunity } from "@/types/Opportunity/opportunity";
 import { formatBudget } from "@/utils/formatBudget";
 import { toPersianDigits } from "@/utils/toPersianDigits";
@@ -33,7 +33,7 @@ interface OpportunityCardProps {
 }
 
 export function OpportunityCard({ opportunity }: OpportunityCardProps) {
-  const canView = useIsAuthenticatedJobSeeker();
+  const { approved: canView } = useAccountApproval("jobseeker");
   const [isSaved, setIsSaved] = useState(Boolean(opportunity.saved));
   const isUrgent =
     opportunity.deadlineInDays >= 0 &&

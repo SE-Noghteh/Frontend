@@ -69,7 +69,7 @@ export function EmployerSuccessPage() {
       <div className="flex flex-col gap-3 mt-4">
         <Button 
           type="button" 
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/employerlogin?returnTo=%2Femployer%2Fstatus")}
           className="w-full bg-action-primary hover:bg-action-hover text-white py-2.5 rounded-lg font-bold transition-colors"
         >
           رفتن به مرکز پیگیری

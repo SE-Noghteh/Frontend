@@ -1,3 +1,4 @@
+import { PublicProfileDialog } from "@/components/features/Profile/PublicProfileDialog";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getApplicantDetail, getApplicantResume, getApplicantPortfolio, getApplicantExtras, mergeApplicantHistory, mergeApplicantPortfolio } from "@/services/Employer/applicationApi";
@@ -284,6 +285,7 @@ export function AdApplicants({
   const [confirmOpen, setConfirmOpen] =
     useState(false);
 
+  const [profileId, setProfileId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const decisionLock = useRef(false);
 
@@ -448,7 +450,7 @@ export function AdApplicants({
                   selectApplicant(applicant.id)
                 }
                 className={cn(
-                  "flex w-full min-w-0 items-center gap-3 rounded-2xl border-2 p-4 text-start transition-colors",
+                  "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 text-start transition-colors",
                   selected?.id === applicant.id
                     ? "border-blue bg-green-7/50"
                     : "border-transparent bg-white shadow-sm hover:border-border-soft",
@@ -510,8 +512,10 @@ export function AdApplicants({
                   <div className="min-w-0 flex-1">
 
                     <h2 className="break-words text-card-title font-bold">
-                      {selected.name}
+                      <button type="button" className="cursor-pointer text-start hover:underline" onClick={() => setProfileId(selected.id)}>{selected.name}</button>
                     </h2>
+                    <button type="button" className="cursor-pointer text-caption text-green-2 hover:underline" onClick={() => setProfileId(selected.id)}>مشاهده پروفایل کارجو</button>
+                    <PublicProfileDialog role="seeker" viewerRole="employer" open={profileId === selected.id} onClose={() => setProfileId(null)} summary={{name: selected.name, verified: selected.verified, age: selected.age, about: selected.remote ? resume?.about_me : selected.about, skills: selected.remote ? (resume ? applicantProfileSkills(resume) : undefined) : selected.skills, collaborations: selected.remote ? (detail?.completed_collaborations ?? resume?.completed_collaborations) : selected.projectsCount}} />
 
                     <p className="mt-1 text-caption text-text-secondary">
                       {selected.title}

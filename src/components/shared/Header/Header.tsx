@@ -6,6 +6,7 @@ import { SeekerStatusNotifications } from "@/components/features/Seeker/SeekerSt
 import { MenuButton } from "@/components/ui/MenuButton";
 
 import { useState } from "react";
+import { useAccountApproval } from "@/hooks/useAccountApproval";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/hooks/useAuth";
@@ -124,6 +125,10 @@ const isParent = Boolean(parentSession);
 
   const isJobSeeker =
     !isParent && user?.role === "jobseeker";
+  const seekerApproval = useAccountApproval("jobseeker");
+  const employerApproval = useAccountApproval("employer");
+  const awaitingApproval = (isJobSeeker && !seekerApproval.approved) || (isEmployer && !employerApproval.approved);
+  const reviewPath = isEmployer ? "/employer/status" : "/jobseekerlogin/review";
 
   const seekerDashboard = isJobSeeker && pathname.startsWith("/seeker") && !!onDashboardLogout;
 
@@ -219,13 +224,13 @@ const isParent = Boolean(parentSession);
                   خانه
                 </Link>
 
-                <button
+                {!awaitingApproval && <button
                   type="button"
                   onClick={() => navigate(dashboardPath)}
                   className="text-label font-medium text-[#457b9d] hover:text-action-primary transition-colors cursor-pointer"
                 >
                   داشبورد من
-                </button>
+                </button>}
 
                 {isJobSeeker && (
                   <Link
@@ -328,16 +333,19 @@ const isParent = Boolean(parentSession);
                 open={isDropdownOpen}
                 onToggle={() => setIsDropdownOpen(previous => !previous)}
                 onClose={() => setIsDropdownOpen(false)}
-                items={compactAccountMenu ? [
-                  { label: "پروفایل", icon: UserRound, onClick: () => {}, disabled: true },
+                items={awaitingApproval ? [
+                  { label: "پیگیری پرونده", icon: ClipboardList, onClick: () => navigateFromMenu(reviewPath) },
+                ] : compactAccountMenu ? [
+                  { label: "پروفایل", icon: UserRound, onClick: () => navigateFromMenu(`${dashboardPath}/profile`), disabled: isParent },
                 ] : isParent ? [
                   { label: "داشبورد من", icon: LayoutDashboard, onClick: () => navigateFromMenu("/parent/dashboard") },
                   { label: "پیگیری پرونده", icon: ClipboardList, onClick: () => navigateFromMenu("/parent/case") },
                 ] : isEmployer ? [
+                  { label: "پروفایل", icon: UserRound, onClick: () => navigateFromMenu("/employer/profile") },
                   { label: "آگهی‌های من", icon: Megaphone, onClick: () => navigateFromMenu("/employer/ads") },
                   { label: "کیف پول", icon: Wallet, onClick: () => navigateFromMenu("/employer/wallet") },
                 ] : [
-                  { label: "پروفایل من", icon: UserRound, onClick: () => navigateFromMenu("/") },
+                  { label: "پروفایل من", icon: UserRound, onClick: () => navigateFromMenu("/seeker/profile") },
                   { label: "تنظیمات", icon: Settings, onClick: () => navigateFromMenu("/") },
                 ]}
                 onLogout={compactAccountMenu ? () => { setIsDropdownOpen(false); setConfirmLogout(true); } : handleLogout}
@@ -354,9 +362,9 @@ const isParent = Boolean(parentSession);
       {compactAccountMenu && confirmLogout && <Dialog isOpen title="خروج از حساب کاربری" onClose={() => { if (!loggingOut) setConfirmLogout(false); }} isDismissible={!loggingOut} className={isParent || isEmployer ? "[&_[data-dialog-close]:hover]:bg-green-7" : undefined}>
         <div className="flex flex-col gap-6">
           <p className="text-label leading-7 text-text-secondary">آیا می‌خواهید از حساب کاربری خود خارج شوید؟</p>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" color={isParent ? "green" : "blue"} disabled={loggingOut} onClick={() => setConfirmLogout(false)}>انصراف</Button>
-            <Button color="error" loading={loggingOut} disabled={loggingOut} onClick={async () => { setLoggingOut(true); try { await handleLogout(); } finally { setLoggingOut(false); setConfirmLogout(false); } }}>خروج از حساب کاربری</Button>
+          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+            <Button fullWidth variant="secondary" color={isParent ? "green" : "blue"} disabled={loggingOut} onClick={() => setConfirmLogout(false)}>انصراف</Button>
+            <Button fullWidth color="error" loading={loggingOut} disabled={loggingOut} onClick={async () => { setLoggingOut(true); try { await handleLogout(); } finally { setLoggingOut(false); setConfirmLogout(false); } }}>خروج از حساب کاربری</Button>
           </div>
         </div>
       </Dialog>}

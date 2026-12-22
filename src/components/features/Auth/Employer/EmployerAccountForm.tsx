@@ -3,16 +3,19 @@ import { scrollAuthForm } from "../Shared/scrollAuthForm";
 import { EmployerStepper } from "./EmployerStepper";
 import { AuthHeading } from "../Shared/AuthHeading";
 import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Input, PasswordInput } from "../Shared/AuthInputs";
 import { PasswordCriteria } from "@/components/ui/PasswordCriteria";
 import { getPasswordError } from "@/utils/passwordValidation";
 import { EmployerSuccessPage } from "./EmployerSuccessPage";
 import { useEmployerSignup } from "@/providers/EmployerSignupProvider";
-import { signupIndividual, signupLegal, verifyOtp, resendOtp, getBackendFieldErrors } from "@/services/Auth/employerAuthService";
+import { signupIndividual, signupLegal, verifyOtp, resendOtp, getBackendFieldErrors, rememberEmployerSignup } from "@/services/Auth/employerAuthService";
+import { clearRoleSession } from "@/services/api/session";
 import { Modal } from "@/components/ui/Modal";
 
 export function EmployerAccountForm({ onBack }: { onBack: () => void }) {
+  const navigate = useNavigate();
   const { accountType, individualIdentity, legalIdentity, documents, account, setAccount } = useEmployerSignup();
 
   const [mobile, setMobile] = useState(account?.mobile || "");
@@ -88,7 +91,13 @@ export function EmployerAccountForm({ onBack }: { onBack: () => void }) {
     setIsVerifyingOtp(true);
 
     try {
-      await verifyOtp(mobile, code, accountType);
+      const trackingCode = await verifyOtp(mobile, code, accountType);
+      if (trackingCode) {
+        clearRoleSession("employer");
+        rememberEmployerSignup({ accountType, code: trackingCode });
+        navigate("/employer/status", { replace: true });
+        return;
+      }
       setIsMobileVerified(true);
       setIsOtpSuccess(true);
       

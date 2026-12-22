@@ -171,12 +171,14 @@ export function AdDetailsStep({
         type="textarea"
         value={form.deliverables}
         onChange={(value) => updateField("deliverables", value)}
+        error={errors.deliverables}
       />
 
       <AdFormField
         label="فرمت تحویل یا پیش‌نیازها"
         value={form.deliveryFormat}
         onChange={(value) => updateField("deliveryFormat", value)}
+        error={errors.deliveryFormat}
       />
 
       {!isInternship && preservedAttachments && preservedAttachments.length > 0 && (
