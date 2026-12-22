@@ -109,19 +109,13 @@ export function ParentRegistrationForm({
         dir="rtl"
       >
         <div>
-          <h2 className="text-section font-bold text-text-primary">
-            اطلاعات والد یا سرپرست
-          </h2>
-
           <p className="mt-2 text-body leading-7 text-text-secondary">
-            برای تکمیل فرایند ثبت‌نام، اطلاعات یکی از والدین یا سرپرست خود
-            را وارد کنید.
+            برای ارسال درخواست به آگهی ها باید یک والد یا سرپرست قانونی داشته باشی.
           </p>
         </div>
 
         <Input
           label="نام والد"
-          placeholder="نام والد را وارد کنید"
           value={firstName}
           onChange={(event) => {
             setFirstName(event.target.value);
@@ -133,7 +127,6 @@ export function ParentRegistrationForm({
 
         <Input
           label="نام خانوادگی والد"
-          placeholder="نام خانوادگی والد را وارد کنید"
           value={lastName}
           onChange={(event) => {
             setLastName(event.target.value);
@@ -145,7 +138,6 @@ export function ParentRegistrationForm({
 
         <Input
           label="شماره موبایل والد"
-          placeholder="09123456789"
           value={phone}
           onChange={(event) => {
             setPhone(normalizeDigits(event.target.value));
