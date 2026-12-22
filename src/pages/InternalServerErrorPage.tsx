@@ -2,13 +2,15 @@ import { useNavigate } from "react-router-dom";
 import { ErrorPage } from "@/components/features/Error/ErrorPage";
 import { Icon500 } from "@/components/features/Error/ErrorIcons";
 
-export function InternalServerErrorPage() {
+export function InternalServerErrorPage({ routeError = false }: { routeError?: boolean }) {
   const navigate = useNavigate();
   return (
     <ErrorPage
       code="500"
-      title="خطای داخلی سرور"
-      description="متأسفانه مشکلی در سرور رخ داده است. لطفاً کمی بعد دوباره تلاش کنید."
+      title={routeError ? "خطا در نمایش صفحه" : "خطای داخلی سرور"}
+      description={routeError
+        ? "نمایش این صفحه با خطا روبه‌رو شد. لطفاً دوباره تلاش کنید."
+        : "متأسفانه مشکلی در سرور رخ داده است. لطفاً کمی بعد دوباره تلاش کنید."}
       icon={<Icon500 />}
       primaryAction={{
         label: "تلاش مجدد",

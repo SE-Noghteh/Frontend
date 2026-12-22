@@ -93,7 +93,8 @@ export async function getSeekerOpportunityPage(
 
   const data = (response.data.data ?? [])
     .map(mapApiOpportunity)
-    .map(opportunityToSeekerAd);
+    .map((opportunity) => opportunityToSeekerAd(opportunity))
+    .filter((ad) => ad !== undefined);
 
   return {
     data,

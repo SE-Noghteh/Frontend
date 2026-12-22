@@ -18,11 +18,10 @@ import { WalletTopUpDialog } from "@/components/features/EmployerWallet/WalletTo
 
 import { useCreateEmployerAd } from "@/hooks/useCreateEmployerAd";
 import { useEmployerStore } from "@/store/employer/useEmployerStore";
-import { useToastStore } from "@/store/ui/useToastStore";
 
 import { adToForm, } from "@/utils/employerAdEdit";
 import { canRepublishAd } from "@/utils/employerAdStatus";
-import { validateAdDates, validateWorkAdDates } from "@/utils/dateValidation";
+import { mapAdServerErrors } from "@/utils/validateEmployerAd";
 
 import {
   INITIAL_CREATE_AD_FORM,
@@ -372,10 +371,6 @@ function CreateForm({
 }) {
   const navigate = useNavigate();
 
-  const showToast = useToastStore(
-    state => state.showToast,
-  );
-
   const isRepublish = Boolean(
     source || backendSource,
   );
@@ -420,7 +415,8 @@ function CreateForm({
     form,
     errors,
     updateField,
-    validateStep,
+    validateAllSteps,
+    applyServerErrors,
     nextStep,
     previousStep,
     goToStep,
@@ -594,7 +590,7 @@ function CreateForm({
     if (
       loading ||
       step !== 4 ||
-      !validateStep()
+      !validateAllSteps()
     ) {
       return;
     }
@@ -613,17 +609,7 @@ function CreateForm({
       return;
     }
 
-    try {
-      // Validate the complete backend payload before payment
-      draftInput(form);
-
-      nextStep();
-
-    } catch (error) {
-      setFlowError(
-        postingApiErrorMessage(error),
-      );
-    }
+    nextStep();
   }
 
 
@@ -673,23 +659,7 @@ function CreateForm({
 
     const kind = form.kind;
 
-    // Validate dates again before publication
-    const dateErrors = kind === "internship"
-      ? { ...validateAdDates(form.deadline, form.deliveryDate, true), startDate: undefined }
-      : validateWorkAdDates(form.deadline, form.startDate, form.deliveryDate);
-    const dateError = dateErrors.deadline ?? dateErrors.startDate ?? dateErrors.deliveryDate;
-
-    if (dateError) {
-      goToStep(3);
-
-      showToast({
-        tone: "error",
-        title: "تاریخ‌ها را بررسی کنید",
-        description: dateError,
-      });
-
-      return;
-    }
+    if (!validateAllSteps()) return;
 
     let input: PostingInput;
 
@@ -775,6 +745,12 @@ function CreateForm({
       );
 
     } catch (error) {
+      if (
+        error instanceof PostingApiError &&
+        (error.status === 400 || error.status === 422) &&
+        applyServerErrors(mapAdServerErrors(error.fieldMessages, kind))
+      ) return;
+
       setPublishError(
         postingApiErrorMessage(error),
       );
@@ -864,6 +840,7 @@ function CreateForm({
               updateField("kind", value);
             }}
             disabled={loading}
+            error={errors.kind}
           />
         )}
 
@@ -1059,7 +1036,6 @@ function CreateForm({
             loading={loading}
             disabled={
               loading ||
-              (step === 1 && !form.kind) ||
               (step === 4 && !authReady) ||
               (
                 step === 5 &&

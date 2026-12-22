@@ -1,7 +1,6 @@
 import { AuthHeading } from "../../Shared/AuthHeading";
 import { Button } from "@/components/ui/Button";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
 
 interface FinishStepProps {
   parentInvitationCode?: string;
@@ -17,14 +16,10 @@ export function FinishStep({
   isUnder18,
 }: FinishStepProps) {
   const navigate = useNavigate();
-  const { logout } = useAuth();
   const invitationCode = parentInvitationCode?.trim();
 
-  const handleGoToLogin = () => {
-    // Signup temporarily signs the seeker in to submit the parent invitation.
-    // End that session so the next step is an explicit login.
-    logout();
-    navigate("/jobseekerlogin?mode=login", { replace: true });
+  const handleTrackCase = () => {
+    navigate("/jobseekerlogin/review", { replace: true });
   };
 
   return (
@@ -33,7 +28,7 @@ export function FinishStep({
         <p className="text-caption text-text-secondary mb-1">پایان ثبت‌نام</p>
         <AuthHeading>حساب ساخته شد؛ هویتت در حال بررسی است</AuthHeading>
         <p className="text-label text-text-secondary mt-2">
-          برای پیگیری وضعیت بررسی و نتیجه ثبت‌نام، وارد حساب کاربری خود شو.
+          اطلاعات ثبت‌نامت برای بررسی ارسال شد. نتیجه را از صفحه پیگیری پرونده ببین.
         </p>
       </div>
 
@@ -87,9 +82,14 @@ export function FinishStep({
       </section>
 
       <div className="mt-2 flex flex-col gap-2">
-        <p className="text-label font-medium text-text-secondary text-right">برای پیگیری وضعیت پرونده، وارد حساب کاربری شو.</p>
-        <Button type="button" variant="primary" fullWidth onClick={handleGoToLogin}>
-          ورود به حساب کاربری
+        <Button type="button" variant="primary" fullWidth onClick={handleTrackCase}>
+          پیگیری پرونده
+        </Button>
+        <Button type="button" variant="secondary" fullWidth onClick={() => navigate("/support")}>
+          تماس با پشتیبانی
+        </Button>
+        <Button type="button" variant="secondary" fullWidth onClick={() => navigate("/")}>
+          بازگشت به خانه
         </Button>
       </div>
     </div>

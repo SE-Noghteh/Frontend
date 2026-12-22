@@ -1,3 +1,4 @@
+import { seekerDropdownColors } from "@/data/seekerDropdownColors";
 import { AuthHeading } from "../../Shared/AuthHeading";
 import { useForm, Controller, FormProvider } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -169,12 +170,12 @@ export function BasicInfoStep({ onNext, defaultValues, fieldIssues }: BasicInfoS
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="seeker-province" className="text-label font-bold text-text-primary">استان</label>
-            <Controller control={control} name="province" render={({field}) => <Dropdown id="seeker-province" value={field.value ?? ""} options={provinceOptions.map((option: {value:string}) => option.value)} onChange={value => { field.onChange(value); field.onBlur(); }} error={Boolean(mergeError("province", errors.province?.message, currentValues.province, defaultValues?.province))} />}/>
+            <Controller control={control} name="province" render={({field}) => <Dropdown colors={seekerDropdownColors} id="seeker-province" value={field.value ?? ""} options={provinceOptions.map((option: {value:string}) => option.value)} onChange={value => { field.onChange(value); field.onBlur(); }} error={Boolean(mergeError("province", errors.province?.message, currentValues.province, defaultValues?.province))} />}/>
             {mergeError("province", errors.province?.message, currentValues.province, defaultValues?.province) && <p className="text-caption text-error">{mergeError("province", errors.province?.message, currentValues.province, defaultValues?.province)}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="seeker-city" className="text-label font-bold text-text-primary">شهر</label>
-            <Controller control={control} name="city" render={({field}) => <Dropdown id="seeker-city" value={field.value ?? ""} options={cityOptions.map((option: {value:string}) => option.value)} disabled={!selectedProvince || isLoadingCities} onChange={value => { field.onChange(value); field.onBlur(); }} error={Boolean(mergeError("city", errors.city?.message, currentValues.city, defaultValues?.city))} />}/>
+            <Controller control={control} name="city" render={({field}) => <Dropdown colors={seekerDropdownColors} id="seeker-city" value={field.value ?? ""} options={cityOptions.map((option: {value:string}) => option.value)} disabled={!selectedProvince || isLoadingCities} onChange={value => { field.onChange(value); field.onBlur(); }} error={Boolean(mergeError("city", errors.city?.message, currentValues.city, defaultValues?.city))} />}/>
             {mergeError("city", errors.city?.message, currentValues.city, defaultValues?.city) && <p className="text-caption text-error">{mergeError("city", errors.city?.message, currentValues.city, defaultValues?.city)}</p>}
           </div>
         </div>

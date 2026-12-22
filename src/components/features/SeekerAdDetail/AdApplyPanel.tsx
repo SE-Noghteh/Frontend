@@ -9,7 +9,7 @@ type NoteTone = "warning" | "success" | "error";
 
 const NOTE_TONES: Record<NoteTone, string> = {
   warning: "bg-warning-soft text-warning",
-  success: "bg-success-soft text-success",
+  success: "bg-peach-8 text-peach-2",
   error: "bg-error-soft text-error",
 };
 

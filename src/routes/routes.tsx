@@ -1,3 +1,4 @@
+import ProfileContent from "@/components/features/Profile/ProfileContent";
 import { Navigate, createBrowserRouter } from "react-router-dom";
 
 import { JobSeekerLoginPage } from "@/pages/JobSeekerLoginPage";
@@ -104,8 +105,10 @@ export const router = createBrowserRouter([
   {
     path: "/seeker",
     element: <SeekerDashboardLayout />,
+    errorElement: <InternalServerErrorPage routeError />,
     children: [
       { index: true, element: <SeekerHomePage /> },
+      { path: "profile", element: <ProfileContent key="seeker" role="seeker" /> },
       { path: "ads", element: <SeekerAdsPage /> },
       { path: "ads/:adId", element: <SeekerAdDetailPage /> },
       { path: "opportunities/:opportunityId", element: <SeekerOpportunityDetailPage /> },
@@ -122,6 +125,7 @@ export const router = createBrowserRouter([
     element: <EmployerDashboardLayout />,
     children: [
       { index: true, element: <EmployerHomePage /> },
+      { path: "profile", element: <ProfileContent key="employer" role="employer" /> },
       { path: "ads", element: <EmployerAdsPage /> },
       { path: "ads/create", element: <EmployerCreateAdPage /> },
       { path: "wallet", element: <EmployerWalletPage /> },

@@ -9,7 +9,7 @@ interface AdMatchBadgeProps {
 
 export function AdMatchBadge({ percent }: AdMatchBadgeProps) {
   return (
-    <StatusChip tone="success" icon={<Check size={12} aria-hidden="true" />}>
+    <StatusChip tone="peach" icon={<Check size={12} aria-hidden="true" />}>
       تطابق {toPersianDigits(percent)}٪
     </StatusChip>
   );
