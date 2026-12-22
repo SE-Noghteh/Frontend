@@ -1,4 +1,5 @@
 import { Navigate, createBrowserRouter } from "react-router-dom";
+import { RoleRouteGuard } from "@/routes/RoleRouteGuard";
 
 import { JobSeekerLoginPage } from "@/pages/JobSeekerLoginPage";
 import { JobSeekerForgotPasswordPage } from "@/pages/JobSeekerForgotPasswordPage";
@@ -52,7 +53,6 @@ import EmployerCollabsPage from "@/pages/EmployerCollabsPage";
 import EmployerChatPage from "@/pages/EmployerChatPage";
 import DashboardCalendarPage from "@/pages/DashboardCalendarPage";
 
-
 import { UnauthorizedPage } from "@/pages/UnauthorizedPage";
 import { ForbiddenPage } from "@/pages/ForbiddenPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -81,45 +81,120 @@ export const router = createBrowserRouter([
       { path: "/about", element: <AboutPage /> },
     ],
   },
+
   { path: "/parent", element: <Navigate to="/parent/dashboard" replace /> },
   { path: "/parent/login", element: <ParentLoginPage /> },
   { path: "/parent/signup", element: <ParentSignupPage /> },
   { path: "/parent/terms", element: <ParentTermsPage /> },
   { path: "/parent/forgot-password", element: <ParentForgotPasswordPage /> },
-  { path: "/parent/dashboard", element: <ParentDashboardPage /> },
-  { path: "/parent/case", element: <ParentCasePage /> },
-  { path: "/parent/case/edit", element: <ParentCaseEditPage /> },
+
+  {
+    path: "/parent/dashboard",
+    element: (
+      <RoleRouteGuard role="parent">
+        <ParentDashboardPage />
+      </RoleRouteGuard>
+    ),
+  },
+  {
+    path: "/parent/case",
+    element: (
+      <RoleRouteGuard role="parent" allowAnonymous>
+        <ParentCasePage />
+      </RoleRouteGuard>
+    ),
+  },
+  {
+    path: "/parent/case/edit",
+    element: (
+      <RoleRouteGuard role="parent">
+        <ParentCaseEditPage />
+      </RoleRouteGuard>
+    ),
+  },
+
   { path: "/parentlogin", element: <Navigate to="/parent/login" replace /> },
   { path: "/login", element: <RoleSelectionPage mode="login" /> },
   { path: "/signup", element: <RoleSelectionPage mode="signup" /> },
+
   { path: "/jobseekerlogin", element: <JobSeekerLoginPage /> },
-  { path: "/jobseekerlogin/forgot-password", element: <JobSeekerForgotPasswordPage /> },
-  { path: "/jobseekerlogin/reset-password", element: <JobSeekerResetPasswordPage /> },
+  {
+    path: "/jobseekerlogin/forgot-password",
+    element: <JobSeekerForgotPasswordPage />,
+  },
+  {
+    path: "/jobseekerlogin/reset-password",
+    element: <JobSeekerResetPasswordPage />,
+  },
+
   { path: "/employerlogin", element: <EmployerLoginPage /> },
-  { path: "/employer/forgot-password", element: <EmployerForgotPasswordPage /> },
-  { path: "/employer/status", element: <EmployerStatusPage /> },
-  { path: "/employer/edit-info", element: <EmployerEditPage /> },
-  { path: "/jobseekerlogin/review", element: <JobSeekerRegistrationReviewPage /> },
+  {
+    path: "/employer/forgot-password",
+    element: <EmployerForgotPasswordPage />,
+  },
+
+  {
+    path: "/employer/status",
+    element: (
+      <RoleRouteGuard role="employer">
+        <EmployerStatusPage />
+      </RoleRouteGuard>
+    ),
+  },
+  {
+    path: "/employer/edit-info",
+    element: (
+      <RoleRouteGuard role="employer">
+        <EmployerEditPage />
+      </RoleRouteGuard>
+    ),
+  },
+
+  {
+    path: "/jobseekerlogin/review",
+    element: (
+      <RoleRouteGuard role="jobseeker">
+        <JobSeekerRegistrationReviewPage />
+      </RoleRouteGuard>
+    ),
+  },
+
   { path: "/adminlogin", element: <AdminLoginPage /> },
+
   {
     path: "/seeker",
-    element: <SeekerDashboardLayout />,
+    element: (
+      <RoleRouteGuard role="jobseeker">
+        <SeekerDashboardLayout />
+      </RoleRouteGuard>
+    ),
     children: [
       { index: true, element: <SeekerHomePage /> },
       { path: "ads", element: <SeekerAdsPage /> },
       { path: "ads/:adId", element: <SeekerAdDetailPage /> },
-      { path: "opportunities/:opportunityId", element: <SeekerOpportunityDetailPage /> },
+      {
+        path: "opportunities/:opportunityId",
+        element: <SeekerOpportunityDetailPage />,
+      },
       { path: "requests", element: <SeekerRequestsPage /> },
       { path: "passport", element: <SeekerPassportPage /> },
-      { path: "calendar", element: <DashboardCalendarPage key="seeker" role="seeker" /> },
+      {
+        path: "calendar",
+        element: <DashboardCalendarPage key="seeker" role="seeker" />,
+      },
       { path: "collabs", element: <SeekerCollabsPage /> },
       { path: "collabs/:collabId", element: <SeekerCollabDetailPage /> },
       { path: "requests/:requestId", element: <SeekerRequestDetailPage /> },
     ],
   },
+
   {
     path: "/employer",
-    element: <EmployerDashboardLayout />,
+    element: (
+      <RoleRouteGuard role="employer">
+        <EmployerDashboardLayout />
+      </RoleRouteGuard>
+    ),
     children: [
       { index: true, element: <EmployerHomePage /> },
       { path: "ads", element: <EmployerAdsPage /> },
@@ -127,26 +202,27 @@ export const router = createBrowserRouter([
       { path: "wallet", element: <EmployerWalletPage /> },
       { path: "collabs", element: <EmployerCollabsPage /> },
       { path: "chat", element: <EmployerChatPage /> },
-      { path: "calendar", element: <DashboardCalendarPage key="employer" role="employer" /> },
+      {
+        path: "calendar",
+        element: <DashboardCalendarPage key="employer" role="employer" />,
+      },
       { path: "ads/:adId/published", element: <EmployerAdPublishedPage /> },
       { path: "ads/:adId", element: <EmployerAdDetailPage /> },
       { path: "ads/:adId/edit", element: <EmployerEditAdPage /> },
-      { path: "ads/:adId/collaboration", element: <EmployerCollaborationPreviewPage /> },
+      {
+        path: "ads/:adId/collaboration",
+        element: <EmployerCollaborationPreviewPage />,
+      },
     ],
   },
-  
-  { path: "/error/401", element: <UnauthorizedPage /> },
-  { path: "/error/403", element: <ForbiddenPage /> },
-  { path: "/error/404", element: <NotFoundPage /> },
-  { path: "/error/500", element: <InternalServerErrorPage /> },
-  { path: "/error/502", element: <BadGatewayPage /> },
-  { path: "/error/503", element: <ServiceUnavailablePage /> },
-  { path: "*", element: <NotFoundPage /> },
-  { path: "/components-test", element: <ComponentsTestPage /> },
-  
+
   {
     path: "/admin",
-    element: <AdminLayout />,
+    element: (
+      <RoleRouteGuard role="admin">
+        <AdminLayout />
+      </RoleRouteGuard>
+    ),
     children: [
       { index: true, element: <AdminDashboardPage /> },
       { path: "job-seekers", element: <AdminJobSeekersPage /> },
@@ -157,4 +233,14 @@ export const router = createBrowserRouter([
       { path: "employers/:id", element: <AdminEmployerDetailPage /> },
     ],
   },
+
+  { path: "/error/401", element: <UnauthorizedPage /> },
+  { path: "/error/403", element: <ForbiddenPage /> },
+  { path: "/error/404", element: <NotFoundPage /> },
+  { path: "/error/500", element: <InternalServerErrorPage /> },
+  { path: "/error/502", element: <BadGatewayPage /> },
+  { path: "/error/503", element: <ServiceUnavailablePage /> },
+
+  { path: "/components-test", element: <ComponentsTestPage /> },
+  { path: "*", element: <NotFoundPage /> },
 ]);

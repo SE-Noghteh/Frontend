@@ -1,3 +1,4 @@
+
 export function Icon403() {
   return (
     <svg width="200" height="160" viewBox="0 0 200 160" fill="none">
