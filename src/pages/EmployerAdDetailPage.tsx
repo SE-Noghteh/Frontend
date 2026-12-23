@@ -1,3 +1,4 @@
+import { isNegotiating } from "@/components/features/Agreement/model";
 import { settlementPreview } from "@/services/Collaboration/settlementPreview";
 import { getEmployerAgreements } from "@/services/Employer/agreementApi";
 import { readWorkflow, activePhase, workflowFunded } from "@/services/Employer/agreementWorkflow";
@@ -89,7 +90,7 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
   const contracts = useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:isBackend&&!!token,retry:false,refetchInterval:8000});
   const previewIds=new Set((contracts.data??[]).filter(a=>!!settlementPreview(a)).map(a=>a.id));
   const activeContract = applicationsQuery.data?.find(item => item.contract_id && !previewIds.has(String(item.contract_id)) && item.contract_status && ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment", "scheduled", "in_progress"].includes(item.contract_status));
-  const collaborationUrl = (id: string) => `${collaborationPath(ad.id)}?source=backend&kind=${ad.kind}&contractId=${encodeURIComponent(id)}`;
+  const collaborationUrl = (id: string, negotiation = isNegotiating(applicationsQuery.data?.find(a=>String(a.contract_id)===id)?.contract_status)) => `${negotiation ? "/employer/agreements/"+encodeURIComponent(ad.id) : collaborationPath(ad.id)}?source=backend&kind=${ad.kind}&contractId=${encodeURIComponent(id)}`;
   const setApplicantStatus = useEmployerStore(state => state.setApplicantStatus);
   const showToast = useToastStore(state => state.showToast);
   const publicationToastKey = useRef<string | null>(null);
@@ -158,7 +159,7 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
     <AdDetailHeader title={ad.title} kind={ad.kind} status={status} activeTab={activeTab} onTabChange={setActiveTab}
       onBack={() => navigate("/employer/ads")} onEdit={openEdit} onDelete={openDelete} moveManagementActions={moveManagementActions}
       canViewCollaboration={isBackend ? !!(activeContract || completedContract) : !!localFlow && localFlow.phase !== "cancelled" || hasActiveAgreement} hasActiveAgreement={hasActiveAgreement}
-      republishTo={isBackend ? `${republishPath(ad.id)}&source=backend&kind=${ad.kind}` : republishPath(ad.id)} collaborationTo={(activeContract ?? completedContract)?.contract_id ? collaborationUrl(String((activeContract ?? completedContract)!.contract_id)) : `${collaborationPath(ad.id)}?flow=1`} />
+      republishTo={isBackend ? `${republishPath(ad.id)}&source=backend&kind=${ad.kind}` : republishPath(ad.id)} collaborationTo={(activeContract ?? completedContract)?.contract_id ? collaborationUrl(String((activeContract ?? completedContract)!.contract_id)) : `${localFlow&&["agreement","parent"].includes(localFlow.phase)?"/employer/agreements/"+encodeURIComponent(ad.id):collaborationPath(ad.id)}?flow=1`} />
     {warning && <Notice tone="warning">{warning}</Notice>}
     {activeTab === "overview" && <AdOverview ad={currentAd} applicantsCount={isBackend ? applicants.length : ad.applicantsCount} newApplicantsCount={isBackend ? applicants.filter(item => item.canDecide).length : ad.newApplicantsCount} applicantsAvailable={!isBackend || applicationsQuery.isSuccess} onViewApplicants={() => setActiveTab("applicants")} remoteAttachments={remoteAttachments} onDownloadRemoteAttachment={file => void handleRemoteDownload(file)}
       managementActions={moveManagementActions ? <div className="grid min-w-0 grid-cols-2 gap-3">
@@ -183,7 +184,7 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
               void queryClient.invalidateQueries({ queryKey: ["employer-posting"] });
               void queryClient.invalidateQueries({ queryKey: ["employer-agreements", token] });
               showToast({tone:"success",title:nextStatus === "accepted" ? "متقاضی انتخاب شد" : "متقاضی کنار گذاشته شد"});
-              if (nextStatus === "accepted" && result.contract_id && result.contract_id > 0) navigate(collaborationUrl(String(result.contract_id)));
+              if (nextStatus === "accepted" && result.contract_id && result.contract_id > 0) navigate(collaborationUrl(String(result.contract_id),true));
               return true;
             } catch (reason) {
               showToast({tone:"error",title:"عملیات انجام نشد",description:reason instanceof Error ? reason.message : "ارتباط با سرور ناموفق بود."});
@@ -196,7 +197,7 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
           }
           const ok = setApplicantStatus(ad.id, id, nextStatus);
           if (!ok) showToast({tone:"error",title:"عملیات انجام نشد",description:"آگهی دیگر امکان تغییر وضعیت متقاضیان را ندارد."});
-          else if (nextStatus === "accepted") { showToast({tone:"success",title:"متقاضی انتخاب شد"}); navigate(`${collaborationPath(ad.id)}?flow=1`); }
+          else if (nextStatus === "accepted") { showToast({tone:"success",title:"متقاضی انتخاب شد"}); navigate(`/employer/agreements/${encodeURIComponent(ad.id)}?flow=1`); }
           return ok;
         }} />}
     </>}
