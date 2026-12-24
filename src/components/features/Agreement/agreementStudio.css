@@ -208,3 +208,31 @@
 .ag-management-record small{color:#777b83}
 .ag-management-record .ag-actions{justify-content:stretch}
 .ag-management-record .ag-btn{flex:1;padding:8px;font-size:12px}
+
+/* Balanced execution workspace: collaboration and internship share this layout. */
+@media (min-width: 1051px) {
+  .ag-workspace .ag-layout {
+    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+  }
+}
+.ag-workspace .ag-chat-compose textarea {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 0;
+}
+.ag-workspace .ag-chat-compose .ag-btn {
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Internship-only colors: keep the collaboration workspace's existing theme. */
+.ag-internship{--ag-accent:var(--color-green-2);--ag-ink:var(--color-green-2);--ag-soft:var(--color-green-8);--ag-tint:var(--color-green-6);--ag-deep:var(--color-green-1);--color-blue:var(--color-green-2)}
+.ag-internship.ag-seeker{--ag-accent:var(--color-peach-2);--ag-ink:var(--color-peach-2);--ag-soft:#fdefef;--ag-tint:var(--color-peach-6);--ag-deep:var(--color-peach-1);--color-blue:var(--color-peach-2)}
+.ag-internship .ag-hero{background:linear-gradient(120deg,var(--ag-deep),var(--ag-ink));box-shadow:0 12px 28px color-mix(in srgb,var(--ag-deep),transparent 88%)}
+.ag-internship .ag-hero p,.ag-internship .ag-back{color:var(--ag-soft)}
+.ag-internship .ag-hero-art>i{border-color:var(--ag-ink)}
+.ag-internship .ag-notice:not(.ag-notice-cancelled){background:var(--ag-soft);border-color:var(--ag-tint);border-inline-start-color:var(--ag-ink)}
+.ag-internship .ag-heading h2{color:var(--ag-deep)}
+.ag-internship .ag-management-record{color:var(--ag-ink)}
