@@ -23,7 +23,7 @@ export default function SeekerPassportPage(){
   const accountId=q.identity.isSuccess?identity?.id:undefined;
   const completion=usePassportCompletion(accountId);
   const completedCards=completion.cards;
-  const name=[identity?.first_name,identity?.last_name].filter(Boolean).join(" ")||user?.fullName||"کارجو";
+  const name=[identity?.first_name,identity?.last_name].filter(Boolean).join(" ")||(user?.role !== "admin" ? user?.fullName : undefined)||"کارجو";
   const declaredSkills=q.declared.data??[];
   const serverPortfolio=q.portfolio.data?.items??[];
   const serverProjects=new Set(serverPortfolio.flatMap(i=>i.project?.contract_id?[i.project.contract_id]:[]));
@@ -47,7 +47,7 @@ export default function SeekerPassportPage(){
       </div>
       <div className="relative flex flex-col items-start gap-1.5 px-4 pb-4 sm:px-5">
         <div className="relative z-10 -mt-8">
-          <PassportAvatar key={user?.id ?? "no-account"} accountId={user?.role === "jobseeker" ? user.id : undefined} name={name}/>
+          <PassportAvatar key={(user?.role !== "admin" ? user?.id : undefined) ?? "no-account"} accountId={user?.role === "jobseeker" ? user.id : undefined} name={name}/>
         </div>
         <h1 style={{ margin: 0, fontSize: "var(--text-section-title)", fontWeight: 700, letterSpacing: "normal", lineHeight: 1.4 }} className="break-words max-w-full">{name}</h1>
         <p className="text-caption text-text-secondary">کارجو{identity?.created_at?` · عضو از ${formatJalaliDate(identity.created_at)}`:""}</p>

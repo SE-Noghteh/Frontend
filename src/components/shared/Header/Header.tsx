@@ -146,7 +146,7 @@ const isParent = Boolean(parentSession);
       ? employerProfile.name ||
         user?.fullName ||
         (employerProfile.loading ? "…" : "کارفرما")
-      : user?.fullName || "کاربر";
+      : (user?.role !== "admin" ? user?.fullName : undefined) || "کاربر";
 
   const roleLabel = isParent
     ? "والد"

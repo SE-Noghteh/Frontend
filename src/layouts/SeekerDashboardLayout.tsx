@@ -46,30 +46,23 @@ export default function SeekerDashboardLayout() {
   const canAccess = useIsAuthenticatedJobSeeker();
   const isRestoring = useAuthStore((state) => state.isRestoringJobSeeker);
   const user = useAuthStore((state) => state.user);
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const { isDesktop, collapsed, drawerOpen, expanded, toggle, closeDrawer } = useSidebar();
   useEffect(() => () => closeDrawer(), [closeDrawer]);
 
-  if (isRestoring) {
-    return (
-      <div role="status" className="grid min-h-svh place-items-center bg-background-page text-label text-text-secondary">
-        در حال بررسی وضعیت ورود...
-      </div>
-    );
-  }
-
+  const returnTo = new URLSearchParams({ returnTo: pathname + search + hash });
+  if (isRestoring) return <div aria-busy="true" className="min-h-svh bg-background-page" />;
   if (!canAccess || !user) {
-    return <Navigate to={loginDestination("jobseeker")} replace />;
+    const login = loginDestination("jobseeker");
+    return <Navigate to={login.includes("?") ? login : login + "?" + returnTo} replace />;
   }
-
-  if (approval.isPending || approval.isError) {
-    return <div dir="rtl" className="grid min-h-svh place-content-center gap-4 bg-background-page p-6">
-      <p role="status">{approval.isError ? "دریافت وضعیت تأیید حساب ناموفق بود." : "در حال بررسی وضعیت تأیید حساب…"}</p>
-      {approval.isError && <Button onClick={() => void approval.refetch()}>تلاش دوباره</Button>}
-    </div>;
-  }
-  if (!approval.approved) return <Navigate to="/jobseekerlogin/review" replace />;
+  if (approval.isPending) return <div aria-busy="true" className="min-h-svh bg-background-page" />;
+  if (approval.isError) return <div dir="rtl" className="grid min-h-svh place-content-center gap-4 bg-background-page p-6">
+    <p role="alert">دریافت وضعیت حساب ناموفق بود.</p>
+    <Button onClick={() => void approval.refetch()}>تلاش دوباره</Button>
+  </div>;
+  if (!approval.approved) return <Navigate to={`/jobseekerlogin/review?${returnTo}`} replace />;
 
   const activeKey = getActiveKey(pathname);
   const bottomBarKeys = seekerBottomBarItems.map((item) => item.key);

@@ -1,5 +1,6 @@
 import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
-import { getEmployerSessionReview } from "@/services/Auth/employerAuthService";
+import { employerReviewOptions } from "@/services/Auth/accountReviewQueries";
+import { useQueryClient } from "@tanstack/react-query";
 import { getRoleToken, safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -11,6 +12,7 @@ import type { LoginFormValues } from "@/types/Auth/authTypes";
 
 export function EmployerLoginForm() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const { login, isLoading, globalError } = useAuth();
   const showGlobalToast = useToastStore((state) => state.showToast);
@@ -83,13 +85,15 @@ export function EmployerLoginForm() {
       if (!loginSucceeded) return;
       const token = getRoleToken("employer");
       try {
-        const review = token ? await getEmployerSessionReview(token) : undefined;
+        if (!token) throw new Error("نشست ورود معتبر نیست.");
+        const review = await queryClient.fetchQuery(employerReviewOptions(token));
+        if (getRoleToken("employer") !== token) return;
         if (review?.status === "approved") {
           showGlobalToast({ tone: "success", title: "ورود موفقیت‌آمیز", description: "خوش آمدید!" });
           navigate(approvedDashboardTarget("employer", params.get("returnTo")), { replace: true });
           return;
         }
-      } catch { /* Keep the review page available when server verification fails. */ }
+      } catch { setLocalError("بررسی وضعیت حساب انجام نشد. لطفاً دوباره تلاش کنید."); return; }
       const target = safeReturnTo("employer", params.get("returnTo"));
       navigate(target ? `/employer/status?${new URLSearchParams({ returnTo: target })}` : "/employer/status", { replace: true });
     } finally {

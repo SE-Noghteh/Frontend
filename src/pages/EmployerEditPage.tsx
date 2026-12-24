@@ -1,5 +1,8 @@
+import { getRoleToken, loginDestination } from "@/services/api/session";
+import { useQueryClient } from "@tanstack/react-query";
+import { reviewQueryKey } from "@/services/Auth/accountReviewQueries";
 import { useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Input } from "@/components/ui/Input";
@@ -119,6 +122,12 @@ const deleteEditDraftFiles = async (id: string) => {
 };
 
 export function EmployerEditPage() {
+  const token = getRoleToken("employer");
+  if (!token) return <Navigate to={loginDestination("employer")} replace />;
+  return <EmployerEditForm key={token} />;
+}
+function EmployerEditForm() {
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const accountType = (localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real") as "real" | "legal";
   const { options, isLoading: isLoadingOptions } = useSignupOptions(accountType);
@@ -234,6 +243,7 @@ export function EmployerEditPage() {
       setError(null);
       try {
         const data = await getSignupForm(accountType);
+        if (data.status !== "needs_correction" || data.corrections_remaining <= 0) { navigate("/employer/status",{replace:true}); return; }
         const draftKey = `employer-edit-draft:${accountType}:${data.tracking_code}`;
         let cachedDraft: any = null;
         let cachedFiles: Record<string, File | null> = {};
@@ -442,6 +452,7 @@ export function EmployerEditPage() {
         localStorage.removeItem(editDraftKey);
         try { await deleteEditDraftFiles(editDraftKey); } catch { /* پاک‌سازی کش در صورت خطای مرورگر */ }
       }
+      await queryClient.invalidateQueries({queryKey:reviewQueryKey("employer",getRoleToken("employer"))});
       navigate("/employer/status", { replace: true });
     } catch (err: any) {
       setError(err.response?.data?.message || "خطا در ارسال اصلاحات.");

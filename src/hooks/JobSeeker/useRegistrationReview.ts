@@ -1,3 +1,5 @@
+import { seekerReviewOptions, reviewQueryKey } from "@/services/Auth/accountReviewQueries";
+import { getRoleToken } from "@/services/api/session";
 
 import {
   useQuery,
@@ -9,17 +11,14 @@ import { registrationReviewService } from "@/services/Auth/JobSeeker/registratio
 import { registrationReviewKeys } from "@/queryKeys/jobSeeker_registrationReviewKeys";
 
 export function useSignupReview() {
-  return useQuery({
-    queryKey: registrationReviewKeys.signupReview(),
-    queryFn: registrationReviewService.getSignupReview,
-  });
+  return useQuery(seekerReviewOptions());
 }
 
 export function useParentApprovalRequest(
   enabled: boolean = false
 ) {
   return useQuery({
-    queryKey: registrationReviewKeys.parentApproval(),
+    queryKey: [...registrationReviewKeys.parentApproval(), getRoleToken("jobseeker")],
     queryFn:
       registrationReviewService.getParentApprovalRequest,
     enabled,
@@ -35,7 +34,7 @@ export function useUpdateSignupReview() {
 
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: registrationReviewKeys.signupReview(),
+        queryKey: reviewQueryKey("jobseeker", getRoleToken("jobseeker")),
       });
     },
   });

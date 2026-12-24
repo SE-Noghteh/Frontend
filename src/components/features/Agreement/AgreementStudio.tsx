@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardList, FileCheck, FileText, Wallet, MessageCircle, Plus, Trash2, Lock, Upload, Star, ShieldCheck, Layers, CalendarDays } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { JalaliDatePicker } from "@/components/ui/JalaliDatePicker";
 import { formatJalaliDate } from "@/utils/formatToman";
 import { CollaborationStepper, type CollaborationStepState } from "@/components/features/Collaboration/CollaborationStepper";
+import { readDemoDraft, saveDemoDraft } from "./demoDraftStorage";
 import VersionTimeline from "./VersionTimeline";
 import { fa, makeDraft, newMilestone, paymentLabels, validation, milestoneIssues, released, today, type Draft, type Role, type Terms, type Milestone } from "./model";
 import "./agreementStudio.css";
@@ -13,11 +14,8 @@ const stages=[{label:"شرایط همکاری",hint:"زمان و مبلغ",icon:
 const money=(n:number)=>fa(n)+" تومان";
 const date=(v:string)=>v?formatJalaliDate(v):"—";
 const clauses=["خروجی‌های هر مرحله باید مطابق شرح و مهلت مورد توافق تحویل داده شوند.","کارفرما موظف است خروجی را در مهلت بررسی مشخص‌شده در قرارداد بررسی کند و در صورت نیاز بازخورد روشن بدهد.","آزادسازی وجه مطابق روش پرداخت تأییدشده و پس از تحقق شرایط هر مرحله انجام می‌شود.","در صورت تأخیر، اختلاف یا عدم انجام تعهدات، رسیدگی و هرگونه جریمه یا تسویه طبق مقررات نهایی سامانه انجام خواهد شد.","تغییر شرایط پس از تأیید نهایی نیازمند توافق مجدد طرفین است."];
-const storageKey="zedlancer:agreement-studio:demo:v1";
-function load():Draft { try {const raw=sessionStorage.getItem(storageKey);return raw?JSON.parse(raw):makeDraft();}catch{return makeDraft();} }
 export function AgreementStudio({role, collaboration=false}:{role:Role;collaboration?:boolean}) {
-  const location=useLocation();
-  const [draft,setDraft]=useState<Draft>(()=>location.state?.seed?makeDraft(location.state.seed):load());
+  const [draft,setDraft]=useState<Draft>(()=>readDemoDraft(role)??makeDraft());
   const [actor,setActor]=useState<Role>(role);
   const [parentView,setParentView]=useState(false);
   const [attempted,setAttempted]=useState(false);
@@ -36,7 +34,7 @@ export function AgreementStudio({role, collaboration=false}:{role:Role;collabora
   const [score,setScore]=useState(5);
   const [rating,setRating]=useState("");
   const reduce=useReducedMotion();
-  const update=(next:Draft)=>{setDraft(next);try{sessionStorage.setItem(storageKey,JSON.stringify(next));}catch{/* preview remains usable */}setError("");};
+  const update=(next:Draft)=>{setDraft(next);saveDemoDraft(role,next);setError("");};
   const edit=!parentView&&draft.stage<2&&draft.turn==="employer"&&actor==="employer";
   const review=!parentView&&draft.stage<2&&draft.turn==="seeker"&&actor==="seeker";
   const current=draft.milestones.findIndex(m=>m.status!=="approved");
@@ -52,7 +50,7 @@ export function AgreementStudio({role, collaboration=false}:{role:Role;collabora
   const field=(id:string,label:string,content:ReactNode)=><div className="ag-field"><div className="ag-field-label"><span>{label}</span>{review&&draft.stage===1&&<button type="button" className="ag-icon" title="درخواست تغییر" aria-label={`درخواست تغییر ${label}`} onClick={()=>{setOpenComment(openComment===id?null:id);setComment("");}}><MessageCircle size={17}/></button>}</div>{content}{draft.comments.filter(c=>c.field===id).map((c,i)=><div className="ag-comment" key={i}><MessageCircle size={14}/><span>{c.text} <small>· دور {fa(c.revision)}</small></span></div>)}{openComment===id&&review&&draft.stage===1&&<div className="ag-comment-editor"><textarea aria-label="متن درخواست تغییر" value={comment} onChange={e=>setComment(e.target.value)} placeholder="چه تغییری مدنظر دارید؟"/><button className="ag-btn secondary" disabled={!comment.trim()} onClick={()=>{update({...draft,comments:[...draft.comments,{field:id,text:comment.trim(),revision:draft.revision}]});setComment("");setOpenComment(null);}}>ثبت نظر</button></div>}</div>;
   const submit=()=>{setAttempted(true);const v=validation(draft);if(v){setError(v);return;}update({...draft,turn:"seeker"});setAttempted(false);};
   const approve=()=>{if(draft.comments.some(c=>c.revision===draft.revision)){setError("ابتدا درخواست‌های تغییر ثبت‌شده را برای کارفرما ارسال کنید.");return;}const v=validation(draft);if(v){setError(v);return;}if(draft.parentRequired){update({...draft,turn:"parent"});}else{advance();}setAccepted(false);};
-  const advance=()=>{const approvals:[boolean,boolean]=[...(draft.parentApprovals??[false,false])];if(draft.parentRequired&&draft.stage<2) approvals[draft.stage]=true;update({...draft,parentApprovals:approvals,parentFeedback:"",stage:(draft.stage+1) as Draft["stage"],turn:"employer",revision:draft.revision+1});setAttempted(false);};
+  const advance=()=>{const approvals:[boolean,boolean]=[...(draft.parentApprovals??[false,false])];if(draft.parentRequired&&(draft.stage===0||draft.stage===1)) approvals[draft.stage]=true;update({...draft,parentApprovals:approvals,parentFeedback:"",stage:(draft.stage+1) as Draft["stage"],turn:"employer",revision:draft.revision+1});setAttempted(false);};
   const sign=()=>{if(!accepted)return;const signed={...draft.signed,[actor]:true};update({...draft,signed,stage:signed.employer&&signed.seeker&&(!draft.parentRequired||draft.parentApprovals?.every(Boolean))?3:2});setAccepted(false);};
   return <main className={`ag-studio ag-${actor}`} dir="rtl">
     <div className="ag-demo-bar"><span>محیط آزمایشی · بدون ثبت قرارداد یا تراکنش واقعی</span><div className="ag-role-toggle" aria-label="نقش آزمایشی">{(["employer","seeker"] as const).map(r=><button key={r} className={!parentView&&actor===r?"selected":""} onClick={()=>{setParentView(false);setActor(r);setAccepted(false);setOpenComment(null);setError("");}}>{r==="employer"?"کارفرما":"کارجو"}</button>)}{draft.parentRequired&&!collaboration&&<button className={parentView?"selected":""} onClick={()=>{setParentView(true);setOpenComment(null);setAccepted(false);}}>والد</button>}</div><button className="ag-reset" onClick={()=>{update(makeDraft());setParentView(false);setAttempted(false);setAccepted(false);setSelected(null);setWorkView(null);setFiles([]);setFeedback("");setOpenComment(null);}}>شروع دوباره</button></div>

@@ -1,6 +1,7 @@
 import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
 import { useQueryClient } from "@tanstack/react-query";
-import { safeReturnTo } from "@/services/api/session";
+import { parentProfileOptions } from "@/services/Auth/accountReviewQueries";
+import { safeReturnTo, getRoleToken } from "@/services/api/session";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -55,7 +56,7 @@ export function ParentLoginForm() {
   ) => {
     event.preventDefault();
 
-    if (!validate()) return;
+    if (isLoading || !validate()) return;
 
     setIsLoading(true);
     setErrors({});
@@ -69,8 +70,19 @@ export function ParentLoginForm() {
       queryClient.clear();
       setSession(response, false);
 
-      const reviewStatus =
-        response.data.admin_approval_status ?? "pending";
+      const token = getRoleToken("parent");
+      let profile = response.data;
+      if (profile.admin_approval_status === "approved") {
+        try {
+          if (!token) throw new Error("نشست ورود معتبر نیست.");
+          profile = await queryClient.fetchQuery(parentProfileOptions(token));
+          if (getRoleToken("parent") !== token) return;
+        } catch {
+          showToast({tone:"error",title:"بررسی وضعیت حساب ناموفق بود",description:"دوباره تلاش کنید."});
+          return;
+        }
+      }
+      const reviewStatus = profile.admin_approval_status ?? "pending";
       const isApproved = reviewStatus === "approved";
 
       showToast({

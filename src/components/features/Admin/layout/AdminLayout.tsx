@@ -1,10 +1,16 @@
+import { getRoleToken, loginDestination } from "@/services/api/session";
 
-import { Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { AdminHeader } from "./AdminHeader";
 import { AdminFooter } from "./AdminFooter";
 
 export function AdminLayout() {
+  const location = useLocation();
+  if (!getRoleToken("admin")) {
+    const login = loginDestination("admin");
+    return <Navigate to={login.includes("?") ? login : login+"?"+new URLSearchParams({returnTo:location.pathname+location.search+location.hash})} replace />;
+  }
   return (
     <div
       dir="rtl"
