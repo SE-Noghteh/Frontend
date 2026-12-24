@@ -28,6 +28,7 @@ function getActiveKey(pathname: string): string {
   if (pathname.startsWith("/seeker/agreements")) return "agreements";
   if (pathname.startsWith("/seeker/profile")) return "profile";
   if (pathname.startsWith("/seeker/calendar")) return "calendar";
+  if (pathname.startsWith("/seeker/wallet")) return "wallet";
   if (pathname.startsWith("/seeker/passport")) return "passport";
   if (pathname.startsWith("/seeker/requests")) return "requests";
   if (

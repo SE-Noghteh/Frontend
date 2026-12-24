@@ -236,3 +236,86 @@
 .ag-internship .ag-notice:not(.ag-notice-cancelled){background:var(--ag-soft);border-color:var(--ag-tint);border-inline-start-color:var(--ag-ink)}
 .ag-internship .ag-heading h2{color:var(--ag-deep)}
 .ag-internship .ag-management-record{color:var(--ag-ink)}
+
+/* Shared workspace rhythm: leave room between content groups and controls. */
+.ag-studio .ag-layout{gap:20px}
+.ag-studio .ag-summary{padding:18px;gap:18px}
+.ag-studio .ag-summary dl{gap:12px}
+.ag-studio .ag-summary .ag-amount{padding:14px;gap:6px}
+.ag-studio .ag-summary .ag-sign-status{gap:10px}
+.ag-studio .ag-summary .ag-note{padding-top:14px}
+.ag-studio .ag-side-chat{gap:10px;padding-bottom:14px}
+.ag-studio .ag-chat-toggle{padding:12px 14px;gap:10px;min-height:44px}
+.ag-studio .ag-inline-chat .ag-chat-thread{gap:12px;padding:8px;margin-top:12px}
+.ag-studio .ag-chat-compose{gap:10px;margin-top:12px}
+.ag-studio .ag-chat-compose textarea{min-height:54px!important;padding:10px 12px}
+.ag-studio .ag-chat-compose .ag-btn{min-width:42px;min-height:42px;padding:10px}
+.ag-studio .ag-inline-chat .ag-chat-bubble{padding:10px 12px}
+.ag-studio .ag-management{gap:14px}
+.ag-studio .ag-management-progress{padding:14px;gap:12px}
+.ag-studio .ag-management-card>summary{padding:12px;gap:10px}
+.ag-studio .ag-management-form{gap:14px;padding:2px 12px 14px}
+.ag-studio .ag-management-record{padding:12px;gap:8px}
+.ag-studio .ag-management-field{gap:8px}
+
+/* Contract negotiation: retain the existing columns, with generous interior spacing. */
+.ag-negotiation{gap:18px}
+.ag-negotiation .ag-hero{min-height:100px;padding:16px 22px}
+.ag-negotiation .ag-hero h1{margin:6px 0}
+.ag-negotiation .ag-agreement-stepper{padding:16px 12px}
+.ag-negotiation .ag-step{gap:6px}
+.ag-negotiation .ag-step-icon{width:36px;height:36px}
+.ag-negotiation .ag-step:not(:last-child):after{top:18px}
+.ag-negotiation .ag-step-icon svg{width:18px}
+.ag-negotiation .ag-notice{gap:14px;padding:14px 18px}
+.ag-negotiation .ag-notice h3{margin-bottom:5px}
+.ag-negotiation .ag-notice p,.ag-negotiation .ag-action-dock p{line-height:1.9}
+.ag-negotiation .ag-content{gap:18px}
+.ag-negotiation .ag-heading{gap:10px}
+.ag-negotiation .ag-heading>svg{padding:9px;width:19px;height:19px;border-radius:10px}
+.ag-negotiation .ag-heading h2{line-height:1.65}
+.ag-negotiation .ag-heading p{margin-top:4px;line-height:1.85}
+.ag-negotiation .ag-content> .ag-panel + .ag-heading{margin-top:6px}
+.ag-negotiation .ag-panel{padding:18px;border-radius:14px}
+.ag-negotiation .ag-form-grid,.ag-negotiation .ag-main-terms,.ag-negotiation .ag-milestone .ag-form-grid{gap:14px 16px}
+.ag-negotiation .ag-field{gap:8px 16px}
+.ag-negotiation .ag-field-label{min-height:44px;gap:8px;line-height:1.7}
+.ag-negotiation .ag-field .ag-icon{width:30px;height:30px}
+.ag-negotiation .ag-field-control>input:not([type=checkbox],[type=file]),
+.ag-negotiation .ag-field-control>textarea,
+.ag-negotiation .ag-field-control>.dd-trigger,
+.ag-negotiation .ag-payment-result{min-height:44px;padding:10px 12px;border-radius:10px;line-height:1.65}
+.ag-negotiation .ag-field-control>textarea[rows="2"]{min-height:72px}
+.ag-negotiation .ag-field> .ag-comment,.ag-negotiation .ag-field> .ag-comment-editor{gap:8px}
+.ag-negotiation .ag-field>.ag-comment{padding:12px}
+.ag-negotiation .ag-comment-editor textarea{min-height:72px;padding:10px 12px}
+.ag-negotiation .ag-payment-options{gap:10px}
+.ag-negotiation .ag-payment-options button{min-height:64px;padding:12px;gap:10px;border-radius:10px}
+.ag-negotiation .ag-pay-icon{width:32px;height:32px;flex-basis:32px;border-radius:9px}
+.ag-negotiation .ag-pay-copy{gap:4px;padding-inline-end:22px;min-width:0}
+.ag-negotiation .ag-pay-copy small{line-height:1.8}
+.ag-negotiation .ag-pay-radio{width:18px;height:18px;top:10px;left:10px}
+.ag-negotiation .ag-version-head{margin-bottom:14px}
+.ag-negotiation .ag-timeline{gap:20px}
+.ag-negotiation .ag-add,.ag-negotiation .ag-check{padding:12px;gap:10px}
+.ag-negotiation .ag-btn{padding:10px 16px;min-height:40px}
+.ag-negotiation .ag-action-dock{padding:14px 16px;gap:12px}
+.ag-negotiation .ag-summary{padding:18px;gap:18px}
+.ag-negotiation .ag-side-chat{padding-bottom:0}
+.ag-negotiation .ag-chat-open .ag-summary-details{padding-top:16px}
+.ag-negotiation .ag-cancel{padding-top:14px;gap:10px}
+.ag-negotiation .ag-cancel-link{padding:11px 12px}
+
+@media(max-width:600px){
+  .ag-studio .ag-layout{gap:16px}
+  .ag-studio .ag-summary,.ag-negotiation .ag-panel{padding:14px}
+  .ag-negotiation{gap:16px}
+  .ag-negotiation .ag-content{gap:16px}
+  .ag-negotiation .ag-hero,.ag-negotiation .ag-notice{padding:14px}
+  .ag-negotiation .ag-field{grid-template-columns:minmax(0,1fr);gap:6px}
+  .ag-negotiation .ag-field-label,.ag-negotiation .ag-field-control,
+  .ag-negotiation .ag-field> .ag-comment,.ag-negotiation .ag-field> .ag-comment-editor{grid-column:1}
+  .ag-negotiation .ag-field-label{min-height:24px}
+  .ag-negotiation .ag-main-terms,.ag-negotiation .ag-milestone .ag-form-grid{gap:14px}
+  .ag-negotiation .ag-action-dock{padding:12px}
+}

@@ -51,6 +51,7 @@ import EmployerAdPublishedPage from "@/pages/EmployerAdPublishedPage";
 import EmployerAdDetailPage from "@/pages/EmployerAdDetailPage";
 import EmployerEditAdPage from "@/pages/EmployerEditAdPage";
 import EmployerWalletPage from "@/pages/EmployerWalletPage";
+import SeekerWalletPage from "@/pages/SeekerWalletPage";
 import EmployerCollaborationPreviewPage from "@/pages/EmployerCollaborationPreviewPage";
 import EmployerCollabsPage from "@/pages/EmployerCollabsPage";
 import EmployerChatPage from "@/pages/EmployerChatPage";
@@ -117,6 +118,7 @@ export const router = createBrowserRouter([
       { path: "opportunities/:opportunityId", element: <SeekerOpportunityDetailPage /> },
       { path: "requests", element: <SeekerRequestsPage /> },
       { path: "passport", element: <SeekerPassportPage /> },
+      { path: "wallet", element: <SeekerWalletPage /> },
       { path: "calendar", element: <DashboardCalendarPage key="seeker" role="seeker" /> },
       { path: "collabs", element: <SeekerCollabsPage /> },
       { path: "agreements", element: <AgreementsPage role="seeker" /> },
