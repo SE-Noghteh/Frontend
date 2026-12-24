@@ -1,3 +1,6 @@
+import { internshipPlanError } from "@/features/internship/adPlan";
+import { generalOutput } from "@/components/features/Agreement/deliveryPlan";
+import { decodePlan, hasDeliveryPlan, planError } from "@/components/features/Agreement/deliveryPlan";
 import type { CreateAdErrors, CreateAdForm, CreateAdStep } from "@/types/Employer/createAd";
 import type { WorkDraftInput } from "@/services/Employer/workDraftApi";
 import { isValidISODate, validateAdDates, validateWorkAdDates } from "./dateValidation";
@@ -40,7 +43,7 @@ export function validateEmployerAdDates(form: CreateAdForm, original?: CreateAdF
   return { ...errors, startDate: undefined };
 }
 
-export const adValidationSteps = [1, 2, 3, 4] as const;
+export const adValidationSteps = [1, 2, 3, 4, 5] as const;
 
 export function validateEmployerAdStep(
   form: CreateAdForm,
@@ -67,34 +70,41 @@ export function validateEmployerAdStep(
     if (skills.length > 30 || skills.some((skill) => [...skill].length > 100)) {
       errors.skills = "حداکثر ۳۰ مهارت با حداکثر ۱۰۰ نویسه مجاز است";
     }
-    if (form.kind === "internship" && !form.deliverables.trim()) {
+    if (form.kind === "internship" && !generalOutput(form.deliverables).trim()) {
       errors.deliverables = "اهداف یادگیری را وارد کنید";
     }
+    if (form.kind === "work" && !form.deliverables.trim()) errors.deliverables = "خروجی مورد انتظار را وارد کنید.";
     if (form.kind === "work") errors.attachments = validateAttachments(form.attachments);
   }
   if (step === 3) {
     Object.assign(errors, validateEmployerAdDates(form, original));
+
     if (form.kind === "work" || form.hasAllowance) {
       const budget = normalizeDigits(form.budget).trim();
       if (!/^\d+$/.test(budget) || !Number.isSafeInteger(Number(budget)) || Number(budget) < 1) {
         errors.budget = form.kind === "work"
           ? "بودجه باید عدد صحیح مثبت به تومان باشد"
-          : "کمک‌هزینه ماهانه باید عدد صحیح مثبت به تومان باشد";
+          : "کل کمک‌هزینه باید عدد صحیح مثبت به تومان باشد";
       }
     }
-    if (!Object.hasOwn(adWorkModes, form.collaborationMode)) errors.collaborationMode = "نحوه همکاری را مشخص کنید";
+
     if (!Object.hasOwn(adAgeRanges, form.ageRange)) errors.ageRange = "بازه سنی را مشخص کنید";
     if (form.kind === "internship") {
       const duration = normalizeDigits(form.internshipDuration).trim();
       if (!/^\d+$/.test(duration) || Number(duration) < 1 || Number(duration) > 24) {
         errors.internshipDuration = "مدت دوره باید عدد صحیح بین ۱ تا ۲۴ ماه باشد";
       }
+      if (form.hasAllowance && !errors.budget && !errors.internshipDuration && Number(normalizeDigits(form.budget)) % Number(duration) !== 0) {
+        errors.budget = "برای سازگاری با سامانه فعلی، کل کمک‌هزینه باید بر تعداد ماه‌های دوره بخش‌پذیر باشد";
+      }
       if (!validWeeklyHours(form.weeklyHours)) {
         errors.weeklyHours = "ساعت کار هفتگی باید عدد صحیح بین ۱ تا ۱۶۸ باشد";
       }
     }
   }
-  if (step === 4 && !form.acceptedTerms) errors.acceptedTerms = "تأیید اطلاعات الزامی است";
+  if (step === 4 && form.kind === "work") { const issue = hasDeliveryPlan(form.deliverables) ? planError(decodePlan(form.deliverables), form.startDate, form.deliveryDate) : (!form.deliverables.trim() ? "خروجی مورد انتظار را وارد کنید." : ""); if (issue) errors.deliverables = issue; }
+  if (step === 4 && form.kind === "internship") { const issue=internshipPlanError(form); if(issue)errors.deliverables=issue; }
+  if (step === 5 && !form.acceptedTerms) errors.acceptedTerms = "تأیید اطلاعات الزامی است";
   return errors;
 }
 
@@ -116,7 +126,7 @@ const serverAdFields: Record<string, readonly [CreateAdStep, keyof CreateAdForm]
   responsibilities: [2, "description"],
   skills: [2, "skills"],
   learning_outcomes: [2, "deliverables"],
-  deliverables: [2, "deliverables"],
+  deliverables: [4, "deliverables"],
   delivery_formats: [2, "deliveryFormat"],
   prerequisites: [2, "deliveryFormat"],
   attachments: [2, "attachments"],

@@ -6,6 +6,7 @@
 import type { SVGProps } from "react";
 
 const PATHS = {
+  study: <><path d="m2 10 10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5M22 10v6"/></>,
   home: (
     <>
       <path d="M3 10.5 12 3l9 7.5" />

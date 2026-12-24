@@ -1,11 +1,11 @@
 
-import { paidInternshipMode } from "./internshipPlan";
+
 import type { ServerPaymentMode } from "./agreementWorkflowApi";
 import { checkSessionToken, clearRoleSession, expireSession } from "@/services/api/session";
 import { redirectToErrorPage } from "@/services/api/errorInterceptors";
 import type { CreateAdForm } from "@/types/Employer/createAd";
 import { validateAttachments, normalizeWeeklyHours } from "@/utils/employerAdFields";
-import { adAgeRanges, adWorkModes, firstInvalidAdStep, selectedAdSkills } from "@/utils/validateEmployerAd";
+import { adAgeRanges, firstInvalidAdStep, selectedAdSkills } from "@/utils/validateEmployerAd";
 import { normalizeDigits } from "@/utils/normalizeDigits";
 
 // Existing Vite proxy forwards /v1 to the backend. Keep employer auth separate
@@ -130,7 +130,7 @@ export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): Wor
   if (invalid) throw new Error(invalid.message);
   const title = form.title.trim(), description = form.description.trim(), category = form.category.trim();
   const skills = selectedAdSkills(form.skills);
-  const age = adAgeRanges[form.ageRange], mode = adWorkModes[form.collaborationMode];
+  const age = adAgeRanges[form.ageRange], mode = "online" as const;
   const budget = normalizeDigits(form.budget).trim();
   // Per-skill levels have no corresponding field; do not collapse them into skill_level.
   return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, start_date:form.startDate, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
@@ -141,10 +141,10 @@ export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm
   if (invalid) throw new Error(invalid.message);
   const title = form.title.trim(), description = form.description.trim(), category = form.category.trim();
   const skills = selectedAdSkills(form.skills);
-  const age = adAgeRanges[form.ageRange], mode = adWorkModes[form.collaborationMode];
+  const age = adAgeRanges[form.ageRange], mode = "online" as const;
   const duration = normalizeDigits(form.internshipDuration).trim();
   const stipend = form.hasAllowance ? normalizeDigits(form.budget).trim() : "0";
-  return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:description, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:Number(stipend),payment_mode:form.hasAllowance?paidInternshipMode(form.internshipPaymentMode):"unpaid"}}};
+  return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:description, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:Number(stipend)/Number(duration),payment_mode:form.hasAllowance?"end":"unpaid"}}};
 }
 export function draftInput(form: CreateAdForm, original?: CreateAdForm): DraftInput {
   if (form.kind === "work") return workDraftInput(form, original);

@@ -7,6 +7,7 @@ export const employerSidebarItems: SidebarNavItem[] = [
   { key: "agreements", label: "تنظیم قراردادها", icon: "paperclip" },
   { key: "collabs", label: "همکاری‌ها", icon: "grid" },
   { key: "chat", label: "گفت‌وگو", icon: "chat", badge: 2 },
+  { key: "internships", label: "کارآموزی‌ها", icon: "study" },
   { key: "calendar", label: "تقویم", icon: "calendar" },
   { key: "wallet", label: "مالی", icon: "wallet", badge: 1 },
   { key: "support", label: "پشتیبانی", icon: "help" },

@@ -1,5 +1,4 @@
-import { isNegotiating } from "@/components/features/Agreement/model";
-import { Navigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { MyMessageCard } from "@/components/features/SeekerRequestDetail/MyMessageCard";
 import { RequestAdCard } from "@/components/features/SeekerRequestDetail/RequestAdCard";
 import { RequestTimelineCard } from "@/components/features/SeekerRequestDetail/RequestTimelineCard";
@@ -27,7 +26,6 @@ export default function SeekerRequestDetailPage() {
   if (query.isPending) return <SectionCard>در حال دریافت اطلاعات...</SectionCard>;
   if (!request) return <SectionCard><p className="text-error">{seekerApiError(query.error)}</p><Button variant="secondary" onClick={()=>void query.refetch()}>تلاش مجدد</Button><ButtonLink to="/seeker/requests" variant="text">بازگشت به درخواست‌ها</ButtonLink></SectionCard>;
 
-  if(request.collabId && isNegotiating(request.contractStatus)) return <Navigate to={`/seeker/agreements/${request.collabId}`} replace />;
   if(request.collabId && request.contractStatus!=="job_seeker_rejected") return <SeekerCollabDetailPage key={request.collabId} contractId={request.collabId} requestContext={{id:request.id,message:request.message,sentAt:request.sentAt}}/>;
   const decisionLabel = requestDecisionLabel(request);
   const steps: TimelineStep[] = [

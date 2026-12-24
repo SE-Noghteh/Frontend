@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { CreateAdStepper } from "@/components/features/EmployerCreateAd/CreateAdStepper";
 import { AdKindStep } from "@/components/features/EmployerCreateAd/AdKindStep";
 import { AdDetailsStep } from "@/components/features/EmployerCreateAd/AdDetailsStep";
+import { AdDeliveryStep } from "@/components/features/EmployerCreateAd/AdDeliveryStep";
 import { AdConditionsStep } from "@/components/features/EmployerCreateAd/AdConditionsStep";
 import { AdReviewStep } from "@/components/features/EmployerCreateAd/AdReviewStep";
 import { useCreateEmployerAd } from "@/hooks/useCreateEmployerAd";
@@ -65,14 +66,14 @@ function LocalEditAdForm({ ad }: { ad: EmployerAd }) {
   const updateAd = useEmployerStore(state => state.updateAd);
   const notifyApplicants = useEmployerStore(state => state.notifyApplicants);
   const showToast = useToastStore(state => state.showToast);
-  const { step, form, errors, updateField, validateStep, nextStep, previousStep, goToStep } = useCreateEmployerAd(adToForm(ad), true);
+  const { step, form, errors, updateField, validateAllSteps, nextStep, previousStep, goToStep } = useCreateEmployerAd(adToForm(ad), true);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const changedFields = getChangedFields(ad, form);
   const detailPath = `/employer/ads/${ad.id}`;
 
   function handleReview() {
-    if (!validateStep()) return;
+    if (!validateAllSteps()) return;
     if (!changedFields.length) { navigate(detailPath); return; }
     setConfirmOpen(true);
   }
@@ -85,7 +86,7 @@ function LocalEditAdForm({ ad }: { ad: EmployerAd }) {
       navigate(detailPath);
       return;
     }
-    if (!validateStep()) { setConfirmOpen(false); return; }
+    if (!validateAllSteps()) { setConfirmOpen(false); return; }
     const changes = getChangedFields(latestAd, form);
     if (!changes.length) { navigate(detailPath); return; }
     updateAd(ad.id, formToAdChanges(form));
@@ -97,16 +98,17 @@ function LocalEditAdForm({ ad }: { ad: EmployerAd }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
-      <PageHeader breadcrumb={[{ label: "آگهی‌ها", to: "/employer/ads" }, { label: ad.title, to: detailPath }, { label: "ویرایش آگهی" }]} title="ویرایش آگهی" subtitle={`مرحله ${step.toLocaleString("fa-IR")} از ۴`} />
-      <CreateAdStepper step={step} onSelect={goToStep} isEdit />
+      <PageHeader breadcrumb={[{ label: "آگهی‌ها", to: "/employer/ads" }, { label: ad.title, to: detailPath }, { label: "ویرایش آگهی" }]} title="ویرایش آگهی" subtitle={`مرحله ${step.toLocaleString("fa-IR")} از ${(5).toLocaleString("fa-IR")}`} />
+      <CreateAdStepper isInternship={form.kind === "internship"} step={step} onSelect={goToStep} isEdit />
       <section className="rounded-2xl border border-border-soft bg-white p-4 lg:p-6">
         {step === 1 && <AdKindStep value={form.kind} onChange={() => {}} disabled />}
         {step === 2 && <AdDetailsStep form={form} errors={errors} updateField={updateField} />}
         {step === 3 && <AdConditionsStep form={form} errors={errors} updateField={updateField} />}
-        {step === 4 && <AdReviewStep form={form} error={errors.acceptedTerms} onAccept={value => updateField("acceptedTerms", value)} onEdit={goToStep} />}
+        {step === 4 && <AdDeliveryStep form={form} errors={errors} updateField={updateField} />}
+        {step === 5 && <AdReviewStep form={form} error={errors.acceptedTerms} onAccept={value => updateField("acceptedTerms", value)} onEdit={goToStep} />}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
           <Button variant="secondary" onClick={step > 1 ? previousStep : () => setCancelOpen(true)}>{step > 1 ? "قبل" : "انصراف"}</Button>
-          <Button className="flex-1" fullWidth onClick={step === 4 ? handleReview : nextStep}>{step === 4 ? "تأیید و ذخیره تغییرات" : "ادامه"}</Button>
+          <Button className="flex-1" fullWidth onClick={step === 5 ? handleReview : nextStep}>{step === 5 ? "تأیید و ذخیره تغییرات" : "ادامه"}</Button>
         </div>
       </section>
 
@@ -225,7 +227,7 @@ function ServerEditAdForm({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const showToast = useToastStore(state => state.showToast);
-  const { step, form, errors, updateField, validateStep, nextStep, previousStep, goToStep, restoreAttachments } = useCreateEmployerAd(initialForm, true);
+  const { step, form, errors, updateField, validateAllSteps, nextStep, previousStep, goToStep, restoreAttachments } = useCreateEmployerAd(initialForm, true);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -285,7 +287,7 @@ function ServerEditAdForm({
     }
   }
   function handleReview() {
-    if (!validateStep()) return;
+    if (!validateAllSteps()) return;
     if (!changedFields.length) {
       navigate(detailPath);
       return;
@@ -296,7 +298,7 @@ function ServerEditAdForm({
 
   async function handleSave() {
     if (saving || retryLock.current) return;
-    if (!validateStep()) return;
+    if (!validateAllSteps()) return;
     const token = getEmployerAccessToken();
     if (!token) {
       setSaveError("نشست ورود معتبر نیست؛ دوباره وارد حساب کارفرما شوید.");
@@ -338,9 +340,9 @@ function ServerEditAdForm({
       <PageHeader
         breadcrumb={[{ label: "آگهی‌ها", to: "/employer/ads" }, { label: posting.title, to: detailPath }, { label: "ویرایش آگهی" }]}
         title="ویرایش آگهی"
-        subtitle={`مرحله ${step.toLocaleString("fa-IR")} از ۴`}
+        subtitle={`مرحله ${step.toLocaleString("fa-IR")} از ${(5).toLocaleString("fa-IR")}`}
       />
-      <CreateAdStepper step={step} onSelect={goToStep} isEdit />
+      <CreateAdStepper isInternship={form.kind === "internship"} step={step} onSelect={goToStep} isEdit />
       <section className="rounded-2xl border border-border-soft bg-white p-4 lg:p-6">
         {step === 1 && <AdKindStep value={form.kind} onChange={() => {}} disabled />}
         {step === 2 && (
@@ -351,13 +353,14 @@ function ServerEditAdForm({
             onOpenPreservedAttachment={(attachment, index) => void openPreservedAttachment(attachment, index)} />
         )}
         {step === 3 && <AdConditionsStep form={form} errors={errors} updateField={updateField} />}
-        {step === 4 && <AdReviewStep form={form} error={errors.acceptedTerms} onAccept={value => updateField("acceptedTerms", value)} onEdit={goToStep}
+        {step === 4 && <AdDeliveryStep form={form} errors={errors} updateField={updateField} />}
+        {step === 5 && <AdReviewStep form={form} error={errors.acceptedTerms} onAccept={value => updateField("acceptedTerms", value)} onEdit={goToStep}
           preservedAttachmentNames={!attachmentsEditable ? posting.attachments.map(file => file.name) : undefined} />}
         {saveError && <p role="alert" className="mt-3 text-label text-error">{saveError}</p>}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
           <Button variant="secondary" disabled={saving} onClick={step > 1 ? previousStep : () => setCancelOpen(true)}>{step > 1 ? "قبل" : "انصراف"}</Button>
-          <Button className="flex-1" fullWidth loading={saving} disabled={saving || retryingAttachments} onClick={step === 4 ? handleReview : nextStep}>
-            {step === 4 ? "تأیید و ذخیره تغییرات" : "ادامه"}
+          <Button className="flex-1" fullWidth loading={saving} disabled={saving || retryingAttachments} onClick={step === 5 ? handleReview : nextStep}>
+            {step === 5 ? "تأیید و ذخیره تغییرات" : "ادامه"}
           </Button>
         </div>
       </section>

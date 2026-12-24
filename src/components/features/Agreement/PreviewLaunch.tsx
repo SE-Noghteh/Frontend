@@ -1,13 +1,14 @@
-import { Link } from "react-router-dom";
-import { ArrowLeft, FlaskConical } from "lucide-react";
-import { makeDraft, type Role } from "./model";
-import { saveDemoDraft } from "./demoDraftStorage";
+import { AgreementStudio } from "./AgreementStudio";
+import type { Role, DraftSeed } from "./model";
 import type { EmployerAgreement } from "@/types/Agreement/agreement";
 
+// Isolated mock seeded with the existing agreement, not a mutation of server state.
 export default function PreviewLaunch({role,agreement}:{role:Role;agreement:EmployerAgreement}) {
-  if(agreement.opportunityType==="internship")return null;
-  return <div dir="rtl" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-soft bg-white p-4">
-    <div><h3 className="flex items-center gap-2 font-bold text-blue"><FlaskConical size={18}/> پیش‌نمایش تنظیم قرارداد مرحله‌ای</h3><p className="mt-1 text-caption text-text-secondary">اطلاعات فعلی قرارداد را در محیط آزمایشی بررسی کنید. تغییری در قرارداد اصلی ثبت نمی‌شود.</p></div>
-    <Link className="flex cursor-pointer items-center gap-2 rounded-xl bg-blue px-4 py-2.5 text-label font-bold text-white" to={`/${role}/agreements/studio-demo`} onClick={()=>saveDemoDraft(role,makeDraft({title:agreement.title,amount:agreement.amount,start:agreement.startDate,end:agreement.deliveryDate,deliverables:agreement.deliverables==="—"?"":agreement.deliverables,parentRequired:agreement.requiresParentApproval===true,payment:agreement.paymentMode==="upfront"?"upfront":"end"}))}>بررسی گردش جدید <ArrowLeft size={16}/></Link>
-  </div>;
+  const seed:DraftSeed={
+    title:agreement.title, amount:agreement.amount, start:agreement.startDate,
+    end:agreement.deliveryDate, deliverables:agreement.deliverables==="—"?"":agreement.deliverables,
+    parentRequired:agreement.status==="awaiting_parent_approval"||agreement.requiresParentApproval!==false||(agreement.applicantAge>0&&agreement.applicantAge<18),
+    payment:agreement.paymentMode==="end"?"end":undefined,
+  };
+  return <AgreementStudio role={role} draftId={"contract-"+agreement.id} seed={seed}/>;
 }

@@ -72,7 +72,7 @@ export function adToForm(ad: EmployerAd): CreateAdForm {
     deliveryDate: normalizeDate(ad.deliveryDate),
 
     budget: String(ad.budget ?? ""),
-    collaborationMode: ad.collaborationMode ?? "",
+    collaborationMode: "آنلاین",
     ageRange: ad.ageRange ?? "",
 
     internshipDuration: ad.internshipDuration ?? "",
@@ -104,7 +104,7 @@ export function formToAdChanges(form: CreateAdForm) {
         ? 0
         : Number(form.budget),
 
-    collaborationMode: form.collaborationMode,
+    collaborationMode: "آنلاین",
     ageRange: form.ageRange,
 
     internshipDuration: form.internshipDuration,

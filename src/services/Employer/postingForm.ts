@@ -49,7 +49,7 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
   return {
     ...base,
     deliveryDate: terms.start_date ?? "",
-    budget: String(terms.monthly_stipend_toman ?? 0),
+    budget: String((terms.monthly_stipend_toman ?? 0)*(terms.duration_months || 1)),
     hasAllowance: Boolean(terms.has_monthly_stipend),
     internshipPaymentMode: terms.has_monthly_stipend ? paidInternshipMode(terms.payment_mode) : "unpaid",
     internshipDuration: String(terms.duration_months ?? ""),

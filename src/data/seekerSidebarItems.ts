@@ -9,6 +9,7 @@ export const seekerSidebarItems: SidebarNavItem[] = [
   { key: "collabs", label: "همکاری‌ها", icon: "grid" },
   { key: "chat", label: "گفت‌وگو", icon: "chat", badge: 3, badgeTone: "error" },
   { key: "passport", label: "پاسپورت مهارتی", icon: "user" },
+  { key: "internships", label: "کارآموزی‌ها", icon: "study" },
   { key: "calendar", label: "تقویم", icon: "calendar" },
   { key: "wallet", label: "مالی", icon: "wallet" },
   { key: "parent", label: "والد", icon: "shield", badge: 1, badgeTone: "error" },
@@ -33,6 +34,7 @@ export const seekerRoutes: Record<string, string> = {
   requests: "/seeker/requests",
   agreements: "/seeker/agreements",
   collabs: "/seeker/collabs",
+  internships: "/seeker/internships",
   passport: "/seeker/passport",
   calendar: "/seeker/calendar",
 };

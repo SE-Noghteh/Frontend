@@ -1,5 +1,6 @@
 import PreviewLaunch from "@/components/features/Agreement/PreviewLaunch";
 import { isNegotiating } from "@/components/features/Agreement/model";
+import { hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
 import { settlementPreviewFromApi } from "@/services/Collaboration/settlementPreview";
 import { PreviewRatingCard } from "@/components/features/Collaboration/PreviewRatingCard";
 import { parentConsent, parentConsentLabels, afterSeekerApproval } from "@/utils/contractParentApproval";
@@ -85,14 +86,14 @@ function Row({title,children}:{title:string;children:ReactNode}) {return <div cl
 function Item({children}:{children:ReactNode}) {return <article className="flex flex-col gap-2 rounded-xl border border-border-soft p-3 text-label">{children}</article>;}
 function ErrorNote({error}:{error?:string}) {return error?<Notice tone="error">{error}</Notice>:null;}
 
-export default function SeekerCollabDetailPage({contractId,requestContext}:{contractId?:string;requestContext?:{id:string;message:string;sentAt:string}} = {}) {
+export default function SeekerCollabDetailPage({contractId,requestContext,agreementRoute=false}:{contractId?:string;agreementRoute?:boolean;requestContext?:{id:string;message:string;sentAt:string}} = {}) {
   const params = useParams(); const collabId=contractId??params.collabId; const q=useSeekerAgreement(collabId); const raw=q.data;
   const navigate=useNavigate();
   const identity=useSeekerIdentity();
   const workflow=useSeekerWorkflow(raw?String(raw.id):undefined, raw?.opportunity_type==="internship");
   const cards=useSeekerCollaborationCards();
   const card=cards.data?.data.find(item=>item.contract_id===raw?.id);
-  const opportunity=useOpportunity(raw&&!card?.employer_name?String(raw.job_posting_id):undefined);
+  const opportunity=useOpportunity(raw&&(!card?.employer_name||isNegotiating(raw.status))?String(raw.job_posting_id):undefined);
   const client=useQueryClient(); const toast=useToastStore(s=>s.showToast);
   const [dialog,setDialog]=useState<Action|null>(null), [editing,setEditing]=useState<EmployerAgreement|null>(null);
   const [description,setDescription]=useState(""), [subject,setSubject]=useState(""), [links,setLinks]=useState(""), [files,setFiles]=useState<File[]>([]), [channel,setChannel]=useState<"platform"|"onsite"|"external">("platform");
@@ -105,8 +106,10 @@ export default function SeekerCollabDetailPage({contractId,requestContext}:{cont
   if(q.isPending)return <SectionCard>در حال دریافت قرارداد...</SectionCard>;
   if(!raw)return <SectionCard><Notice tone="error">{api.seekerApiError(q.error)}</Notice><Button variant="secondary" onClick={()=>void q.refetch()}>تلاش مجدد</Button><ButtonLink to="/seeker/collabs" variant="text">بازگشت</ButtonLink></SectionCard>;
   const id=String(raw.id), a=agreementFromApi(raw), w=workflow.data;
-  if(!busy && !requestContext && isRequestPhase(raw.status) && raw.job_application_id) return <Navigate to={`/seeker/requests/${raw.job_application_id}`} replace/>;
-  if(!busy && requestContext && !isRequestPhase(raw.status)) return <Navigate to={`/seeker/collabs/${id}`} replace/>;
+  // Negotiation takes precedence over the legacy request phase (the statuses overlap).
+  if(!busy && isNegotiating(raw.status) && !agreementRoute) return <Navigate to={`/seeker/agreements/${id}`} replace/>;
+  if(!busy && !requestContext && !isNegotiating(raw.status) && isRequestPhase(raw.status) && raw.job_application_id) return <Navigate to={`/seeker/requests/${raw.job_application_id}`} replace/>;
+  if(!busy && (requestContext || agreementRoute) && !isRequestPhase(raw.status) && !isNegotiating(raw.status)) return <Navigate to={`/seeker/collabs/${id}`} replace/>;
   const versions=w?.versions.data??raw.workflow?.versions??[], changes=w?.changes.data??raw.workflow?.change_requests??[], deliveries=w?.deliveries.data??raw.workflow?.deliveries??[], reports=w?.reports.data??raw.workflow?.reports??[], ratings=[...(w?.ratings.data??[]),...(raw.workflow?.ratings??[])];
   const dispute=w?.dispute.data??raw.workflow?.dispute, settlement=w?.settlement.data??raw.workflow?.settlement, schedule=w?.schedule.data??raw.payment_schedule;
   const preview=!q.isError ? settlementPreviewFromApi(raw) : undefined;
@@ -132,6 +135,12 @@ export default function SeekerCollabDetailPage({contractId,requestContext}:{cont
     raw.status === "awaiting_employer_payment" && parentUnverified ? ["done", "current", "upcoming", "upcoming", "upcoming", "upcoming"] :
     [baseView.steps[0], baseView.steps[0] === "done" ? "done" : "upcoming", ...baseView.steps.slice(1)];
   const visible:EmployerAgreement={...a,serverTerms:terms,deliverables:(Array.isArray(terms?.deliverables)?terms.deliverables.join("\n"):a.deliverables)||a.deliverables,versions:versions.map((v,i)=>({id:String(v.id),number:i+1,actor:"unknown",amount:v.terms?.amount_toman??0,deliveryDate:v.terms?.delivery_deadline??"—",isCurrent:v.id===a.activeVersionId}))};
+  // Work negotiations are a separate mock contract screen. Real cooperation is never rendered here.
+  if(agreementRoute && isNegotiating(raw.status) && a.opportunityType!=="internship") {
+    const adOutput=opportunity.data?.deliverables;
+    if(!hasDeliveryPlan(visible.deliverables)&&opportunity.isPending&&opportunity.fetchStatus==="fetching")return <SectionCard>در حال دریافت برنامه تحویل آگهی...</SectionCard>;
+    return <PreviewLaunch role="seeker" agreement={{...visible,deliverables:adOutput&&(visible.deliverables==="—"||hasDeliveryPlan(adOutput)&&!hasDeliveryPlan(visible.deliverables))?adOutput:visible.deliverables,requiresParentApproval:raw.requires_parent_approval===true||profileRequiresParent===true?true:raw.requires_parent_approval}}/>;
+  }
   const active=!preview&&liveStatuses.includes(raw.status), working=!preview&&raw.status==="in_progress", ready=!q.isError&&!busy&&!!w;
   const disputeOpen=(!!dispute?.id&&!['resolved','completed','closed','cancelled'].includes(dispute.status??""))||["open","pending","under_review"].includes(raw.dispute_status??"");
   const currentChange=changes.some(c=>pendingChange(c)||(c.status==="approved"&&!!c.financial_reference));
@@ -174,7 +183,6 @@ export default function SeekerCollabDetailPage({contractId,requestContext}:{cont
   const dialogTitle=dialog?.kind==="decision"?(dialog.decision==="approve"?"تأیید شرایط قرارداد":"رد شرایط قرارداد"):dialog?.kind==="change"?(dialog.decision==="approve"?"تأیید تغییر شرایط":"رد تغییر شرایط"):dialog?.kind==="delivery"?"ثبت تحویل":dialog?.kind==="report"?"گزارش مشکل":dialog?.kind==="dispute"?"ثبت اختلاف":"لغو همکاری";
   return <div className="flex flex-col gap-4 lg:gap-5">
     <PageHeader breadcrumb={requestContext?[{label:"درخواست‌های من",to:"/seeker/requests"},{label:"جزئیات درخواست"}]:[{label:isNegotiating(raw.status)?"تنظیم قراردادها":"همکاری‌ها",to:isNegotiating(raw.status)?"/seeker/agreements":"/seeker/collabs"},{label:isNegotiating(raw.status)?"جزئیات قرارداد":"جزئیات همکاری"}]} title={a.title} subtitle={card?.employer_name??opportunity.data?.employerName??`شناسه کارفرما: ${raw.employer_id??"—"}`} eyebrow={<><AdKindTag kind={a.opportunityType==="internship"?"internship":"work"}/><StatusChip tone={view.tone}>{requestContext&&raw.status==="awaiting_job_seeker_approval"&&!parentWaiting?"پذیرفته‌شده؛ نیازمند تأیید شما":view.label}</StatusChip></>} />
-    {isNegotiating(raw.status)&&<PreviewLaunch role="seeker" agreement={a}/> }
     <CollabStepper steps={steps} requiresParent={showParentStep}/>
     {requestContext&&raw.status==="awaiting_job_seeker_approval"&&!parentWaiting&&<Notice tone="warning">کارفرما درخواست شما را پذیرفته است. شرایط قرارداد را بررسی کنید و در صورت موافقت، آن را تأیید کنید. بعد از تأیید، ادامه مراحل در بخش همکاری‌ها نمایش داده می‌شود.</Notice>}
     {!requestContext&&!parentWaiting&&raw.status==="awaiting_employer_payment"&&!parentUnverified&&<Notice tone="info">تأییدهای لازم انجام شده است. اکنون نوبت پرداخت کارفرماست؛ فعلاً نیازی به اقدام شما نیست.</Notice>}

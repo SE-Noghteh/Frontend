@@ -1,4 +1,6 @@
-import { paidInternshipMode, serverInternshipModeLabels } from "@/services/Employer/internshipPlan";
+import { DeliveryPlanSummary } from "@/components/features/Agreement/DeliveryPlanSummary";
+import { internshipPerStage } from "@/features/internship/adPlan";
+import { generalOutput } from "@/components/features/Agreement/deliveryPlan";
 
 import { SKILL_LEVEL_LABELS, formatWeeklyHours } from "@/utils/employerAdFields";
 import { Button } from "@/components/ui/Button";
@@ -62,7 +64,7 @@ export function AdReviewStep({
       return level ? `${skill} (${SKILL_LEVEL_LABELS[level]})` : skill;
     }).join("، ")],
     ["شرح", form.description],
-    ["خروجی", form.deliverables],
+    ...(isInternship ? [["اهداف یادگیری", generalOutput(form.deliverables)]] : []),
     ["فرمت تحویل", form.deliveryFormat],
     ...(!isInternship && (!hideAttachments || preservedAttachmentNames) ? [["پیوست‌ها", (preservedAttachmentNames ?? form.attachments.map(file => file.name)).join("\n")]] : []),
   ];
@@ -81,22 +83,19 @@ export function AdReviewStep({
     ],
     [
       isInternship
-        ? "کمک‌هزینه ماهانه"
+        ? "کل کمک‌هزینه"
         : "بودجه",
       isInternship && !form.hasAllowance
         ? "بدون کمک‌هزینه"
         : `${Number(form.budget).toLocaleString("fa-IR")} تومان`,
     ],
-    [
-      "نحوه همکاری",
-      form.collaborationMode,
-    ],
+
     [
       "بازه سنی",
       form.ageRange,
     ],
     
-    ...(isInternship && form.hasAllowance ? [["روش پرداخت کمک‌هزینه",serverInternshipModeLabels[paidInternshipMode(form.internshipPaymentMode)]]] : []),
+    ...(isInternship && form.hasAllowance ? [["روش پرداخت کمک‌هزینه",internshipPerStage(form.deliverables,true)?"به ازای هر مرحله":"پایان دوره"]] : []),
     ...(isInternship
       ? [
           [
@@ -199,6 +198,7 @@ export function AdReviewStep({
 
       </div>
 
+      {<section className="rounded-xl border border-border-soft bg-white p-4"><div className="mb-3 flex items-center justify-between"><h3 className="font-bold">{isInternship?"برنامه تحویل‌های دوره":"خروجی‌های پروژه"}</h3><Button variant="text" size="sm" onClick={()=>onEdit(4)}>ویرایش</Button></div><DeliveryPlanSummary value={form.deliverables} internship={isInternship}/></section>}
       {/* Confirmation */}
 
       <label className="flex cursor-pointer items-center gap-2 text-label">

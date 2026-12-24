@@ -8,6 +8,7 @@ const STEPS = [
   "نوع آگهی",
   "مشخصات",
   "زمان و شرایط",
+  "نسخه‌بندی",
   "مرور",
   "پرداخت و انتشار",
 ];
@@ -16,23 +17,22 @@ interface CreateAdStepperProps {
   step: CreateAdStep;
   onSelect: (step: CreateAdStep) => void;
   isEdit?: boolean;
+  isInternship?: boolean;
 }
 
 export function CreateAdStepper({
   step,
   onSelect,
   isEdit = false,
+  isInternship = false,
 }: CreateAdStepperProps) {
-  const steps = isEdit
-    ? STEPS.slice(0, 4)
-    : STEPS;
+  const steps = STEPS.map((label, index) => ({label: isInternship && index===3 ? "برنامه تحویل" : label, number: index + 1})).filter(({number}) => !(isEdit && number === 6));
   return (
     <div className="rounded-2xl border border-border-soft bg-white p-4 lg:p-6">
 
       <div className="flex items-start">
 
-        {steps.map((label, index) => {
-          const number = index + 1;
+        {steps.map(({label, number}, index) => {
           const completed = number < step;
           const active = number === step;
 
@@ -72,7 +72,7 @@ export function CreateAdStepper({
                 {completed ? (
                   <Check size={16} />
                 ) : (
-                  number.toLocaleString("fa-IR")
+                  (index + 1).toLocaleString("fa-IR")
                 )}
               </button>
 

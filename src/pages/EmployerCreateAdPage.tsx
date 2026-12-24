@@ -10,6 +10,7 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import { CreateAdStepper } from "@/components/features/EmployerCreateAd/CreateAdStepper";
 import { AdKindStep } from "@/components/features/EmployerCreateAd/AdKindStep";
 import { AdDetailsStep } from "@/components/features/EmployerCreateAd/AdDetailsStep";
+import { AdDeliveryStep } from "@/components/features/EmployerCreateAd/AdDeliveryStep";
 import { AdConditionsStep } from "@/components/features/EmployerCreateAd/AdConditionsStep";
 import { AdReviewStep } from "@/components/features/EmployerCreateAd/AdReviewStep";
 import { AdPublishStep } from "@/components/features/EmployerCreateAd/AdPublishStep";
@@ -161,6 +162,7 @@ export default function EmployerCreateAdPage() {
     <CreateForm
       key={sourceId ?? "new"}
       source={source}
+      backendInitialForm={!source&&kindHint ? {...INITIAL_CREATE_AD_FORM,kind:kindHint} : undefined}
     />
   );
 }
@@ -402,10 +404,7 @@ function CreateForm({
 
             acceptedTerms: false,
 
-            collaborationMode:
-              source.collaborationMode === "دورکاری"
-                ? "آنلاین"
-                : (source.collaborationMode ?? ""),
+            collaborationMode: "آنلاین",
           }
         : INITIAL_CREATE_AD_FORM
     );
@@ -477,7 +476,7 @@ function CreateForm({
   /* ------------------------------------------------------------------------ */
 
   useEffect(() => {
-    if (step !== 5) return;
+    if (step !== 6) return;
 
     let active = true;
 
@@ -589,7 +588,7 @@ function CreateForm({
   function continueToPayment() {
     if (
       loading ||
-      step !== 4 ||
+      step !== 5 ||
       !validateAllSteps()
     ) {
       return;
@@ -621,7 +620,7 @@ function CreateForm({
     if (
       publishing.current ||
       loading ||
-      step !== 5 ||
+      step !== 6 ||
       !form.kind ||
       !form.acceptedTerms
     ) {
@@ -801,7 +800,7 @@ function CreateForm({
           },
         ]}
         title={title}
-        subtitle={`مرحله ${step.toLocaleString("fa-IR")} از ۵`}
+        subtitle={`مرحله ${step.toLocaleString("fa-IR")} از ${(6).toLocaleString("fa-IR")}`}
       />
 
 
@@ -819,7 +818,7 @@ function CreateForm({
 
 
       {/* Stepper */}
-      <CreateAdStepper
+      <CreateAdStepper isInternship={form.kind === "internship"}
         step={step}
         onSelect={target => {
           if (!loading) {
@@ -866,7 +865,8 @@ function CreateForm({
 
 
         {/* Step 4: Review and Authentication */}
-        {step === 4 && (
+        {step === 4 && <AdDeliveryStep form={form} errors={errors} updateField={updateField} />}
+        {step === 5 && (
           <>
             <AdReviewStep
               form={form}
@@ -967,7 +967,7 @@ function CreateForm({
 
 
         {/* Step 5: Publication and Payment */}
-        {step === 5 && (
+        {step === 6 && (
           <>
             <AdPublishStep
               fee={fee}
@@ -1036,9 +1036,9 @@ function CreateForm({
             loading={loading}
             disabled={
               loading ||
-              (step === 4 && !authReady) ||
+              (step === 5 && !authReady) ||
               (
-                step === 5 &&
+                step === 6 &&
                 (
                   quoteLoading ||
                   !quote ||
@@ -1047,20 +1047,20 @@ function CreateForm({
               )
             }
             onClick={
-              step === 5
+              step === 6
                 ? publishAd
-                : step === 4
+                : step === 5
                   ? continueToPayment
                   : nextStep
             }
           >
-            {step === 5
+            {step === 6
               ? (
                   isRepublish
                     ? "پرداخت و انتشار دوباره"
                     : "پرداخت و انتشار آگهی"
                 )
-              : step === 4
+              : step === 5
                 ? "ادامه به پرداخت"
                 : "ادامه"
             }

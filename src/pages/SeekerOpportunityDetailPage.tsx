@@ -180,7 +180,7 @@ export default function SeekerOpportunityDetailPage() {
             description={ad.description}
           />
 
-          <AdSkillsCard
+          <AdSkillsCard internship={ad.kind==="internship"}
             skills={ad.skills}
             deliverables={ad.deliverables}
             deliveryFormat={ad.deliveryFormat}

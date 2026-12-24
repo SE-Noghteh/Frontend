@@ -33,7 +33,7 @@ export type CreateAdErrors = Partial<
   Record<keyof CreateAdForm, string>
 >;
 
-export type CreateAdStep = 1 | 2 | 3 | 4 | 5;
+export type CreateAdStep = 1 | 2 | 3 | 4 | 5 | 6;
 
 export const INITIAL_CREATE_AD_FORM: CreateAdForm = {
   kind: "",
@@ -51,13 +51,13 @@ export const INITIAL_CREATE_AD_FORM: CreateAdForm = {
   startDate: "",
   deliveryDate: "",
   budget: "",
-  collaborationMode: "",
+  collaborationMode: "آنلاین",
   ageRange: "",
 
   internshipDuration: "",
   weeklyHours: "",
   hasAllowance: false,
-  internshipPaymentMode: "monthly",
+  internshipPaymentMode: "end",
 
   acceptedTerms: false,
 };

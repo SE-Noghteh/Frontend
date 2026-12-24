@@ -1,4 +1,4 @@
-import { paidInternshipMode, serverInternshipModes, serverInternshipModeLabels } from "@/services/Employer/internshipPlan";
+
 
 import { AdFormField } from "./AdFormField";
 
@@ -141,9 +141,9 @@ export function AdConditionsStep({
         </div>
       )}
 
-      {isInternship && form.hasAllowance && (
-        <div className="grid gap-4 md:grid-cols-2"><AdFormField
-          label="کمک‌هزینه ماهانه (تومان)"
+      <div className="grid gap-4 md:grid-cols-2">
+        {isInternship && form.hasAllowance && <AdFormField
+          label="کل کمک‌هزینه (تومان)"
           type="number"
           min={0}
           step={10000}
@@ -151,22 +151,7 @@ export function AdConditionsStep({
           value={form.budget}
           onChange={(value) => updateField("budget", value)}
           error={errors.budget}
-        />
-        <AdFormField label="روش پرداخت کمک‌هزینه" type="select" options={serverInternshipModes.map(mode=>serverInternshipModeLabels[mode])} value={serverInternshipModeLabels[paidInternshipMode(form.internshipPaymentMode)]} onChange={label=>{const mode=serverInternshipModes.find(m=>serverInternshipModeLabels[m]===label);if(mode)updateField("internshipPaymentMode",mode);}} error={errors.internshipPaymentMode}/></div>
-      )}
-
-      <div className="grid gap-4 md:grid-cols-2">
-
-        <AdFormField
-          label="نحوه همکاری"
-          type="select"
-          options={["آنلاین", "حضوری", "ترکیبی"]}
-          value={form.collaborationMode}
-          onChange={(value) =>
-            updateField("collaborationMode", value)
-          }
-          error={errors.collaborationMode}
-        />
+        />}
 
         <AdFormField
           label="بازه سنی مجاز"

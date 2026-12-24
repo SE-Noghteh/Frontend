@@ -1,3 +1,4 @@
+import { clearMediaScope } from "@/features/internship/mediaStore";
 /** Role-scoped browser sessions. Server-issued expiry is authoritative. */
 import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
 
@@ -98,6 +99,12 @@ export function getExpiry(role: SessionRole, token: string): number | null {
   const known = candidates.filter((value): value is number => value !== null);
   return known.length ? Math.min(...known) : null;
 }
+/** Remove local preview drafts when changing or ending a login session. */
+export function clearDemoPreviewStorage() {
+  try {
+    Object.keys(sessionStorage).filter(key=>key==="zedlancer:agreement-studio:demo:v1"||key.startsWith("zedlancer:agreement-studio:demo:v2:")||key.startsWith("noghteh.internship.preview.v1.")).forEach(key=>{if(key.startsWith("noghteh.internship.preview.v1."))void clearMediaScope(key).catch(()=>{});sessionStorage.removeItem(key);});
+  } catch { /* Storage may be disabled. */ }
+}
 export function clearRoleSession(role: SessionRole, expectedToken?: string) {
   const current = getRoleToken(role);
   if (expectedToken && current !== expectedToken) return false;
@@ -122,7 +129,7 @@ export function clearRoleSession(role: SessionRole, expectedToken?: string) {
     }
   }
   localStorage.removeItem(expiryKey(role));
-  if (current) sessionStorage.removeItem("zedlancer:agreement-studio:demo:v1");
+  if (current) clearDemoPreviewStorage();
   return true;
 }
 export function protectedPageRole(path: string): SessionRole | null {

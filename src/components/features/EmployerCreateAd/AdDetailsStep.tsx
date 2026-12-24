@@ -1,3 +1,4 @@
+import { decodePlan, encodePlan, generalOutput, hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
@@ -166,13 +167,13 @@ export function AdDetailsStep({
         error={errors.description}
       />
 
-      <AdFormField
+      {<AdFormField
         label={isInternship ? "اهداف یادگیری" : "خروجی مورد انتظار"}
         type="textarea"
-        value={form.deliverables}
-        onChange={(value) => updateField("deliverables", value)}
+        value={generalOutput(form.deliverables)}
+        onChange={(value) => updateField("deliverables", hasDeliveryPlan(form.deliverables) ? encodePlan(decodePlan(form.deliverables), value) : value)}
         error={errors.deliverables}
-      />
+      />}
 
       <AdFormField
         label="فرمت تحویل یا پیش‌نیازها"

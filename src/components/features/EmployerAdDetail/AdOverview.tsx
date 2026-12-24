@@ -1,6 +1,8 @@
+import { DeliveryPlanSummary } from "@/components/features/Agreement/DeliveryPlanSummary";
+import { internshipPerStage } from "@/features/internship/adPlan";
 import { serverInternshipModeLabels } from "@/services/Employer/internshipPlan";
 import type { ReactNode } from "react";
-import { Bell, Check, UserRound } from "lucide-react";
+import { Bell, UserRound } from "lucide-react";
 import { SKILL_LEVEL_LABELS, formatWeeklyHours, downloadAttachment } from "@/utils/employerAdFields";
 import { formatAdDeadline, normalizeAdDeadline } from "@/utils/employerAdStatus";
 import { getTodayISO } from "@/utils/dateValidation";
@@ -26,7 +28,6 @@ export function AdOverview({ ad, applicantsCount, newApplicantsCount, onViewAppl
   const isBackend = ad.source === "backend";
   const remainingDays = getRemainingDays(ad.deadline);
   const deadlineLabel = remainingDays === null ? "نامشخص" : remainingDays < 0 ? "مهلت به پایان رسیده" : remainingDays === 0 ? "آخرین روز درخواست" : `${formatNumber(remainingDays)} روز مانده`;
-  const deliverables = [...(ad.deliverables ?? "").split("\n").map(item => item.trim()).filter(Boolean), ...((ad.deliveryFormat ?? "").trim() ? [ad.deliveryFormat] : [])];
   const skills = ad.skills ?? [];
   const dateRows = [
     { label: "مهلت درخواست", value: formatAdDeadline(ad.deadline) },
@@ -35,9 +36,9 @@ export function AdOverview({ ad, applicantsCount, newApplicantsCount, onViewAppl
     ...(isInternship ? [{ label: "مدت دوره", value: ad.internshipDuration ? `${Number(ad.internshipDuration).toLocaleString("fa-IR")} ماه` : "—" }, {label: "ساعت کار هفتگی", value: formatWeeklyHours(ad.weeklyHours)}] : []),
   ];
   const conditionRows = [
-    ...(isInternship && ad.hasAllowance && ad.internshipPaymentMode ? [{label:"روش پرداخت کمک‌هزینه",value:serverInternshipModeLabels[ad.internshipPaymentMode]}] : []),
-    {label: isInternship ? "کمک‌هزینه ماهانه" : "بودجه", value: isInternship && ad.hasAllowance === false ? "بدون کمک‌هزینه" : ad.budget != null ? `${formatNumber(Number(ad.budget))} تومان` : "—"},
-    {label: "نحوه همکاری", value: ad.collaborationMode}, {label: "بازه سنی", value: ad.ageRange},
+    ...(isInternship && ad.hasAllowance && ad.internshipPaymentMode ? [{label:"روش پرداخت کمک‌هزینه",value:internshipPerStage(ad.deliverables??"",!!ad.hasAllowance)?"به ازای هر مرحله":serverInternshipModeLabels[ad.internshipPaymentMode]}] : []),
+    {label: isInternship ? "کل کمک‌هزینه" : "بودجه", value: isInternship && ad.hasAllowance === false ? "بدون کمک‌هزینه" : ad.budget != null ? `${formatNumber(Number(ad.budget))} تومان` : "—"},
+    {label: "بازه سنی", value: ad.ageRange},
   ];
   return <div dir="rtl" className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
     <div className="flex min-w-0 flex-col gap-4">
@@ -50,7 +51,7 @@ export function AdOverview({ ad, applicantsCount, newApplicantsCount, onViewAppl
         </div>}
       </SectionCard>
       <SectionCard title={isInternship ? "اهداف یادگیری" : "خروجی‌های مورد انتظار"}>
-        {deliverables.length > 0 ? <ul className="flex flex-col gap-3">{deliverables.map((item,index) => <li key={`${index}-${item}`} className="flex items-start gap-3 text-label leading-7"><Check size={18} className="mt-1 shrink-0 text-green-2" aria-hidden="true"/><span className="min-w-0 break-words">{item}</span></li>)}</ul> : <p className="text-label text-text-secondary">موردی ثبت نشده است.</p>}
+        <DeliveryPlanSummary value={ad.deliverables} format={ad.deliveryFormat} internship={isInternship}/>
       </SectionCard>
       {!isInternship && ((ad.attachments?.length ?? 0) > 0 || remoteAttachments.length > 0) && <SectionCard title="پیوست‌های آگهی"><ul className="flex flex-col gap-2">
         {remoteAttachments.map((file,index) => <li key={`remote-${index}-${file.name}`} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border-soft p-3"><span className="min-w-0 break-all text-label">{file.name}</span><Button variant="secondary" size="sm" onClick={() => onDownloadRemoteAttachment?.(file)}>دانلود</Button></li>)}

@@ -1,3 +1,4 @@
+import { decodePlan, encodePlan, generalOutput, hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
 
 import { useState } from "react";
 import { selectedSkillLevels, normalizeWeeklyHours } from "@/utils/employerAdFields";
@@ -61,6 +62,8 @@ export function useCreateEmployerAd(
     if (key === "kind" && nextForm.kind === "internship") {
       nextForm.attachments = [];
     }
+    if (nextForm.kind === "internship" && key === "hasAllowance" && !nextForm.hasAllowance && hasDeliveryPlan(nextForm.deliverables)) nextForm.deliverables=encodePlan(decodePlan(nextForm.deliverables).map(s=>({...s,percent:0})),generalOutput(nextForm.deliverables));
+    if (key !== "acceptedTerms") nextForm.acceptedTerms = false;
     setForm(nextForm);
 
     setServerErrors((previous) => {
@@ -141,7 +144,7 @@ export function useCreateEmployerAd(
   function nextStep() {
     if (!validateStep()) return;
 
-    const maxStep = isEdit ? 4 : 5;
+    const maxStep = isEdit ? 5 : 6;
 
     setStep((previous) =>
       Math.min(previous + 1, maxStep) as CreateAdStep,

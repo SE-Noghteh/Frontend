@@ -58,6 +58,7 @@ type ApiPostingDetails = OptionalApiFields<
     "maximum_age" | "minimum_age" | "opportunity_type" |
     "requires_parent_approval" | "skill_level" | "work_mode"> & {
     budget_toman: number;
+    internship: { learning_outcomes?: string | null; prerequisites?: string | null; duration_months?: number | null; has_monthly_stipend?: boolean | null; monthly_stipend_toman?: number | null };
     deliverables: (string | null)[];
     delivery_formats: (string | null)[];
     skills: (string | null)[];
@@ -177,7 +178,7 @@ export function mapApiOpportunity(api: ApiOpportunity): Opportunity {
     level: api.skill_level,
     city: api.city || undefined,
     budget: Number(api.amount_toman ?? 0) / 1000,
-    hasStipend: api.opportunity_type === "internship",
+    hasStipend: api.opportunity_type === "internship" && Number(api.amount_toman)>0,
     durationDays: Number(api.duration_days ?? 0),
     deadlineInDays: daysUntil(api.apply_deadline),
     applyDeadline: api.apply_deadline,
@@ -198,7 +199,8 @@ function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityD
   const details = api.details;
   const type = details?.opportunity_type ?? api.opportunity_type;
   const mode = details?.work_mode ?? api.work_mode;
-  const amount = details?.budget_toman ?? api.amount_toman;
+  const internship = type==="internship" ? details?.internship : undefined;
+  const amount = internship?.has_monthly_stipend===false ? 0 : (internship?.monthly_stipend_toman != null ? internship.monthly_stipend_toman * (internship.duration_months || 1) : details?.budget_toman ?? api.amount_toman);
   const deadline = optionalText(details?.apply_deadline) ?? optionalText(api.apply_deadline);
   const publishedAt = optionalText(api.published_at);
   const createdAt = optionalText(api.created_at);
@@ -231,8 +233,8 @@ function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityD
     saved: api.saved ?? undefined,
     matchPercent: api.match_percent ?? undefined,
     description: optionalText(api.description),
-    deliverables: textList(details?.deliverables).join(" · ") || undefined,
-    deliveryFormat: textList(details?.delivery_formats).join("، ") || undefined,
+    deliverables: optionalText(internship?.learning_outcomes) ?? (textList(details?.deliverables).join("\n") || undefined),
+    deliveryFormat: optionalText(internship?.prerequisites) ?? (textList(details?.delivery_formats).join("، ") || undefined),
     files: Array.isArray(api.attachments)
       ? api.attachments.flatMap((file) => file && typeof file === "object" ? [mapAttachment(file)] : [])
       : undefined,

@@ -1,3 +1,6 @@
+import { acceptInternshipApplicant, courseFromAd } from "@/features/internship/courseFactory";
+import { readCourses, saveCourses } from "@/features/internship/storage";
+import { internshipRoute } from "@/features/internship/model";
 import { isNegotiating } from "@/components/features/Agreement/model";
 import { settlementPreview } from "@/services/Collaboration/settlementPreview";
 import { getEmployerAgreements } from "@/services/Employer/agreementApi";
@@ -17,7 +20,7 @@ import { AdApplicants, type AdApplicant } from "@/components/features/EmployerAd
 import { useEmployerStore } from "@/store/employer/useEmployerStore";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { useAdClock } from "@/hooks/useAdClock";
-import { getEffectiveAdStatus, republishPath, collaborationPath } from "@/utils/employerAdStatus";
+import { getEffectiveAdStatus, hasOpenDeadline, republishPath, collaborationPath } from "@/utils/employerAdStatus";
 import { getPostingById, getEmployerAccessToken, deletePosting, postingApiErrorMessage, downloadPostingAttachments, type PostingAttachment, type PostingKind } from "@/services/Employer/postingApi";
 import { reviewToAd } from "@/services/Employer/postingView";
 import { downloadAttachment } from "@/utils/employerAdFields";
@@ -86,7 +89,15 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
   const localFlow = isBackend ? null : readWorkflow(ad.id);
   const localLock = !!localFlow && activePhase(localFlow.phase);
   const localFunded = !!localFlow && workflowFunded(localFlow);
-  const applicants: AdApplicant[] = isBackend ? (applicationsQuery.data ?? []).map(applicationToApplicant) : localApplicants.map(item=>localFlow && localFlow.applicant?.id===item.id ? {...item,status:localFlow.phase==="cancelled"?"rejected":"accepted"} : localFlow && item.status==="accepted" ? {...item,status:"rejected"} : item);
+  const rawApplicants: AdApplicant[] = isBackend ? (applicationsQuery.data ?? []).map(applicationToApplicant) : localApplicants.map(item=>localFlow && localFlow.applicant?.id===item.id ? {...item,status:localFlow.phase==="cancelled"?"rejected":"accepted"} : localFlow && item.status==="accepted" ? {...item,status:"rejected"} : item);
+  const internshipCourse=ad.kind==="internship"?readCourses("employer").find(c=>c.id==="ad-"+ad.id):undefined;
+  const applicants=rawApplicants.map(a=>{
+    if(ad.kind!=="internship")return a;
+    const en=internshipCourse?.enrollments.find(e=>e.applicantId===a.id&&e.phase!=="cancelled");
+    if(en)return {...a,status:"accepted" as const,canDecide:false,contractId:"internship:"+en.id};
+    if(internshipCourse?.rejectedApplicantIds?.includes(a.id))return {...a,status:"rejected" as const,canDecide:true};
+    return a;
+  });
   const contracts = useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:isBackend&&!!token,retry:false,refetchInterval:8000});
   const previewIds=new Set((contracts.data??[]).filter(a=>!!settlementPreview(a)).map(a=>a.id));
   const activeContract = applicationsQuery.data?.find(item => item.contract_id && !previewIds.has(String(item.contract_id)) && item.contract_status && ["awaiting_job_seeker_approval", "awaiting_parent_approval", "awaiting_employer_payment", "scheduled", "in_progress"].includes(item.contract_status));
@@ -106,6 +117,7 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
   const hasActiveAgreement = isBackend ? !!(activeContract || completedContract && previewIds.has(String(completedContract.contract_id))) : localLock || (!localFlow && localApplicants.some(item=>item.status==="accepted"));
   const status = backendFunded || localFunded ? "closed" : getEffectiveAdStatus(ad, today);
   const isOpen = status === "published";
+  const internshipOpen=ad.kind==="internship"&&["published","collaboration"].includes(ad.status)&&hasOpenDeadline(ad.deadline,today);
   const currentAd = { ...ad, status };
   const moveManagementActions = activeTab === "overview" && isOpen && !hasActiveAgreement;
   const query = isBackend ? `?source=backend&kind=${ad.kind}` : "";
@@ -160,6 +172,7 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
       onBack={() => navigate("/employer/ads")} onEdit={openEdit} onDelete={openDelete} moveManagementActions={moveManagementActions}
       canViewCollaboration={isBackend ? !!(activeContract || completedContract) : !!localFlow && localFlow.phase !== "cancelled" || hasActiveAgreement} hasActiveAgreement={hasActiveAgreement}
       republishTo={isBackend ? `${republishPath(ad.id)}&source=backend&kind=${ad.kind}` : republishPath(ad.id)} collaborationTo={(activeContract ?? completedContract)?.contract_id ? collaborationUrl(String((activeContract ?? completedContract)!.contract_id)) : `${localFlow&&["agreement","parent"].includes(localFlow.phase)?"/employer/agreements/"+encodeURIComponent(ad.id):collaborationPath(ad.id)}?flow=1`} />
+    {ad.kind==="internship" && <div className="flex items-center justify-between gap-3 rounded-xl border border-border-soft bg-white p-3"><span className="text-label">مدیریت چند کارآموز و محتوای آموزشی در فضای اختصاصی این آگهی</span><Button onClick={()=>navigate("/employer/internships/ad-"+encodeURIComponent(ad.id))}>فضای کارآموزی (آزمایشی)</Button></div>}
     {warning && <Notice tone="warning">{warning}</Notice>}
     {activeTab === "overview" && <AdOverview ad={currentAd} applicantsCount={isBackend ? applicants.length : ad.applicantsCount} newApplicantsCount={isBackend ? applicants.filter(item => item.canDecide).length : ad.newApplicantsCount} applicantsAvailable={!isBackend || applicationsQuery.isSuccess} onViewApplicants={() => setActiveTab("applicants")} remoteAttachments={remoteAttachments} onDownloadRemoteAttachment={file => void handleRemoteDownload(file)}
       managementActions={moveManagementActions ? <div className="grid min-w-0 grid-cols-2 gap-3">
@@ -167,11 +180,36 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
         <Button color="error" variant="secondary" className="min-w-0" fullWidth onClick={openDelete}>حذف آگهی</Button>
       </div> : undefined} />}
     {activeTab === "applicants" && <>
-      {hasActiveAgreement && isOpen && <Notice tone="info">آگهی برای دریافت درخواست باز است. تا تعیین تکلیف توافق فعلی، انتخاب متقاضی دیگری امکان‌پذیر نیست.</Notice>}
-      {(localFunded || backendFunded) && <Notice tone="info">پذیرش درخواست برای این آگهی بسته شده است.</Notice>}
-      {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} serverSort={isBackend?applicantSort:undefined} onSortChange={isBackend?setApplicantSort:undefined} readOnly={hasActiveAgreement || !isOpen || (isBackend && (postingRefreshing || applicationsQuery.isFetching))}
-        onViewAgreement={isBackend ? id => navigate(collaborationUrl(id)) : undefined}
+      {ad.kind==="internship"&&<Notice tone="info">انتخاب متقاضی کارآموزی، قرارداد مستقل آزمایشی ایجاد می‌کند. پس از تأیید نهایی، فرد در فهرست کارآموزان دوره قرار می‌گیرد.</Notice>}
+      {ad.kind!=="internship" && hasActiveAgreement && isOpen && <Notice tone="info">آگهی برای دریافت درخواست باز است. تا تعیین تکلیف توافق فعلی، انتخاب متقاضی دیگری امکان‌پذیر نیست.</Notice>}
+      {ad.kind!=="internship" && (localFunded || backendFunded) && <Notice tone="info">پذیرش درخواست برای این آگهی بسته شده است.</Notice>}
+      {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} serverSort={isBackend?applicantSort:undefined} onSortChange={isBackend?setApplicantSort:undefined} readOnly={(ad.kind==="internship"? !internshipOpen : hasActiveAgreement || !isOpen) || (isBackend && (postingRefreshing || applicationsQuery.isFetching))}
+        onViewAgreement={ad.kind==="internship" ? id=>{
+          const en=internshipCourse?.enrollments.find(e=>"internship:"+e.id===id);
+          if(en&&internshipCourse)navigate(internshipRoute("employer",internshipCourse.id,en));
+          else if(isBackend)navigate(collaborationUrl(id));
+        } : isBackend ? id => navigate(collaborationUrl(id)) : undefined}
         onStatusChange={async (id, nextStatus) => {
+          if (ad.kind==="internship") {
+            if(!internshipOpen||postingRefreshing)return false;
+            try {
+              if(nextStatus==="accepted"){
+                const result=acceptInternshipApplicant(ad,applicants,id);
+                navigate("/employer/agreements/internship/"+encodeURIComponent(result.courseId)+"/"+encodeURIComponent(result.enrollmentId));
+                return true;
+              }
+              if(nextStatus==="rejected"||nextStatus==="reviewing"){
+                const courses=readCourses("employer");
+                let course=courses.find(c=>c.id==="ad-"+ad.id);
+                if(!course){course=courseFromAd(ad,rawApplicants);courses.push(course);}
+                const candidate=rawApplicants.find(a=>a.id===id);
+                if(!candidate||candidate.contractId||!["new","reviewing","rejected"].includes(candidate.status))return false;
+                const current=course.rejectedApplicantIds??[];
+                course.rejectedApplicantIds=nextStatus==="rejected"?[...new Set([...current,id])]:current.filter(a=>a!==id);
+                saveCourses("employer",courses);return true;
+              }return false;
+            }catch(err){showToast({tone:"error",title:"عملیات انجام نشد",description:err instanceof Error?err.message:"خطای پیش‌نمایش"});return false;}
+          }
           if (hasActiveAgreement || !isOpen || (isBackend && postingRefreshing)) return false;
           if (isBackend) {
             if (nextStatus !== "accepted" && nextStatus !== "rejected") return false;

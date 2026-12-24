@@ -28,14 +28,14 @@ export function AdConditionsCard({
     const isWork = ad.kind === "work";
     const amountLabel = isWork
       ? "بودجه"
-      : "کمک‌هزینه";
+      : "کل کمک‌هزینه";
 
     const amount = isWork ? ad.budget : ad.stipend;
     const amountValue = amount === undefined
       ? "—"
       : isWork
         ? formatToman(amount)
-        : amount ? `${formatToman(amount)} / ماه` : "بدون کمک‌هزینه";
+        : amount ? `${formatToman(amount)}` : "بدون کمک‌هزینه";
 
     rows = [
       { label: amountLabel, value: amountValue },
