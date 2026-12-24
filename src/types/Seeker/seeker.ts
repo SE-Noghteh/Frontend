@@ -45,6 +45,7 @@ export interface SeekerAd {
   kind: SeekerAdKind;
   category: SeekerAdCategory;
   employerName?: string;
+  employerAvatarUrl?: string;
   employerInitial: string;
   employerCollabsCount?: number;
   budget?: number;
@@ -72,6 +73,7 @@ export interface SeekerRequest {
   adId: string;
   title: string;
   employerName?: string;
+  employerAvatarUrl?: string;
   sentAt: string;
   message: string;
   employerStatus: RequestEmployerStatus;

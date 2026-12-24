@@ -1,3 +1,4 @@
+import { useAccountProfilePhoto } from "@/hooks/useAccountProfilePhoto";
 import { ChevronDown, LogOut, X, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
@@ -29,6 +30,7 @@ interface AccountDropdownProps {
 
 /** Shared account trigger and panel, using the job-seeker dashboard design. */
 export function AccountDropdown({ userName, role, roleLabel, statusLabel, open, onToggle, onClose, items, detail, onLogout, loggingOut = false, compact = false }: AccountDropdownProps) {
+  const avatarUrl = useAccountProfilePhoto(role === "seeker" || role === "employer" ? role : undefined);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -55,7 +57,7 @@ export function AccountDropdown({ userName, role, roleLabel, statusLabel, open, 
   return (
     <div ref={rootRef} dir="rtl" className="relative shrink-0">
       <button ref={triggerRef} type="button" aria-label="منوی حساب کاربری" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={onToggle} className="flex h-10 lg:h-[52px] items-center gap-2 rounded-xl border border-border-soft bg-white ps-2 pe-3 text-text-primary transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
-        <InitialAvatar name={userName || roleLabel} role={role} className="size-6 text-caption" />
+        <InitialAvatar src={avatarUrl} name={userName || roleLabel} role={role} className="size-6 text-caption" />
         <span className="hidden text-start md:block">
           <span className="block max-w-36 truncate text-[12px] leading-4 font-bold text-text-primary">{userName}</span>
           <span className="block text-[10px] leading-3 text-text-secondary">{roleLabel}</span>

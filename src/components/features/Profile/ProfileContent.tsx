@@ -1,3 +1,4 @@
+import { PassportAvatar } from "@/components/features/SeekerPassport/PassportAvatar";
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -16,14 +17,18 @@ function Notifications({ role }: { role: ProfileRole }) {
   const [enabled, setEnabled] = useState<boolean[]>(() => labels.map((_, i) => i < 2));
   return <div>{labels.map((label,i) => <div key={label} className="flex items-center justify-between gap-4 py-3 text-label"><span>{label}</span><button type="button" role="switch" aria-checked={enabled[i]} aria-label={label} onClick={() => setEnabled(prev => prev.map((v,j) => j === i ? !v : v))} className={`relative h-6 w-10 cursor-pointer shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue ${enabled[i] ? 'bg-blue' : role === 'seeker' ? 'bg-ocean-6' : 'bg-charcoal-4'}`}><span aria-hidden="true" className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${enabled[i] ? 'left-1' : 'left-5'}`}/></button></div>)}</div>;
 }
-function EmployerIntroduction({ initial }: { initial: string }) {
-  const [draft, setDraft] = useState(initial);
+function EmployerIntroduction({ initial, accountKey }: { initial: string; accountKey: string }) {
+  const storageKey = `zedlancer:business-introduction:${accountKey}`;
+  const [saved, setSaved] = useState(() => { try { return localStorage.getItem(storageKey) ?? initial; } catch { return initial; } });
+  const [draft, setDraft] = useState(saved);
+  const [error, setError] = useState(false);
+  function save() { try { localStorage.setItem(storageKey, draft); setSaved(draft); setError(false); } catch { setError(true); } }
   return <div className="space-y-3">
     <p className="text-caption text-text-secondary">کسب‌وکار، زمینه فعالیت و محیط همکاری خود را معرفی کنید. این متن پس از فعال شدن امکان انتشار، برای کارجویان قابل مشاهده خواهد بود.</p>
     <label htmlFor="employer-introduction" className="block text-label font-medium">درباره کسب‌وکار</label>
     <textarea id="employer-introduction" value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} rows={5} placeholder="کمی درباره کسب‌وکار و فرصت‌های همکاری توضیح دهید..." className="w-full resize-y rounded-xl border border-ocean-5 bg-white p-3 text-label focus-visible:outline-2 focus-visible:outline-green-3" />
-    <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary"><span aria-live="polite">{draft.length.toLocaleString('fa-IR')} / ۱۰۰۰</span><span>پیش‌نویس؛ ذخیره و انتشار هنوز فعال نیست.</span></div>
-    <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-green-8 px-4 py-3 font-medium text-green-2 opacity-60 md:w-auto">ذخیره معرفی</button>
+    <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-text-secondary"><span aria-live="polite">{draft.length.toLocaleString('fa-IR')} / ۱۰۰۰</span><span>{error ? "ذخیره ناموفق بود." : draft === saved ? "ذخیره در همین مرورگر" : "تغییرات ذخیره نشده"}</span></div>
+    <button type="button" onClick={save} disabled={draft === saved} className="w-full cursor-pointer rounded-xl bg-green-8 px-4 py-3 font-medium text-green-2 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto">ذخیره معرفی</button>
   </div>;
 }
 export default function ProfileContent({ role }: { role: ProfileRole }) {
@@ -46,10 +51,14 @@ export default function ProfileContent({ role }: { role: ProfileRole }) {
       </div>
     </aside>
     {!token || query.isError ? <SectionCard><p role="alert">دریافت اطلاعات پروفایل ممکن نیست.</p><button type="button" disabled={!token} onClick={()=>void query.refetch()} className="mt-3 cursor-pointer disabled:cursor-not-allowed rounded-lg bg-blue px-4 py-2 text-white disabled:opacity-50">تلاش مجدد</button></SectionCard> : query.isPending || !model || !data ? <p role="status">در حال دریافت اطلاعات...</p> : <>
+      <div className={`flex items-center gap-4 rounded-3xl p-5 ${role === 'seeker' ? 'bg-peach-8' : 'bg-green-8'}`}>
+        <PassportAvatar key={`${data.kind}:${String(data.data.id)}`} kind={data.kind} accountId={String(data.data.id)} name={String(data.data.company_name || [data.data.first_name, data.data.last_name].filter(Boolean).join(' ') || title)}/>
+        <div><h2 className="font-bold">تصویر پروفایل</h2><p className="mt-1 text-caption text-text-secondary">افزودن، تغییر یا حذف تصویر حساب کاربری</p></div>
+      </div>
       {data.partial && <p role="status" className="rounded-lg bg-warning-soft p-3 text-warning">بخشی از اطلاعات ثبت‌نام دریافت نشد.</p>}
       <SectionCard title="اطلاعات اصلی" icon={<UserRound size={18}/>} className={card}><LockedFields items={model.personal} seeker={role === 'seeker'}/></SectionCard>
       <SectionCard title={model.minor?'اطلاعات تماس و والد':'اطلاعات تماس'} icon={<FileText size={18}/>} className={card}><LockedFields items={model.contact} seeker={role === 'seeker'}/></SectionCard>
-      {role === 'employer' && <SectionCard title="معرفی کسب‌وکار" icon={<Building2 size={18}/>} className={card}><EmployerIntroduction key={`${data.kind}:${String(data.data.id)}`} initial={typeof data.data.about_business === 'string' ? data.data.about_business : ''}/></SectionCard>}
+      {role === 'employer' && <SectionCard title="معرفی کسب‌وکار" icon={<Building2 size={18}/>} className={card}><EmployerIntroduction accountKey={`${data.kind}:${String(data.data.id)}`} key={`${data.kind}:${String(data.data.id)}`} initial={typeof data.data.about_business === 'string' ? data.data.about_business : ''}/></SectionCard>}
       <SectionCard title="اعلان‌ها" icon={<Bell size={18}/>} className={card}><Notifications key={role} role={role}/></SectionCard>
     </>}
   </div>;

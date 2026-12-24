@@ -21,6 +21,7 @@ interface ApiOpportunity {
   id: number;
   title: string;
   employer_name?: string | null;
+  employer_avatar_url?: string | null;
   category: string;
   opportunity_type: "work" | "internship";
   work_mode: "online" | "onsite" | "hybrid";
@@ -172,6 +173,7 @@ export function mapApiOpportunity(api: ApiOpportunity): Opportunity {
     id: String(api.id),
     title: api.title,
     employerName: optionalText(api.employer_name),
+    employerAvatarUrl: optionalText(api.employer_avatar_url),
     categoryId: api.category,
     type: toUiType(api.opportunity_type),
     workMode: toUiWorkMode(api.work_mode),
@@ -209,6 +211,7 @@ function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityD
     id: String(api.id),
     title: optionalText(api.title) ?? "جزئیات آگهی",
     employerName: optionalText(api.employer_name),
+    employerAvatarUrl: optionalText(api.employer_avatar_url),
     categoryId: optionalText(details?.category) ?? optionalText(api.category),
     type: type ? toUiType(type) : undefined,
     workMode: mode ? toUiWorkMode(mode) : undefined,

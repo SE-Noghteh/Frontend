@@ -1,8 +1,9 @@
+import { InitialAvatar } from "@/components/ui/InitialAvatar";
 import { BadgeCheck, ShieldCheck } from 'lucide-react';
 import { Dialog } from '@/components/ui/Dialog';
 import { optionalText, textList } from '@/utils/optionalText';
 
-export type Summary = { name?: string | null; businessName?: string; companyName?: string; employerType?: "individual" | "legal"; activities?: string[]; province?: string; city?: string; workAddress?: string; workPhone?: string; website?: string; verified?: boolean; age?: number; parentApproved?: boolean; motivation?: string; interests?: string[]; about?: string; skills?: string[]; collaborations?: number };
+export type Summary = { name?: string | null; avatarUrl?: string | null; businessName?: string; companyName?: string; employerType?: "individual" | "legal"; activities?: string[]; province?: string; city?: string; workAddress?: string; workPhone?: string; website?: string; verified?: boolean; age?: number; parentApproved?: boolean; motivation?: string; interests?: string[]; about?: string; skills?: string[]; collaborations?: number };
 export function PublicProfileDialog({ role, viewerRole, summary, open, onClose }: { role: 'seeker' | 'employer'; viewerRole: 'seeker' | 'employer'; summary: Summary; open: boolean; onClose: () => void }) {
   const seeker = role === 'seeker';
   const tone = viewerRole === 'seeker' ? 'bg-peach-8 text-peach-2' : 'bg-green-8 text-green-2';
@@ -25,7 +26,7 @@ export function PublicProfileDialog({ role, viewerRole, summary, open, onClose }
   return <Dialog isOpen={open} onClose={onClose} title={seeker ? 'معرفی کارجو' : 'معرفی کارفرما'}>
     <div dir="rtl" className="space-y-5">
       <div className={`flex items-center gap-4 rounded-3xl p-5 ${tone}`}>
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white text-xl font-bold">{name?.charAt(0) || '؟'}</span>
+        <InitialAvatar name={name} src={summary.avatarUrl} role={viewerRole} className="size-14 bg-white! text-xl" />
         <div className="min-w-0">{name && <h3 className="break-words font-bold">{name}</h3>}{seeker && age !== undefined && <p className="mt-1 text-label">{age.toLocaleString("fa-IR")} ساله</p>}{summary.verified === true && <p className="mt-1 flex items-center gap-1 text-caption"><BadgeCheck size={16}/> تأییدشده</p>}</div>
       </div>
       {seeker && age !== undefined && age < 18 && <div className="flex items-start gap-2 rounded-xl border border-border-soft p-3 text-caption"><ShieldCheck size={18} className="shrink-0"/><div><strong>کارجوی زیر ۱۸ سال</strong><p className="mt-1 text-text-secondary">{summary.parentApproved === true ? 'تأیید والد ثبت شده است.' : summary.parentApproved === false ? 'تأیید والد ثبت نشده است.' : 'وضعیت تأیید والد در دسترس نیست.'}</p></div></div>}

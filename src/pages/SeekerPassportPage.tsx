@@ -47,7 +47,7 @@ export default function SeekerPassportPage(){
       </div>
       <div className="relative flex flex-col items-start gap-1.5 px-4 pb-4 sm:px-5">
         <div className="relative z-10 -mt-8">
-          <PassportAvatar key={(user?.role !== "admin" ? user?.id : undefined) ?? "no-account"} accountId={user?.role === "jobseeker" ? user.id : undefined} name={name}/>
+          <PassportAvatar key={accountId ?? "no-account"} accountId={accountId == null ? undefined : String(accountId)} name={name}/>
         </div>
         <h1 style={{ margin: 0, fontSize: "var(--text-section-title)", fontWeight: 700, letterSpacing: "normal", lineHeight: 1.4 }} className="break-words max-w-full">{name}</h1>
         <p className="text-caption text-text-secondary">کارجو{identity?.created_at?` · عضو از ${formatJalaliDate(identity.created_at)}`:""}</p>

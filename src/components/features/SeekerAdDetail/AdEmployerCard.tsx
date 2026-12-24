@@ -1,3 +1,4 @@
+import { InitialAvatar } from "@/components/ui/InitialAvatar";
 import { useState } from "react";
 import { PublicProfileDialog, type Summary } from "@/components/features/Profile/PublicProfileDialog";
 import { BadgeCheck, Star, User } from "lucide-react";
@@ -49,9 +50,7 @@ export function AdEmployerCard({
       icon={<User size={15} aria-hidden="true" />}
     >
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ocean-8 font-bold text-ocean-3">
-          {avatarInitial}
-        </span>
+        <InitialAvatar name={avatarInitial} src={publicProfile?.avatarUrl} role="employer" className="size-10 bg-ocean-8! text-ocean-3!" />
 
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-body font-bold text-text-primary">

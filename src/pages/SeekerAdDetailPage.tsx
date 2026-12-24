@@ -151,6 +151,7 @@ export default function SeekerAdDetailPage() {
           <AdEmployerCard
             name={ad.employerName}
             initial={ad.employerInitial}
+            publicProfile={ad.employerAvatarUrl ? {avatarUrl: ad.employerAvatarUrl} : undefined}
             verified={opportunity.employerVerified}
           />
 

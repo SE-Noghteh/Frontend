@@ -33,8 +33,9 @@ export default function ParentDashboardPage() {
     isPending,
     isFetching,
     isError,
+    isFetchedAfterMount,
     refetch,
-  } = useParentProfile();
+  } = useParentProfile({ freshOnMount: true });
 
   const setParent = useParentAuthStore(
     state => state.setParent
@@ -48,10 +49,10 @@ export default function ParentDashboardPage() {
     useState(false);
 
   useEffect(() => {
-    if (parent && !isError) {
+    if (parent && isFetchedAfterMount && !isError) {
       setParent(parent);
     }
-  }, [parent, setParent, isError]);
+  }, [parent, setParent, isFetchedAfterMount, isError]);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -80,7 +81,15 @@ export default function ParentDashboardPage() {
     return <Navigate to={loginDestination("parent").includes("?") ? loginDestination("parent") : loginDestination("parent")+"?"+new URLSearchParams({returnTo:location.pathname+location.search+location.hash})} replace />;
   }
 
-  if (isPending) return <div aria-busy="true" className="min-h-svh bg-background-page" />;
+  if (isPending || (!isFetchedAfterMount && isFetching)) {
+    return (
+      <div dir="rtl" role="status" aria-busy="true" className="min-h-svh bg-background-page px-5 py-12">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-border-decorative bg-white p-6">
+          <p className="text-label text-text-secondary">در حال بررسی مجوز ورود به داشبورد والد...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Error state
   if (isError) {
