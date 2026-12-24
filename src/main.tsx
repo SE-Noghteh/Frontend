@@ -18,6 +18,7 @@ const queryClient = new QueryClient({ defaultOptions: { queries: {
 
 function onSessionEnded(event: Event) {
   const role = (event as CustomEvent<SessionRole>).detail;
+  queryClient.clear();
   if (role === "parent") useParentAuthStore.setState({ parent: null, isAuthenticated: false });
   else if (useAuthStore.getState().user?.role === role || (role === "jobseeker" && useAuthStore.getState().isRestoringJobSeeker)) {
     useAuthStore.setState({ user: null, isAuthenticated: false, isRestoringJobSeeker: false });

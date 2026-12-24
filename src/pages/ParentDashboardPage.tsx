@@ -6,8 +6,8 @@ import {
 } from "lucide-react";
 
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Navigate, useNavigate, useLocation } from "react-router-dom";
 
 import { AuthNotice } from "@/components/features/Auth/Parent/AuthNotice";
 import { ParentWorkspace } from "@/components/features/ParentDashboard/ParentWorkspace";
@@ -16,15 +16,16 @@ import { ParentWorkspace } from "@/components/features/ParentDashboard/ParentWor
 import { Button } from "@/components/ui/Button";
 import { ToastViewport } from "@/components/ui/ToastViewport";
 
-import { parentProfileKey } from "@/hooks/useParentProfile";
+import { useParentProfile } from "@/hooks/useParentProfile";
 
-import { getParentProfile, logoutParent } from "@/services/Auth/Parent/parentAuthService";
+import { logoutParent } from "@/services/Auth/Parent/parentAuthService";
 import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
 
 import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
 
 export default function ParentDashboardPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
 
   const {
@@ -32,9 +33,8 @@ export default function ParentDashboardPage() {
     isPending,
     isFetching,
     isError,
-    isFetchedAfterMount,
     refetch,
-  } = useQuery({ queryKey: parentProfileKey, queryFn: getParentProfile, retry: false, refetchOnMount: "always", enabled: Boolean(getParentAccessToken()) });
+  } = useParentProfile();
 
   const setParent = useParentAuthStore(
     state => state.setParent
@@ -48,10 +48,10 @@ export default function ParentDashboardPage() {
     useState(false);
 
   useEffect(() => {
-    if (parent && isFetchedAfterMount && !isError) {
+    if (parent && !isError) {
       setParent(parent);
     }
-  }, [parent, setParent, isFetchedAfterMount, isError]);
+  }, [parent, setParent, isError]);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -77,26 +77,10 @@ export default function ParentDashboardPage() {
 
   // Authentication check
   if (!getParentAccessToken()) {
-    return <Navigate to={loginDestination("parent")} replace />;
+    return <Navigate to={loginDestination("parent").includes("?") ? loginDestination("parent") : loginDestination("parent")+"?"+new URLSearchParams({returnTo:location.pathname+location.search+location.hash})} replace />;
   }
 
-  // Loading state
-  if (isPending || (!isFetchedAfterMount && isFetching)) {
-    return (
-      <div
-        dir="rtl"
-        className="min-h-svh bg-background-page px-5 py-12"
-      >
-        <div className="mx-auto max-w-3xl rounded-2xl border border-border-decorative bg-white p-6">
-
-          <p className="text-label text-text-secondary">
-            در حال بررسی مجوز ورود به داشبورد والد...
-          </p>
-
-        </div>
-      </div>
-    );
-  }
+  if (isPending) return <div aria-busy="true" className="min-h-svh bg-background-page" />;
 
   // Error state
   if (isError) {

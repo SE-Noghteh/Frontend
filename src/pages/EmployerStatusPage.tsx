@@ -1,3 +1,4 @@
+import { employerReviewOptions, APPROVAL_STALE_TIME } from "@/services/Auth/accountReviewQueries";
 import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -66,16 +67,18 @@ export function EmployerStatusPage() {
   const approvedTarget = approvedDashboardTarget("employer", params.get("returnTo"));
   const token = getRoleToken("employer");
   const tracking = token ? null : getEmployerSignupTracking();
-  const review = useQuery({
-    queryKey: ["employer-signup-status", token, tracking],
+  const review = useQuery<import("@/services/Auth/employerAuthService").SignupStatusResponse>({
+    retry: false,
+    staleTime: APPROVAL_STALE_TIME,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
+    queryKey: token ? employerReviewOptions(token).queryKey : ["employer-signup-status", tracking],
     queryFn: ({ signal }) => {
       if (token) return getEmployerSessionReview(token, signal);
       if (tracking) return getSignupStatus(tracking.accountType, { trackingCode: tracking.code, signal });
       throw new Error("اطلاعات پیگیری پرونده در دسترس نیست.");
     },
     enabled: Boolean(token || tracking),
-    retry: false,
-    gcTime: 0,
     refetchInterval: (query) => query.state.data?.status === "pending" ? 15_000 : false,
   });
   const statusData = review.data;
@@ -97,16 +100,7 @@ export function EmployerStatusPage() {
     navigate("/employerlogin");
   };
 
-  if (review.isPending) {
-    return (
-      <SharedAuthLayout role="employer" hideTabs>
-        <div className="w-full flex flex-col items-center justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-action-primary mb-4"></div>
-          <p className="text-text-secondary">در حال دریافت وضعیت پرونده...</p>
-        </div>
-      </SharedAuthLayout>
-    );
-  }
+  if (review.isPending) return <div aria-busy="true" className="min-h-svh bg-background-page" />;
 
   if (!statusData) {
     const error = isAxiosError(review.error) && review.error.response?.status === 404

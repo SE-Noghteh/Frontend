@@ -53,6 +53,7 @@ export function getRoleToken(role: SessionRole): string | null {
   // Older employer logins mirrored their token into the seeker storage key.
   return seeker &&
     seeker !== employer &&
+    seeker !== clean(localStorage.getItem(adminKey)) &&
     seeker !== clean(getParentAccessToken())
     ? seeker
     : null;
@@ -101,6 +102,7 @@ export function clearRoleSession(role: SessionRole, expectedToken?: string) {
   const current = getRoleToken(role);
   if (expectedToken && current !== expectedToken) return false;
   if (role === "admin") {
+    if (current && clean(localStorage.getItem(seekerKey)) === current) localStorage.removeItem(seekerKey);
     localStorage.removeItem(adminKey);
   }
   else if (role === "employer") {
@@ -120,6 +122,7 @@ export function clearRoleSession(role: SessionRole, expectedToken?: string) {
     }
   }
   localStorage.removeItem(expiryKey(role));
+  if (current) sessionStorage.removeItem("zedlancer:agreement-studio:demo:v1");
   return true;
 }
 export function protectedPageRole(path: string): SessionRole | null {
@@ -199,12 +202,22 @@ export function checkSessionToken(role: SessionRole, token: string): boolean {
 }
 /** No polling API calls; checks local expiry on timer, focus, and tab resume. */
 export function startSessionMonitor() {
+  const observedRoles = new Set<SessionRole>();
   const check = () => {
     if (pendingLogin) return;
     const role = protectedPageRole(window.location.pathname);
+    // storage.clear() has no key/oldValue. Focus must also recover when the
+    // storage event was missed while the tab was suspended.
+    if (role && observedRoles.has(role) && !getRoleToken(role)) {
+      redirectToLogin(role);
+      return;
+    }
     for (const candidate of role ? [role, ...roles.filter(other => other !== role)] : roles) {
       const token = getRoleToken(candidate);
-      if (token) checkSessionToken(candidate, token);
+      if (token) {
+        observedRoles.add(candidate);
+        checkSessionToken(candidate, token);
+      }
       if (pendingLogin) break;
     }
   };

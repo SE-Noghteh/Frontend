@@ -5,6 +5,7 @@ export const seekerSidebarItems: SidebarNavItem[] = [
   { key: "home", label: "خانه", icon: "home" },
   { key: "ads", label: "آگهی‌ها", icon: "ads" },
   { key: "requests", label: "درخواست‌های من", icon: "paperclip" },
+  { key: "agreements", label: "تنظیم قراردادها", icon: "paperclip" },
   { key: "collabs", label: "همکاری‌ها", icon: "grid" },
   { key: "chat", label: "گفت‌وگو", icon: "chat", badge: 3, badgeTone: "error" },
   { key: "passport", label: "پاسپورت مهارتی", icon: "user" },
@@ -20,8 +21,8 @@ export const SEEKER_MORE_KEY = "more";
 export const seekerBottomBarItems: SidebarNavItem[] = [
   seekerSidebarItems[0],
   seekerSidebarItems[1],
-  seekerSidebarItems[3],
   seekerSidebarItems[4],
+  seekerSidebarItems[5],
   { key: SEEKER_MORE_KEY, label: "بیشتر", icon: "menu" },
 ];
 
@@ -30,6 +31,7 @@ export const seekerRoutes: Record<string, string> = {
   home: "/seeker",
   ads: "/seeker/ads",
   requests: "/seeker/requests",
+  agreements: "/seeker/agreements",
   collabs: "/seeker/collabs",
   passport: "/seeker/passport",
   calendar: "/seeker/calendar",

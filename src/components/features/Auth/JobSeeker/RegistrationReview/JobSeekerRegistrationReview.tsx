@@ -32,8 +32,8 @@ export function JobSeekerRegistrationReview() {
     }
   }, [data]);
 
-  if (isLoading) return <div className="text-center p-10">در حال دریافت وضعیت...</div>;
-  if (isError || !data) return <div className="text-center p-10 text-status-error">خطا در دریافت اطلاعات.</div>;
+  if (isLoading) return <div aria-busy="true" />;
+  if (isError || !data) return <div className="text-center p-10 text-status-error" role="alert">خطا در دریافت اطلاعات. <button className="underline" onClick={()=>void refetch()}>تلاش دوباره</button></div>;
 
   if (data.status === "approved") return <Navigate to={approvedTarget} replace />;
 

@@ -1,23 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRoleToken } from "@/services/api/session";
-import { registrationReviewService } from "@/services/Auth/JobSeeker/registrationReviewService";
-import { getEmployerSessionReview } from "@/services/Auth/employerAuthService";
+import { seekerReviewOptions, employerReviewOptions } from "@/services/Auth/accountReviewQueries";
 
 export function useAccountApproval(role: "jobseeker" | "employer") {
   const token = getRoleToken(role);
-  const query = useQuery({
-    queryKey: ["account-approval", role, token],
-    queryFn: async () => {
-      if (!token) throw new Error("ابتدا وارد حساب شوید.");
-      const review = role === "jobseeker"
-        ? await registrationReviewService.getSignupReview()
-        : await getEmployerSessionReview(token);
-      if (getRoleToken(role) !== token) throw new Error("نشست کاربری تغییر کرده است.");
-      return review.status === "approved";
-    },
-    enabled: Boolean(token),
-    retry: false,
-    gcTime: 0,
-  });
-  return { ...query, approved: Boolean(token && query.isSuccess && query.data) };
+  const seeker = useQuery(seekerReviewOptions(role === "jobseeker" ? token : null));
+  const employer = useQuery(employerReviewOptions(role === "employer" ? token : null));
+  const query = role === "jobseeker" ? seeker : employer;
+  return { ...query, approved: Boolean(token && query.isSuccess && query.data?.status === "approved") };
 }

@@ -83,6 +83,7 @@ export default function ParentCasePage() {
   const parent = parentQuery.data;
   const signupForm = signupQuery.data;
   const trackingStatus = trackingStatusQuery.data;
+  const hasSession = Boolean(getRoleToken("parent"));
   const hasTrackingCode = Boolean(getStoredParentSignupTrackingCode());
   const hasFinalTrackingResult =
     trackingStatus?.status === "rejected" &&
@@ -111,14 +112,12 @@ export default function ParentCasePage() {
   };
 
   const handleRefresh = () => {
-    void parentQuery.refetch();
-    void signupQuery.refetch();
+    if (hasSession) { void parentQuery.refetch(); void signupQuery.refetch(); }
     if (hasTrackingCode) void trackingStatusQuery.refetch();
   };
 
   const isLoading =
-    parentQuery.isPending ||
-    signupQuery.isPending ||
+    (hasSession && (parentQuery.isPending || signupQuery.isPending)) ||
     (hasTrackingCode && trackingStatusQuery.isPending && !parent);
   const isFetching =
     parentQuery.isFetching ||
@@ -334,6 +333,8 @@ export default function ParentCasePage() {
               در حال دریافت وضعیت پرونده...
             </p>
           </SectionCard>
+        ) : !hasSession ? (
+          <SectionCard className="mt-5"><p className="text-label">برای دیدن جزئیات حساب وارد شوید.</p><Link to="/parent/login" className="font-bold underline">ورود والد</Link></SectionCard>
         ) : parentQuery.isError ? (
           <SectionCard className="mt-5">
             <p className="text-label leading-7 text-text-secondary">

@@ -16,7 +16,7 @@ export function InternshipPaymentPlan({flow,dispatch}: {flow:AgreementWorkflow;d
   const [edit,setEdit]=useState(false), [confirm,setConfirm]=useState(false);
   const [mode,setMode]=useState(plan.mode), [amount,setAmount]=useState(String(plan.total)), [months,setMonths]=useState(String(plan.months));
   const [submitted,setSubmitted]=useState(false);
-  const errors=submitted?internshipErrors(mode!=="unpaid",amount,months):{};
+  const errors: Partial<ReturnType<typeof internshipErrors>> = submitted ? internshipErrors(mode!=="unpaid",amount,months):{};
   const [today,setToday]=useState(tehranDay);
   useEffect(()=>{const timer=window.setInterval(()=>setToday(tehranDay()),30000);return ()=>window.clearInterval(timer);},[]);
   const installments=internshipInstallments(plan);
