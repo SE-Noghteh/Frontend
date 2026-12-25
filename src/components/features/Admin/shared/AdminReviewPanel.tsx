@@ -1,21 +1,42 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Button } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { StatusChip, type StatusTone } from "@/components/ui/StatusChip";
+
 import {
   CheckCircle2,
   Plus,
   RotateCcw,
   Trash2,
   X,
+  AlertCircle,
+  LoaderCircle,
+  RefreshCw,
 } from "lucide-react";
+
+import {
+  getAdminSignupCorrectionFields,
+} from "@/services/Admin/adminReviewService";
 
 import type {
   AdminFieldIssue,
   AdminReviewActionResponse,
   AdminReviewRequest,
+  AdminSignupCorrectionField,
+  AdminSignupCorrectionFields,
 } from "@/types/Admin/adminJobSeeker";
+
+import type {
+  AdminParentReviewRequest,
+  AdminParentReviewResponse,
+} from "@/types/Admin/adminParent";
+
+import type {
+  AdminEmployerReviewRequest,
+  AdminEmployerReviewResponse,
+} from "@/types/Admin/adminEmployer";
 
 type ReviewStatus =
   | "pending"
@@ -34,20 +55,38 @@ type ReviewEntityType =
 interface FieldOption {
   value: string;
   label: string;
+  isFile: boolean;
+  multipartFields?: string[];
 }
 
-interface AdminReviewPanelProps<T> {
+type ReviewRequest =
+  | AdminReviewRequest
+  | AdminParentReviewRequest
+  | AdminEmployerReviewRequest;
+
+interface ReviewResponseBase {
+  status: "approved" | "rejected";
+  message?: string;
+}
+
+interface AdminReviewPanelProps<
+  T,
+  TRequest extends ReviewRequest = ReviewRequest,
+  TResponse extends ReviewResponseBase = AdminReviewActionResponse<T>,
+> {
   status: ReviewStatus;
   correctionAttempts: number;
   entityType: ReviewEntityType;
   message?: string | null;
   fieldIssues?: AdminFieldIssue[];
   disabledReason?: string;
+
   onSubmit: (
-    payload: AdminReviewRequest
-  ) => Promise<AdminReviewActionResponse<T>>;
+    payload: TRequest,
+  ) => Promise<TResponse>;
+
   onSuccess?: (
-    response: AdminReviewActionResponse<T>
+    response: TResponse,
   ) => void;
 }
 
@@ -60,83 +99,14 @@ interface ValidationErrors {
   fieldIssues?: string;
 }
 
-const FIELD_OPTIONS: Record<ReviewEntityType, FieldOption[]> = {
-  "job-seeker": [
-    { value: "identity_document", label: "تصویر شناسنامه" },
-    { value: "verification_video", label: "ویدئوی احراز هویت" },
-    { value: "first_name", label: "نام" },
-    { value: "last_name", label: "نام خانوادگی" },
-    { value: "national_code", label: "کد ملی" },
-    { value: "birth_year", label: "سال تولد" },
-    { value: "birth_month", label: "ماه تولد" },
-    { value: "birth_day", label: "روز تولد" },
-    { value: "gender", label: "جنسیت" },
-    { value: "province", label: "استان" },
-    { value: "city", label: "شهر" },
-    { value: "address", label: "نشانی" },
-    { value: "postal_code", label: "کد پستی" },
-    { value: "phone", label: "شماره تلفن همراه" },
-    { value: "interests", label: "علاقه‌مندی‌ها" },
-  ],
-
-  parent: [
-    { value: "identity_document", label: "تصویر مدرک هویتی والد" },
-    { value: "consent_video", label: "ویدئوی رضایت والد" },
-    { value: "relationship", label: "نسبت با کارجو" },
-    { value: "consent_accepted", label: "تأیید رضایت و قوانین" },
-  ],
-
-  "individual-employer": [
-    { value: "identity_document", label: "تصویر مدرک هویتی" },
-    { value: "verification_video", label: "ویدئوی احراز هویت" },
-    { value: "business_license", label: "جواز کسب" },
-    { value: "first_name", label: "نام" },
-    { value: "last_name", label: "نام خانوادگی" },
-    { value: "father_name", label: "نام پدر" },
-    { value: "national_code", label: "کد ملی" },
-    { value: "gender", label: "جنسیت" },
-    { value: "birth_year", label: "سال تولد" },
-    { value: "birth_month", label: "ماه تولد" },
-    { value: "birth_day", label: "روز تولد" },
-    { value: "province", label: "استان" },
-    { value: "city", label: "شهر" },
-    { value: "address", label: "نشانی" },
-    { value: "postal_code", label: "کد پستی" },
-    { value: "business_name", label: "نام کسب‌وکار" },
-    { value: "business_activity", label: "زمینه فعالیت کسب‌وکار" },
-    { value: "website", label: "وب‌سایت یا صفحه اجتماعی" },
-    { value: "has_legal_guardian", label: "وضعیت داشتن قیم قانونی" },
-    { value: "phone", label: "شماره تلفن همراه" },
-    { value: "email", label: "ایمیل" },
-  ],
-
-  "legal-employer": [
-    { value: "establishment_document", label: "آگهی تأسیس یا روزنامه رسمی" },
-    { value: "identity_document", label: "تصویر مدرک هویتی نماینده" },
-    { value: "verification_video", label: "ویدئوی احراز هویت" },
-    { value: "activity_license", label: "مجوز فعالیت" },
-    { value: "authorization_document", label: "وکالت‌نامه نماینده" },
-    { value: "company_name", label: "نام شرکت" },
-    { value: "legal_entity_type", label: "نوع شخصیت حقوقی" },
-    { value: "company_national_id", label: "شناسه ملی شرکت" },
-    { value: "registration_number", label: "شماره ثبت" },
-    { value: "economic_code", label: "کد اقتصادی" },
-    { value: "province", label: "استان" },
-    { value: "city", label: "شهر" },
-    { value: "address", label: "نشانی دفتر مرکزی" },
-    { value: "postal_code", label: "کد پستی" },
-    { value: "representative_first_name", label: "نام نماینده" },
-    { value: "representative_last_name", label: "نام خانوادگی نماینده" },
-    { value: "representative_position", label: "سمت نماینده" },
-    { value: "representative_gender", label: "جنسیت نماینده" },
-    { value: "representative_national_code", label: "کد ملی نماینده" },
-    { value: "has_tax_file", label: "وضعیت پرونده مالیاتی" },
-    { value: "activities", label: "زمینه‌های فعالیت" },
-    { value: "website", label: "وب‌سایت یا صفحه اجتماعی" },
-    { value: "requires_activity_license", label: "نیاز به مجوز فعالیت" },
-    { value: "phone", label: "شماره تلفن نماینده" },
-    { value: "email", label: "ایمیل" },
-  ],
+const ENTITY_TYPE_MAP: Record<
+  ReviewEntityType,
+  keyof AdminSignupCorrectionFields
+> = {
+  "job-seeker": "job_seeker",
+  parent: "parent",
+  "individual-employer": "individual_employer",
+  "legal-employer": "legal_employer",
 };
 
 const STATUS_LABELS: Record<ReviewStatus, string> = {
@@ -153,7 +123,24 @@ const STATUS_TONES: Record<ReviewStatus, StatusTone> = {
   rejected: "warning",
 };
 
-export function AdminReviewPanel<T>({
+function mapCorrectionFields(
+  fields: AdminSignupCorrectionField[]
+): FieldOption[] {
+  return fields
+    .filter((item) => item.reviewable)
+    .map((item) => ({
+      value: item.field,
+      label: item.label_fa,
+      isFile: item.is_file,
+      multipartFields: item.multipart_fields,
+    }));
+}
+
+export function AdminReviewPanel<
+  T,
+  TRequest extends ReviewRequest = ReviewRequest,
+  TResponse extends ReviewResponseBase = AdminReviewActionResponse<T>,
+>({
   status,
   correctionAttempts,
   entityType,
@@ -162,7 +149,7 @@ export function AdminReviewPanel<T>({
   disabledReason,
   onSubmit,
   onSuccess,
-}: AdminReviewPanelProps<T>) {
+}: AdminReviewPanelProps<T, TRequest, TResponse>) {
   const [managerMessage, setManagerMessage] = useState(
     message ?? ""
   );
@@ -175,6 +162,10 @@ export function AdminReviewPanel<T>({
         }))
       : []
   );
+
+  const [fieldOptions, setFieldOptions] = useState<FieldOption[]>([]);
+  const [fieldsLoading, setFieldsLoading] = useState(true);
+  const [fieldsError, setFieldsError] = useState("");
 
   const [selectedAction, setSelectedAction] =
     useState<ReviewAction | null>(null);
@@ -189,7 +180,28 @@ export function AdminReviewPanel<T>({
   const [validationErrors, setValidationErrors] =
     useState<ValidationErrors>({});
 
-  const fieldOptions = FIELD_OPTIONS[entityType];
+  const fetchCorrectionFields = useCallback(async () => {
+    try {
+      setFieldsLoading(true);
+      setFieldsError("");
+
+      const result = await getAdminSignupCorrectionFields();
+      const entityFields = result[ENTITY_TYPE_MAP[entityType]] ?? [];
+
+      setFieldOptions(mapCorrectionFields(entityFields));
+    } catch {
+      setFieldOptions([]);
+      setFieldsError(
+        "دریافت فهرست فیلدهای قابل اصلاح ناموفق بود. دوباره تلاش کنید."
+      );
+    } finally {
+      setFieldsLoading(false);
+    }
+  }, [entityType]);
+
+  useEffect(() => {
+    void fetchCorrectionFields();
+  }, [fetchCorrectionFields]);
 
   const canReview =
     status === "pending" || status === "pending_review";
@@ -199,7 +211,7 @@ export function AdminReviewPanel<T>({
   const isFormDisabled =
     loading || !!disabledReason || isReviewLocked;
 
-  // قفل اسکرول و بستن با Escape وقتی popup باز است
+  // قفل اسکرول و بستن پنجره با Escape
   useEffect(() => {
     if (!confirmationAction) {
       return;
@@ -238,7 +250,6 @@ export function AdminReviewPanel<T>({
     setValidationErrors({});
   };
 
-  // مورد جدید در بالای لیست اضافه می‌شود
   const addIssue = () => {
     setIssues((previous) => [
       {
@@ -262,7 +273,16 @@ export function AdminReviewPanel<T>({
   const validateCorrectionRequest = () => {
     const errors: ValidationErrors = {};
 
-    if (issues.length === 0) {
+    if (fieldsLoading) {
+      errors.fieldIssues =
+        "لطفاً تا دریافت فهرست فیلدهای قابل اصلاح صبر کنید.";
+    } else if (fieldsError) {
+      errors.fieldIssues =
+        "ابتدا فهرست فیلدهای قابل اصلاح را دوباره دریافت کنید.";
+    } else if (fieldOptions.length === 0) {
+      errors.fieldIssues =
+        "برای این نوع حساب، فیلد قابل اصلاحی دریافت نشد.";
+    } else if (issues.length === 0) {
       errors.fieldIssues =
         "برای درخواست اصلاح، حداقل یک مورد اصلاح اضافه کنید.";
     } else {
@@ -271,9 +291,19 @@ export function AdminReviewPanel<T>({
           !issue.field.trim() || !issue.message.trim()
       );
 
+      const hasInvalidField = issues.some(
+        (issue) =>
+          !fieldOptions.some(
+            (option) => option.value === issue.field
+          )
+      );
+
       if (hasIncompleteIssue) {
         errors.fieldIssues =
-          "انتخاب نام فیلد و نوشتن توضیح ایراد برای تمام موارد الزامی است.";
+          "انتخاب فیلد و نوشتن توضیح ایراد برای تمام موارد الزامی است.";
+      } else if (hasInvalidField) {
+        errors.fieldIssues =
+          "یکی از فیلدهای انتخاب‌شده معتبر نیست. لطفاً آن را دوباره انتخاب کنید.";
       }
     }
 
@@ -336,7 +366,7 @@ export function AdminReviewPanel<T>({
     setSuccess("");
 
     try {
-      let payload: AdminReviewRequest;
+      let payload: ReviewRequest;
 
       if (confirmationAction === "approved") {
         payload = {
@@ -359,7 +389,7 @@ export function AdminReviewPanel<T>({
         };
       }
 
-      const response = await onSubmit(payload);
+      const response = await onSubmit(payload as TRequest);
 
       setSuccess(
         response.message || "عملیات با موفقیت انجام شد."
@@ -409,7 +439,6 @@ export function AdminReviewPanel<T>({
     setConfirmationAction(null);
   };
 
-  // انصراف: بستن فرم + پاک‌کردن تمام فیلدهای اضافه‌شده
   const handleCancelCorrection = () => {
     if (loading) {
       return;
@@ -466,7 +495,6 @@ export function AdminReviewPanel<T>({
             </div>
           ) : (
             <>
-              {/* دلیل غیرفعال بودن بررسی */}
               {disabledReason && (
                 <div className="rounded-xl border border-status-warning/30 bg-surface-warning p-3">
                   <p className="text-caption leading-6 text-status-warning">
@@ -488,7 +516,6 @@ export function AdminReviewPanel<T>({
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {/* دکمه تأیید کاربر */}
                   <button
                     type="button"
                     disabled={isFormDisabled}
@@ -517,7 +544,6 @@ export function AdminReviewPanel<T>({
                     <span>تأیید کاربر</span>
                   </button>
 
-                  {/* دکمه درخواست اصلاح */}
                   <button
                     type="button"
                     disabled={isFormDisabled}
@@ -556,15 +582,14 @@ export function AdminReviewPanel<T>({
                       اطلاعات درخواست اصلاح
                     </h4>
 
-                    <p className="mt-0.5 text-[11px] leading-5 text-charcoal-2">
-                      فیلد و توضیح هر ایراد را وارد کنید. پیام کلی مدیر
-                      اختیاری است.
+                    <p className="mt-0.5 text-caption leading-5 text-charcoal-2">
+                      فیلد و توضیح هر ایراد را وارد کنید. پیام کلی مدیر اختیاری است.
                     </p>
                   </div>
 
-                  {/* پیام مدیر - اختیاری */}
+                  {/* پیام مدیر */}
                   <div className="space-y-1">
-                    <label className="block text-[11px] font-semibold text-charcoal">
+                    <label className="block text-caption font-semibold text-charcoal">
                       پیام مدیر
                       <span className="mr-1 font-normal text-charcoal-2">
                         (اختیاری)
@@ -595,7 +620,12 @@ export function AdminReviewPanel<T>({
                         color="blue"
                         variant="secondary"
                         size="sm"
-                        disabled={isFormDisabled}
+                        disabled={
+                          isFormDisabled ||
+                          fieldsLoading ||
+                          !!fieldsError ||
+                          fieldOptions.length === 0
+                        }
                         startIcon={<Plus size={15} />}
                         onClick={addIssue}
                       >
@@ -603,13 +633,58 @@ export function AdminReviewPanel<T>({
                       </Button>
                     </div>
 
+                    {/* وضعیت دریافت فیلدها */}
+                    {fieldsLoading && (
+                      <div className="flex items-center gap-2 rounded-lg border border-ocean-7/50 bg-white p-3 text-caption text-ocean-3">
+                        <LoaderCircle
+                          size={16}
+                          className="animate-spin"
+                        />
+                        در حال دریافت فهرست فیلدهای قابل اصلاح...
+                      </div>
+                    )}
+
+                    {fieldsError && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-error/30 bg-surface-error p-3">
+                        <div className="flex items-start gap-2">
+                          <AlertCircle
+                            size={17}
+                            className="mt-0.5 shrink-0 text-status-error"
+                          />
+                          <p className="text-caption leading-6 text-status-error">
+                            {fieldsError}
+                          </p>
+                        </div>
+
+                        <Button
+                          type="button"
+                          color="blue"
+                          variant="secondary"
+                          size="sm"
+                          disabled={fieldsLoading}
+                          startIcon={<RefreshCw size={14} />}
+                          onClick={() => void fetchCorrectionFields()}
+                        >
+                          تلاش مجدد
+                        </Button>
+                      </div>
+                    )}
+
+                    {!fieldsLoading &&
+                      !fieldsError &&
+                      fieldOptions.length === 0 && (
+                        <div className="rounded-lg border border-status-warning/30 bg-surface-warning p-3 text-caption leading-6 text-status-warning">
+                          برای این نوع حساب، فیلد قابل اصلاحی از سرور دریافت نشد.
+                        </div>
+                      )}
+
                     {issues.map((issue, index) => (
                       <div
                         key={index}
                         className="rounded-lg border border-ocean-7/50 bg-white p-2.5"
                       >
                         <div className="mb-2 flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-ocean-3">
+                          <span className="text-caption font-bold text-ocean-3">
                             مورد اصلاح {index + 1}
                           </span>
 
@@ -625,9 +700,9 @@ export function AdminReviewPanel<T>({
                         </div>
 
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          {/* انتخاب نام فیلد */}
+                          {/* انتخاب فیلد */}
                           <div className="space-y-1">
-                            <label className="block text-[11px] font-semibold text-charcoal-1">
+                            <label className="block text-caption font-semibold text-charcoal-1">
                               فیلد موردنظر
                               <span className="mr-0.5 text-status-error">*</span>
                             </label>
@@ -638,25 +713,56 @@ export function AdminReviewPanel<T>({
                                   (option) => option.value === issue.field
                                 )?.label ?? ""
                               }
-                              options={fieldOptions.map((option) => option.label)}
-                              placeholder="انتخاب فیلد"
-                              disabled={isFormDisabled}
+                              options={fieldOptions.map(
+                                (option) => option.label
+                              )}
+                              placeholder={
+                                fieldsLoading
+                                  ? "در حال دریافت فیلدها..."
+                                  : "انتخاب فیلد"
+                              }
+                              disabled={
+                                isFormDisabled ||
+                                fieldsLoading ||
+                                !!fieldsError
+                              }
                               onChange={(selectedLabel) => {
                                 const selectedOption = fieldOptions.find(
-                                  (option) => option.label === selectedLabel
+                                  (option) =>
+                                    option.label === selectedLabel
                                 );
 
                                 if (selectedOption) {
-                                  updateIssue(index, "field", selectedOption.value);
+                                  updateIssue(
+                                    index,
+                                    "field",
+                                    selectedOption.value
+                                  );
                                 }
                               }}
                               className="w-full"
                             />
+
+                            {fieldOptions.find(
+                              (option) => option.value === issue.field
+                            )?.isFile && (
+                              <p className="text-caption text-ocean-4">
+                                این مورد مربوط به یک مدرک یا فایل است.
+                              </p>
+                            )}
+
+                            {fieldOptions.find(
+                              (option) => option.value === issue.field
+                            )?.multipartFields && (
+                              <p className="text-caption leading-5 text-ocean-4">
+                                این فیلد از بخش‌های سال، ماه و روز تشکیل شده است.
+                              </p>
+                            )}
                           </div>
 
                           {/* توضیح ایراد */}
                           <div className="space-y-1">
-                            <label className="block text-[11px] font-semibold text-charcoal-1">
+                            <label className="block text-caption font-semibold text-charcoal-1">
                               توضیح ایراد
                               <span className="mr-0.5 text-status-error">*</span>
                             </label>
@@ -681,18 +787,20 @@ export function AdminReviewPanel<T>({
                     ))}
 
                     {validationErrors.fieldIssues && (
-                      <p className="text-[11px] leading-5 text-status-error">
+                      <p className="text-caption leading-5 text-status-error">
                         {validationErrors.fieldIssues}
                       </p>
                     )}
 
-                    {issues.length === 0 && (
-                      <div className="rounded-lg border border-dashed border-peach-5/70 bg-white px-3 py-3 text-center">
-                        <p className="text-[11px] text-charcoal-2">
-                          هنوز موردی برای اصلاح اضافه نشده است.
-                        </p>
-                      </div>
-                    )}
+                    {issues.length === 0 &&
+                      !fieldsLoading &&
+                      !fieldsError && (
+                        <div className="rounded-lg border border-dashed border-peach-5/70 bg-white px-3 py-3 text-center">
+                          <p className="text-caption text-charcoal-2">
+                            هنوز موردی برای اصلاح اضافه نشده است.
+                          </p>
+                        </div>
+                      )}
                   </div>
 
                   <div className="flex flex-wrap gap-2 border-t border-peach-5/60 pt-3">
@@ -701,7 +809,12 @@ export function AdminReviewPanel<T>({
                       color="error"
                       variant="primary"
                       size="md"
-                      disabled={isFormDisabled}
+                      disabled={
+                        isFormDisabled ||
+                        fieldsLoading ||
+                        !!fieldsError ||
+                        fieldOptions.length === 0
+                      }
                       onClick={handleCorrectionConfirmation}
                     >
                       ثبت درخواست اصلاح
@@ -743,7 +856,7 @@ export function AdminReviewPanel<T>({
         </div>
       </SectionCard>
 
-      {/* Popup تأیید نهایی تصمیم */}
+      {/* پنجره تأیید نهایی */}
       {confirmationAction && canReview && (
         <div
           dir="rtl"
@@ -752,13 +865,11 @@ export function AdminReviewPanel<T>({
           aria-modal="true"
           aria-labelledby="review-confirm-title"
         >
-          {/* Overlay */}
           <div
             className="absolute inset-0 bg-charcoal/50 backdrop-blur-sm animate-[fadeIn_150ms_ease-out]"
             onClick={handleCancelConfirmation}
           />
 
-          {/* کارت Popup */}
           <div className="relative z-10 w-full max-w-md animate-[popIn_180ms_ease-out] overflow-hidden rounded-2xl border border-ocean-7/60 bg-white shadow-2xl">
             {/* هدر */}
             <div
@@ -814,7 +925,7 @@ export function AdminReviewPanel<T>({
               </button>
             </div>
 
-            {/* بدنه خلاصه (فقط برای درخواست اصلاح) */}
+            {/* خلاصه موارد اصلاح */}
             {confirmationAction === "rejected" && (
               <div className="max-h-48 space-y-2 overflow-y-auto px-5 py-4">
                 <p className="text-caption font-semibold text-charcoal-1">
@@ -845,7 +956,7 @@ export function AdminReviewPanel<T>({
               </div>
             )}
 
-            {/* فوتر / دکمه‌ها */}
+            {/* دکمه‌ها */}
             <div className="flex flex-col-reverse gap-2 border-t border-ocean-7/50 bg-off-white px-5 py-4 sm:flex-row sm:justify-end">
               <Button
                 type="button"

@@ -13,12 +13,12 @@ import {
 import type {
   AdminJobSeeker,
   AdminReviewActionResponse,
+  AdminReviewRequest,
 } from "@/types/Admin/adminJobSeeker";
 
 import {
   formatDateTime,
   formatGender,
-  formatSignupStatus,
   formatParentRelationship,
 } from "@/utils/Admin/adminFormatters";
 
@@ -95,6 +95,9 @@ export function AdminJobSeekerDetail() {
       ? "این کارجو نیازمند اتصال به والد است. تا زمانی که والد ثبت‌نام خود را تکمیل نکرده و به حساب کارجو متصل نشده باشد، امکان بررسی و ثبت تصمیم وجود ندارد."
       : undefined;
 
+  // جلوگیری از خطا در صورت نبود تاریخچه یا فیلدهای اختیاری آن
+  const correctionHistory = data.correction_history ?? [];
+
   return (
     <AdminPageContainer>
       <AdminPageHeader
@@ -124,10 +127,6 @@ export function AdminJobSeekerDetail() {
                 label: "تاریخ و ساعت ایجاد حساب",
                 value: formatDateTime(data.created_at),
               },
-              // {
-              //   label: "وضعیت ثبت‌نام",
-              //   value: formatSignupStatus(data.signup_status),
-              // },
             ]}
           />
         </AdminDetailSection>
@@ -241,7 +240,76 @@ export function AdminJobSeekerDetail() {
           fieldIssues={data.field_issues ?? []}
         />
 
-        <AdminReviewPanel<AdminJobSeeker>
+        {/* تاریخچه درخواست‌های اصلاح */}
+        {data.admin_approval_status !== "rejected" &&
+         correctionHistory.length > 0 && (
+          <AdminDetailSection
+            title="تاریخچه درخواست‌های اصلاح"
+            description="سوابق درخواست‌های اصلاح ثبت‌شده توسط مدیر برای این کارجو"
+          >
+            <div className="space-y-3">
+              {correctionHistory.map((item, index) => {
+                const itemFieldIssues = item.field_issues ?? [];
+
+                return (
+                  <div
+                    key={`${item.reviewed_at}-${index}`}
+                    className="rounded-xl border border-border-soft bg-white p-3 md:p-4"
+                  >
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-label font-bold text-ocean-3">
+                        درخواست اصلاح شماره {item.correction_attempts}
+                      </span>
+
+                      <span className="text-caption text-charcoal-2">
+                        {formatDateTime(item.reviewed_at)}
+                      </span>
+                    </div>
+
+                    {item.review_message && (
+                      <div className="mb-3 rounded-lg bg-brand-peach-pale p-3">
+                        <p className="mb-1 text-caption font-semibold text-charcoal">
+                          پیام مدیر
+                        </p>
+                        <p className="whitespace-pre-wrap text-caption leading-6 text-charcoal-1">
+                          {item.review_message}
+                        </p>
+                      </div>
+                    )}
+
+                    {itemFieldIssues.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-caption font-semibold text-charcoal">
+                          موارد اعلام‌شده برای اصلاح
+                        </p>
+
+                        {itemFieldIssues.map((issue, issueIndex) => (
+                          <div
+                            key={`${issue.field}-${issueIndex}`}
+                            className="rounded-lg border border-border-soft px-3 py-2"
+                          >
+                            <p className="text-caption font-semibold text-ocean-3">
+                              {issue.field}
+                            </p>
+                            <p className="mt-1 whitespace-pre-wrap text-caption leading-6 text-charcoal-1">
+                              {issue.message}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </AdminDetailSection>
+        )}
+
+        <AdminReviewPanel<
+          AdminJobSeeker,
+          AdminReviewRequest,
+          AdminReviewActionResponse<AdminJobSeeker>
+        >
           entityType="job-seeker"
           status={data.admin_approval_status}
           correctionAttempts={data.correction_attempts}
