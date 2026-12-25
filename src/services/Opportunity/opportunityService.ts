@@ -9,16 +9,18 @@ import type {
   Opportunity,
   OpportunityAttachment,
   OpportunityCategory,
+  OpportunityDetail,
   OpportunityFilters,
   OpportunityPage,
   OpportunityType,
   WorkMode,
 } from "@/types/Opportunity/opportunity";
+import { optionalText, textList } from "@/utils/optionalText";
 
 interface ApiOpportunity {
   id: number;
   title: string;
-  employer_name: string;
+  employer_name?: string | null;
   category: string;
   opportunity_type: "work" | "internship";
   work_mode: "online" | "onsite" | "hybrid";
@@ -43,38 +45,34 @@ interface ApiOpportunityPage {
 }
 
 interface ApiAttachment {
-  content_type?: string;
-  name?: string;
-  size?: number;
-  url?: string;
+  content_type?: string | null;
+  name?: string | null;
+  size?: number | null;
+  url?: string | null;
 }
 
-interface ApiPostingDetails {
-  accept_under_18?: boolean;
-  apply_deadline?: string;
-  budget_toman?: number;
-  category?: string;
-  deliverables?: string[];
-  delivery_deadline?: string;
-  delivery_formats?: string[];
-  duration_days?: number;
-  maximum_age?: number;
-  minimum_age?: number;
-  opportunity_type?: "work" | "internship";
-  requires_parent_approval?: boolean;
-  skill_level?: "beginner" | "intermediate" | "advanced";
-  skills?: string[];
-  work_mode?: "online" | "onsite" | "hybrid";
-}
+type OptionalApiFields<T> = { [K in keyof T]?: T[K] | null };
 
-interface ApiOpportunityDetail extends ApiOpportunity {
-  accepting_applications?: boolean;
-  attachments?: ApiAttachment[];
-  description?: string;
-  details?: ApiPostingDetails;
-  employer_verified?: boolean;
-  published_at?: string;
-}
+type ApiPostingDetails = OptionalApiFields<
+  Pick<ApiOpportunity, "apply_deadline" | "category" | "duration_days" |
+    "maximum_age" | "minimum_age" | "opportunity_type" |
+    "requires_parent_approval" | "skill_level" | "work_mode"> & {
+    budget_toman: number;
+    deliverables: (string | null)[];
+    delivery_formats: (string | null)[];
+    skills: (string | null)[];
+  }
+>;
+
+type ApiOpportunityDetail = OptionalApiFields<ApiOpportunity & {
+  accepting_applications: boolean;
+  attachments: (ApiAttachment | null)[];
+  description: string;
+  details: ApiPostingDetails;
+  employer_verified: boolean;
+  published_at: string;
+  status: "published" | "expired" | "closed";
+}>;
 
 interface PageOptions {
   limit?: number;
@@ -160,11 +158,11 @@ function formatFileSize(size?: number): string {
 
 function mapAttachment(file: ApiAttachment): OpportunityAttachment {
   return {
-    name: file.name || "فایل پیوست",
-    meta: formatFileSize(file.size),
-    url: file.url,
-    contentType: file.content_type,
-    size: file.size,
+    name: optionalText(file.name) ?? "فایل پیوست",
+    meta: formatFileSize(file.size ?? undefined),
+    url: optionalText(file.url),
+    contentType: optionalText(file.content_type),
+    size: file.size ?? undefined,
   };
 }
 
@@ -172,7 +170,7 @@ export function mapApiOpportunity(api: ApiOpportunity): Opportunity {
   return {
     id: String(api.id),
     title: api.title,
-    employerName: api.employer_name,
+    employerName: optionalText(api.employer_name),
     categoryId: api.category,
     type: toUiType(api.opportunity_type),
     workMode: toUiWorkMode(api.work_mode),
@@ -194,38 +192,50 @@ export function mapApiOpportunity(api: ApiOpportunity): Opportunity {
   };
 }
 
-function mapApiOpportunityDetail(api: ApiOpportunityDetail): Opportunity {
-  const summary = mapApiOpportunity(api);
+function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityDetail | null {
+  if (!api || !Number.isSafeInteger(api.id) || api.id == null || api.id <= 0) return null;
+
   const details = api.details;
+  const type = details?.opportunity_type ?? api.opportunity_type;
+  const mode = details?.work_mode ?? api.work_mode;
+  const amount = details?.budget_toman ?? api.amount_toman;
+  const deadline = optionalText(details?.apply_deadline) ?? optionalText(api.apply_deadline);
+  const publishedAt = optionalText(api.published_at);
+  const createdAt = optionalText(api.created_at);
 
   return {
-    ...summary,
-    categoryId: details?.category ?? summary.categoryId,
-    type: details?.opportunity_type
-      ? toUiType(details.opportunity_type)
-      : summary.type,
-    workMode: details?.work_mode
-      ? toUiWorkMode(details.work_mode)
-      : summary.workMode,
-    level: details?.skill_level ?? summary.level,
-    budget:
-      Number(details?.budget_toman ?? api.amount_toman ?? 0) / 1000,
-    durationDays: Number(details?.duration_days ?? api.duration_days ?? 0),
-    applyDeadline: details?.apply_deadline ?? api.apply_deadline,
-    deadlineInDays: daysUntil(details?.apply_deadline ?? api.apply_deadline),
-    minAge: Number(details?.minimum_age ?? api.minimum_age ?? 0),
-    maxAge: details?.maximum_age ?? api.maximum_age,
-    skills: details?.skills ?? [],
-    publishedAt: api.published_at,
-    postedDaysAgo: daysAgo(api.published_at ?? api.created_at),
+    id: String(api.id),
+    title: optionalText(api.title) ?? "جزئیات آگهی",
+    employerName: optionalText(api.employer_name),
+    categoryId: optionalText(details?.category) ?? optionalText(api.category),
+    type: type ? toUiType(type) : undefined,
+    workMode: mode ? toUiWorkMode(mode) : undefined,
+    level: details?.skill_level ?? api.skill_level ?? undefined,
+    city: optionalText(api.city),
+    budget: typeof amount === "number" && Number.isFinite(amount) ? amount / 1000 : undefined,
+    durationDays: details?.duration_days ?? api.duration_days ?? undefined,
+    applyDeadline: deadline,
+    deadlineInDays: daysUntil(deadline),
+    minAge: details?.minimum_age ?? api.minimum_age ?? undefined,
+    maxAge: details?.maximum_age ?? api.maximum_age ?? undefined,
+    skills: textList(details?.skills),
+    publishedAt,
+    createdAt,
+    postedDaysAgo: daysAgo(publishedAt ?? createdAt),
     requiresParentApproval:
-      details?.requires_parent_approval ?? api.requires_parent_approval,
-    acceptingApplications: api.accepting_applications,
-    employerVerified: api.employer_verified,
-    description: api.description || undefined,
-    deliverables: details?.deliverables?.join(" · "),
-    deliveryFormat: details?.delivery_formats?.join("، "),
-    files: api.attachments?.map(mapAttachment) ?? [],
+      details?.requires_parent_approval ?? api.requires_parent_approval ?? undefined,
+    acceptingApplications: api.status === "expired" || api.status === "closed"
+      ? false
+      : api.accepting_applications ?? undefined,
+    employerVerified: api.employer_verified ?? undefined,
+    saved: api.saved ?? undefined,
+    matchPercent: api.match_percent ?? undefined,
+    description: optionalText(api.description),
+    deliverables: textList(details?.deliverables).join(" · ") || undefined,
+    deliveryFormat: textList(details?.delivery_formats).join("، ") || undefined,
+    files: Array.isArray(api.attachments)
+      ? api.attachments.flatMap((file) => file && typeof file === "object" ? [mapAttachment(file)] : [])
+      : undefined,
   };
 }
 
@@ -334,9 +344,9 @@ export async function getOpportunities(
 
 export async function getOpportunityById(
   id: string,
-): Promise<Opportunity | null> {
+): Promise<OpportunityDetail | null> {
   try {
-    const response = await httpClient.get<ApiOpportunityDetail>(
+    const response = await httpClient.get<ApiOpportunityDetail | null>(
       `/opportunities/${encodeURIComponent(id)}`,
     );
 

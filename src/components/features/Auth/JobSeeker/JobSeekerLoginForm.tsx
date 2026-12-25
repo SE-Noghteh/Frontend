@@ -1,6 +1,7 @@
 import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
-import { registrationReviewService } from "@/services/Auth/JobSeeker/registrationReviewService";
-import { safeReturnTo } from "@/services/api/session";
+import { seekerReviewOptions } from "@/services/Auth/accountReviewQueries";
+import { useQueryClient } from "@tanstack/react-query";
+import { safeReturnTo, getRoleToken } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -13,6 +14,8 @@ import type { LoginFormValues } from "@/types/Auth/authTypes";
 
 export function JobSeekerLoginForm() {
   const { login, isLoading, globalError } = useAuth();
+  const queryClient = useQueryClient();
+  const [reviewError,setReviewError] = useState("");
   const [showToast, setShowToast] = useState(false);
 
   useEffect(() => {
@@ -43,21 +46,26 @@ export function JobSeekerLoginForm() {
         signupTo="/jobseekerlogin?mode=signup"
         isLoading={isLoading || isSubmitting}
         onSubmit={handleSubmit(async (values) => {
+          setReviewError("");
           const isSuccess = await login(values, "jobseeker");
           if (isSuccess) {
             const target = safeReturnTo("jobseeker", new URLSearchParams(location.search).get("returnTo"));
             try {
-              const review = await registrationReviewService.getSignupReview();
+              const token = getRoleToken("jobseeker");
+              if(!token) throw new Error("نشست ورود معتبر نیست.");
+              const review = await queryClient.fetchQuery(seekerReviewOptions(token));
+              if(getRoleToken("jobseeker") !== token) return;
               if (review.status === "approved") {
                 navigate(approvedDashboardTarget("jobseeker", target), { replace: true });
                 return;
               }
-            } catch { /* The review page handles connection errors. */ }
+            } catch { setReviewError("بررسی وضعیت حساب انجام نشد. لطفاً دوباره تلاش کنید."); return; }
             navigate(target?.startsWith("/seeker") ? `/jobseekerlogin/review?${new URLSearchParams({ returnTo: target })}` : "/jobseekerlogin/review", { replace: true });
           }
         })}
       />
 
+      {reviewError && <p role="alert" className="text-error text-label mt-2">{reviewError}</p>}
       {showToast && (
         <Toast
           title="ورود انجام نشد"

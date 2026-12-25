@@ -1,4 +1,6 @@
 import { loginDestination } from "@/services/api/session";
+import { useAccountApproval } from "@/hooks/useAccountApproval";
+import { Button } from "@/components/ui/Button";
 /**
  * Layout of the job-seeker dashboard: top bar + sidebar (bottom bar and drawer on phones) + page content.
  */
@@ -22,6 +24,8 @@ import { useAuthStore, useIsAuthenticatedJobSeeker } from "@/store/auth/useAuthS
 
 /** Which sidebar item the current URL belongs to. */
 function getActiveKey(pathname: string): string {
+  if (pathname.startsWith("/seeker/agreements")) return "agreements";
+  if (pathname.startsWith("/seeker/profile")) return "profile";
   if (pathname.startsWith("/seeker/calendar")) return "calendar";
   if (pathname.startsWith("/seeker/passport")) return "passport";
   if (pathname.startsWith("/seeker/requests")) return "requests";
@@ -36,27 +40,29 @@ function getActiveKey(pathname: string): string {
 }
 
 export default function SeekerDashboardLayout() {
+  const approval = useAccountApproval("jobseeker");
   const queryClient = useQueryClient();
   const logoutLocal = useAuthStore((state) => state.logout);
   const canAccess = useIsAuthenticatedJobSeeker();
   const isRestoring = useAuthStore((state) => state.isRestoringJobSeeker);
   const user = useAuthStore((state) => state.user);
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const { isDesktop, collapsed, drawerOpen, expanded, toggle, closeDrawer } = useSidebar();
   useEffect(() => () => closeDrawer(), [closeDrawer]);
 
-  if (isRestoring) {
-    return (
-      <div role="status" className="grid min-h-svh place-items-center bg-background-page text-label text-text-secondary">
-        در حال بررسی وضعیت ورود...
-      </div>
-    );
-  }
-
+  const returnTo = new URLSearchParams({ returnTo: pathname + search + hash });
+  if (isRestoring) return <div aria-busy="true" className="min-h-svh bg-background-page" />;
   if (!canAccess || !user) {
-    return <Navigate to={loginDestination("jobseeker")} replace />;
+    const login = loginDestination("jobseeker");
+    return <Navigate to={login.includes("?") ? login : login + "?" + returnTo} replace />;
   }
+  if (approval.isPending) return <div aria-busy="true" className="min-h-svh bg-background-page" />;
+  if (approval.isError) return <div dir="rtl" className="grid min-h-svh place-content-center gap-4 bg-background-page p-6">
+    <p role="alert">دریافت وضعیت حساب ناموفق بود.</p>
+    <Button onClick={() => void approval.refetch()}>تلاش دوباره</Button>
+  </div>;
+  if (!approval.approved) return <Navigate to={`/jobseekerlogin/review?${returnTo}`} replace />;
 
   const activeKey = getActiveKey(pathname);
   const bottomBarKeys = seekerBottomBarItems.map((item) => item.key);
@@ -105,7 +111,7 @@ export default function SeekerDashboardLayout() {
         </div>
       </div>
 
-      <ToastViewport placement="bottom-right" />
+      <ToastViewport placement="bottom-right" theme="seeker" />
     </div>
   );
 }

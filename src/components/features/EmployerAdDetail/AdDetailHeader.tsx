@@ -39,7 +39,7 @@ export function AdDetailHeader({ title, kind, status, activeTab, onTabChange, on
         </div>
         {hasHeaderActions && <div className={cn("grid gap-3 lg:flex", status !== "unknown" ? "grid-cols-2" : "grid-cols-1")}>
           {showEdit && <Button variant="secondary" className="min-w-0 lg:min-w-36" onClick={onEdit}>ویرایش آگهی</Button>}
-          {showCollaboration && <ButtonLink to={collaborationTo}>مشاهده همکاری</ButtonLink>}
+          {showCollaboration && <ButtonLink to={collaborationTo}>{collaborationTo.includes("/agreements/")?"تنظیم قرارداد":"مشاهده همکاری"}</ButtonLink>}
           {showRepublish && <ButtonLink to={republishTo}>انتشار دوباره</ButtonLink>}
           {showDelete && <Button color="error" variant="secondary" className="min-w-0 lg:min-w-36" onClick={onDelete}>حذف آگهی</Button>}
         </div>}

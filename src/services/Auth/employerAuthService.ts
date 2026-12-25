@@ -1,4 +1,6 @@
 import { axiosInstance } from "@/services/api/axiosInstance";
+import { checkSessionToken, getEmployerLoginType } from "@/services/api/session";
+import { optionalText } from "@/utils/optionalText";
 import type { IndividualIdentityData, LegalIdentityData, DocumentsData } from "@/providers/EmployerSignupProvider";
 
 function buildSignupFormData(
@@ -100,8 +102,8 @@ export async function verifyOtp(phone: string, otp: string, accountType: "real" 
   const endpoint = accountType === "real"
     ? "/individual-employers/verify-otp"
     : "/legal-employers/verify-otp";
-  const response = await axiosInstance.post(endpoint, { phone, otp });
-  return response.data;
+  const { data } = await axiosInstance.post<{ tracking_code?: string }>(endpoint, { phone, otp });
+  return optionalText(data?.tracking_code);
 }
 
 export async function resendOtp(phone: string, accountType: "real" | "legal") {
@@ -160,12 +162,58 @@ export interface SignupFormResponse extends SignupStatusResponse {
   document_urls: Record<string, string>;
 }
 
-export async function getSignupStatus(accountType: "real" | "legal"): Promise<SignupStatusResponse> {
+const trackingCodeKey = "noghteh.employer.signup-tracking";
+type SignupTracking = { accountType: "real" | "legal"; code: string };
+
+export function rememberEmployerSignup(tracking: SignupTracking) {
+  sessionStorage.setItem(trackingCodeKey, JSON.stringify(tracking));
+}
+
+export function getEmployerSignupTracking(): SignupTracking | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const tracking: { accountType?: unknown; code?: unknown } | null =
+      JSON.parse(sessionStorage.getItem(trackingCodeKey) ?? "null");
+    const code = optionalText(tracking?.code);
+    if (code && (tracking?.accountType === "real" || tracking?.accountType === "legal")) {
+      return { accountType: tracking.accountType, code };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function clearEmployerSignupTracking() {
+  sessionStorage.removeItem(trackingCodeKey);
+}
+
+export async function getSignupStatus(
+  accountType: "real" | "legal",
+  options?: { trackingCode?: string; signal?: AbortSignal },
+): Promise<SignupStatusResponse> {
   const endpoint = accountType === "real"
     ? "/individual-employers/signup/status"
     : "/legal-employers/signup/status";
-  const response = await axiosInstance.get(endpoint);
-  return response.data;
+  const { data } = await axiosInstance.get<SignupStatusResponse>(endpoint, {
+    signal: options?.signal,
+    headers: options?.trackingCode ? { "X-Signup-Tracking-Code": options.trackingCode } : undefined,
+  });
+  if (!data || !["pending", "needs_correction", "approved", "rejected"].includes(data.status)) {
+    throw new Error("وضعیت پرونده از سرور دریافت نشد.");
+  }
+  return data;
+}
+
+export async function getEmployerSessionReview(token: string, signal?: AbortSignal) {
+  if (!checkSessionToken("employer", token)) throw new Error("نشست کارفرما معتبر نیست.");
+  const type = getEmployerLoginType(token);
+  const accountType = type
+    ? type === "legal" ? "legal" : "real"
+    : localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real";
+  const review = await getSignupStatus(accountType, { signal });
+  if (!checkSessionToken("employer", token)) throw new Error("نشست کارفرما تغییر کرده است.");
+  return review;
 }
 
 export async function getSignupForm(accountType: "real" | "legal"): Promise<SignupFormResponse> {

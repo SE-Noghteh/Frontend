@@ -30,11 +30,12 @@ export function AdConditionsCard({
       ? "بودجه"
       : "کمک‌هزینه";
 
-    const amountValue = isWork
-      ? formatToman(ad.budget ?? 0)
-      : ad.stipend
-        ? `${formatToman(ad.stipend)} / ماه`
-        : "بدون کمک‌هزینه";
+    const amount = isWork ? ad.budget : ad.stipend;
+    const amountValue = amount === undefined
+      ? "—"
+      : isWork
+        ? formatToman(amount)
+        : amount ? `${formatToman(amount)} / ماه` : "بدون کمک‌هزینه";
 
     rows = [
       { label: amountLabel, value: amountValue },
@@ -44,7 +45,7 @@ export function AdConditionsCard({
       },
       {
         label: "مدت همکاری",
-        value: ad.collabDuration,
+        value: ad.collabDuration ?? "—",
       },
     ];
 

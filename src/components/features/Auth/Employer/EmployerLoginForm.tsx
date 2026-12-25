@@ -1,6 +1,7 @@
 import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
-import { getSignupStatus } from "@/services/Auth/employerAuthService";
-import { safeReturnTo } from "@/services/api/session";
+import { employerReviewOptions } from "@/services/Auth/accountReviewQueries";
+import { useQueryClient } from "@tanstack/react-query";
+import { getRoleToken, safeReturnTo } from "@/services/api/session";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { SharedLoginForm } from "../Shared/SharedLoginForm";
@@ -11,6 +12,7 @@ import type { LoginFormValues } from "@/types/Auth/authTypes";
 
 export function EmployerLoginForm() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const { login, isLoading, globalError } = useAuth();
   const showGlobalToast = useToastStore((state) => state.showToast);
@@ -81,15 +83,17 @@ export function EmployerLoginForm() {
     try {
       const loginSucceeded = await login(formData, "employer");
       if (!loginSucceeded) return;
-      showGlobalToast({ tone: "success", title: "ورود موفقیت‌آمیز", description: "خوش آمدید!" });
-      const type = localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real";
+      const token = getRoleToken("employer");
       try {
-        const review = await getSignupStatus(type);
-        if (review.status === "approved") {
+        if (!token) throw new Error("نشست ورود معتبر نیست.");
+        const review = await queryClient.fetchQuery(employerReviewOptions(token));
+        if (getRoleToken("employer") !== token) return;
+        if (review?.status === "approved") {
+          showGlobalToast({ tone: "success", title: "ورود موفقیت‌آمیز", description: "خوش آمدید!" });
           navigate(approvedDashboardTarget("employer", params.get("returnTo")), { replace: true });
           return;
         }
-      } catch { /* Keep the review page available when server verification fails. */ }
+      } catch { setLocalError("بررسی وضعیت حساب انجام نشد. لطفاً دوباره تلاش کنید."); return; }
       const target = safeReturnTo("employer", params.get("returnTo"));
       navigate(target ? `/employer/status?${new URLSearchParams({ returnTo: target })}` : "/employer/status", { replace: true });
     } finally {
@@ -110,7 +114,6 @@ export function EmployerLoginForm() {
     >
       {showToast && (
         <Toast
-          type="error"
           title={toastMessage}
           description={toastDesc}
           onClose={() => setShowToast(false)}

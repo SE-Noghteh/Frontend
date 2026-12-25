@@ -131,7 +131,7 @@ export function VideoUploadBox({ value, onChange, error }: VideoUploadBoxProps) 
   };
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
     if (isRecording) {
       interval = setInterval(() => {
         setRecordTime((prev) => {

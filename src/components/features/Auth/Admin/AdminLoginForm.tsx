@@ -1,9 +1,10 @@
+import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
 
 import { useEffect, useState } from "react";
 
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { SharedLoginForm } from "../Shared/SharedLoginForm";
 import { Toast } from "@/components/ui/Toast";
@@ -20,6 +21,7 @@ export function AdminLoginForm() {
   } = useAuth();
 
   const navigate = useNavigate();
+  const [params] = useSearchParams();
 
   const [showToast, setShowToast] = useState(false);
 
@@ -67,7 +69,7 @@ export function AdminLoginForm() {
           const isSuccess = await login(values, "admin");
 
           if (isSuccess) {
-            navigate("/admin", {
+            navigate(approvedDashboardTarget("admin",params.get("returnTo")), {
               replace: true,
             });
           }

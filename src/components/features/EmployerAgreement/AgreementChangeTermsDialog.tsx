@@ -41,7 +41,7 @@ export function AgreementChangeTermsDialog({ agreement, previous, onClose, onSub
     const deliveryError = !deliveryDate ? "تاریخ تحویل را انتخاب کنید." : !isValidISODate(deliveryDate) ? "تاریخ تحویل معتبر نیست." : isValidISODate(startDate) && deliveryDate < startDate ? "تاریخ تحویل نمی‌تواند قبل از تاریخ شروع باشد." : undefined;
     return { amount: amountError, deliveryDate: deliveryError, deliverables: !deliverables.trim() ? "خروجی مورد انتظار را وارد کنید." : undefined, reason: reason.length > 1000 ? "توضیحات تغییر نباید بیشتر از ۱۰۰۰ نویسه باشد." : undefined };
   }
-  const errors = submitted ? validate() : {};
+  const errors: Partial<ReturnType<typeof validate>> = submitted ? validate() : {};
 
   const [busy,setBusy]=useState(false);
   const lock=useRef(false);

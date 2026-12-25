@@ -3,7 +3,8 @@ import { getRoleToken } from "@/services/api/session";
 import { getCurrentUser } from "@/services/Auth/JobSeeker/jobSeekerAuthService";
 import { getSeekerAgreement, getWorkflow, listSeekerAgreements, listCollaborationCards, submitApplication, listSeekerApplications, getSeekerApplication, type CollaborationTab, type SeekerApplication } from "@/services/Seeker/seekerCollaborationApi";
 import { opportunityKeys } from "@/queryKeys/opportunityKeys";
-import type { Opportunity } from "@/types/Opportunity/opportunity";
+import type { OpportunityDetail } from "@/types/Opportunity/opportunity";
+import { registrationReviewService } from "@/services/Auth/JobSeeker/registrationReviewService";
 
 
 export const seekerAgreementKey = ["seeker-agreements"] as const;
@@ -75,8 +76,12 @@ export function useSeekerApplication(applicationId?: string) {
 export function useSubmitSeekerApplication() {
   const client = useQueryClient();
   const token = getRoleToken("jobseeker");
-  return async (opportunity: Opportunity, message: string): Promise<string> => {
+  return async (opportunity: Pick<OpportunityDetail, "id" | "title">, message: string): Promise<string> => {
     if (!token || getRoleToken("jobseeker") !== token) throw new Error("ابتدا وارد حساب کارجو شوید.");
+    const review = await registrationReviewService.getSignupReview();
+    if (getRoleToken("jobseeker") !== token || review.status !== "approved") {
+      throw new Error("ارسال درخواست پس از تأیید حساب توسط ادمین امکان‌پذیر است.");
+    }
     const key = applicationListKey(token);
     try {
       const receipt = await submitApplication(opportunity.id, message);

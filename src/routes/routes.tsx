@@ -1,3 +1,6 @@
+import AgreementsPage from "@/pages/AgreementsPage";
+import { AgreementStudio } from "@/components/features/Agreement/AgreementStudio";
+import ProfileContent from "@/components/features/Profile/ProfileContent";
 import { Navigate, createBrowserRouter } from "react-router-dom";
 
 import { JobSeekerLoginPage } from "@/pages/JobSeekerLoginPage";
@@ -104,8 +107,10 @@ export const router = createBrowserRouter([
   {
     path: "/seeker",
     element: <SeekerDashboardLayout />,
+    errorElement: <InternalServerErrorPage routeError />,
     children: [
       { index: true, element: <SeekerHomePage /> },
+      { path: "profile", element: <ProfileContent key="seeker" role="seeker" /> },
       { path: "ads", element: <SeekerAdsPage /> },
       { path: "ads/:adId", element: <SeekerAdDetailPage /> },
       { path: "opportunities/:opportunityId", element: <SeekerOpportunityDetailPage /> },
@@ -113,6 +118,10 @@ export const router = createBrowserRouter([
       { path: "passport", element: <SeekerPassportPage /> },
       { path: "calendar", element: <DashboardCalendarPage key="seeker" role="seeker" /> },
       { path: "collabs", element: <SeekerCollabsPage /> },
+      { path: "agreements", element: <AgreementsPage role="seeker" /> },
+      { path: "agreements/studio-demo", element: <AgreementStudio key="seeker-agreement" role="seeker" /> },
+      { path: "collabs/studio-demo", element: <AgreementStudio key="seeker-collab" role="seeker" collaboration /> },
+      { path: "agreements/:collabId", element: <SeekerCollabDetailPage /> },
       { path: "collabs/:collabId", element: <SeekerCollabDetailPage /> },
       { path: "requests/:requestId", element: <SeekerRequestDetailPage /> },
     ],
@@ -122,10 +131,15 @@ export const router = createBrowserRouter([
     element: <EmployerDashboardLayout />,
     children: [
       { index: true, element: <EmployerHomePage /> },
+      { path: "profile", element: <ProfileContent key="employer" role="employer" /> },
       { path: "ads", element: <EmployerAdsPage /> },
       { path: "ads/create", element: <EmployerCreateAdPage /> },
       { path: "wallet", element: <EmployerWalletPage /> },
       { path: "collabs", element: <EmployerCollabsPage /> },
+      { path: "agreements", element: <AgreementsPage role="employer" /> },
+      { path: "agreements/studio-demo", element: <AgreementStudio key="employer-agreement" role="employer" /> },
+      { path: "collabs/studio-demo", element: <AgreementStudio key="employer-collab" role="employer" collaboration /> },
+      { path: "agreements/:adId", element: <EmployerCollaborationPreviewPage /> },
       { path: "chat", element: <EmployerChatPage /> },
       { path: "calendar", element: <DashboardCalendarPage key="employer" role="employer" /> },
       { path: "ads/:adId/published", element: <EmployerAdPublishedPage /> },
