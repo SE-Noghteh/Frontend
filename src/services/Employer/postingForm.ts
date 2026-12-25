@@ -1,3 +1,4 @@
+import { encodePlan } from "@/components/features/Agreement/deliveryPlan";
 import { paidInternshipMode } from "./internshipPlan";
 import type { CreateAdForm } from "@/types/Employer/createAd";
 import { INITIAL_CREATE_AD_FORM } from "@/types/Employer/createAd";
@@ -30,7 +31,7 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
     skillLevels: selectedSkillLevels(skills, {}),
     attachments: details.opportunity_type === "work" ? [...attachments] : [],
     deadline: details.apply_deadline ?? "",
-    collaborationMode: modeLabels[details.work_mode] ?? "",
+    collaborationMode: modeLabels[details.work_mode] ?? "آنلاین",
     ageRange: ageLabel(details.minimum_age, details.maximum_age),
   };
 
@@ -40,8 +41,8 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
       startDate: details.start_date ?? "",
       deliveryDate: details.delivery_deadline ?? "",
       budget: String(details.budget_toman ?? ""),
-      deliverables: (details.deliverables ?? []).join("\n"),
-      deliveryFormat: (details.delivery_formats ?? []).join("، "),
+      deliverables: details.versions?.length ? encodePlan(details.versions.map(m=>({title:m.title,output:m.description,criteria:m.acceptance_criteria??"",deadline:m.delivery_date,percent:m.payment_percent??0})),details.expected_output??"") : details.expected_output ?? (details.deliverables ?? []).join("\n"),
+      deliveryFormat: details.delivery_format ?? (details.delivery_formats ?? []).join("، "),
     };
   }
 
@@ -54,6 +55,8 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
     internshipPaymentMode: terms.has_monthly_stipend ? paidInternshipMode(terms.payment_mode) : "unpaid",
     internshipDuration: String(terms.duration_months ?? ""),
     weeklyHours: normalizeWeeklyHours(String(terms.hours_per_week ?? "")),
+    responsibilities: terms.responsibilities ?? posting.description ?? "",
+    issuesCertificate: Boolean(terms.issues_certificate),
     deliverables: terms.learning_outcomes ?? "",
     deliveryFormat: terms.prerequisites ?? "",
   };
@@ -85,6 +88,8 @@ const fieldLabels: Partial<Record<keyof CreateAdForm, string>> = {
   internshipDuration: "مدت دوره",
   weeklyHours: "ساعت کار هفتگی",
   hasAllowance: "شرایط کمک‌هزینه",
+  responsibilities: "مسئولیت‌های کارآموز",
+  issuesCertificate: "گواهی پایان دوره",
   internshipPaymentMode: "روش پرداخت کمک‌هزینه",
 };
 

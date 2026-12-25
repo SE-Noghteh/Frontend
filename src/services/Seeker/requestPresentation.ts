@@ -1,3 +1,4 @@
+import { workNegotiating } from "@/services/Collaboration/workApi";
 import type { SeekerApplicationView } from "@/hooks/useSeekerCollaboration";
 import type { StatusTone } from "@/components/ui/StatusChip";
 import type { TimelineStep } from "@/utils/buildRequestTimeline";
@@ -14,12 +15,12 @@ export interface RequestPresentation {
 }
 
 /** A request is a history record; the server's contract status determines its next step. */
-export function presentRequest(request: SeekerApplicationView, internship = false): RequestPresentation {
+export function presentRequest(request: SeekerApplicationView, internship = request.opportunityType === "internship"): RequestPresentation {
   const status = request.contractStatus;
   const id = request.collabId && /^[1-9]\d*$/.test(request.collabId) ? request.collabId : undefined;
-  const agreementAction = id ? { to: `/seeker/agreements/${id}`, label: "ورود به تنظیم قرارداد" } : undefined;
+  const agreementAction = id ? { to: internship ? `/seeker/agreements/${id}` : `/seeker/agreements/work/${id}`, label: "ورود به تنظیم قرارداد" } : undefined;
   // The existing server-backed contract detail supports both work and internship.
-  const executionAction = id ? { to: `/seeker/collabs/${id}`, label: internship ? "مشاهده کارآموزی" : "مشاهده همکاری" } : undefined;
+  const executionAction = id ? { to: internship ? `/seeker/collabs/${id}` : `/seeker/collabs/work/${id}`, label: internship ? "مشاهده کارآموزی" : "مشاهده همکاری" } : undefined;
 
   if (status === "job_seeker_rejected" || status === "parent_rejected") {
     const label = status === "parent_rejected" ? "قرارداد توسط والد رد شد" : "شرایط قرارداد را نپذیرفتید";
@@ -30,10 +31,10 @@ export function presentRequest(request: SeekerApplicationView, internship = fals
     return { stage: "closed", label, tone: "neutral", title: label, description: "این درخواست در تاریخچه شما باقی می‌ماند." };
   }
   if (status === "completed") return { stage: "completed", label: "به پایان رسیده", tone: "success", title: internship ? "دوره کارآموزی پایان یافت" : "همکاری پایان یافت", description: "جزئیات قرارداد و نتیجه همکاری در صفحه مربوط به آن در دسترس است.", action: executionAction };
-  if (status === "awaiting_employer_payment" || status === "scheduled" || status === "in_progress") {
-    return { stage: "confirmed", label: "شرایط قرارداد تأیید شد", tone: "success", title: status === "awaiting_employer_payment" ? "در انتظار تأمین وجه قرارداد" : status === "scheduled" ? "قرارداد آماده شروع است" : "قرارداد در حال اجراست", description: internship ? "ادامه مراحل دوره را از جزئیات کارآموزی پیگیری کنید." : "ادامه مراحل را از بخش همکاری‌ها پیگیری کنید.", action: executionAction };
+  if (status === "awaiting_work_funding" || status === "awaiting_employer_payment" || status === "scheduled" || status === "in_progress") {
+    return { stage: "confirmed", label: "شرایط قرارداد تأیید شد", tone: "success", title: (status === "awaiting_employer_payment" || status==="awaiting_work_funding") ? "در انتظار تأمین وجه قرارداد" : status === "scheduled" ? "قرارداد آماده شروع است" : "قرارداد در حال اجراست", description: internship ? "ادامه مراحل دوره را از جزئیات کارآموزی پیگیری کنید." : "ادامه مراحل را از بخش همکاری‌ها پیگیری کنید.", action: executionAction };
   }
-  if (status === "awaiting_parent_approval" || status === "awaiting_job_seeker_approval" || (!status && (request.status === "selected" || request.status === "negotiating"))) {
+  if ((status && workNegotiating(status)) || (!status && (request.status === "selected" || request.status === "negotiating"))) {
     const waitingParent = status === "awaiting_parent_approval" || request.pendingParentChange;
     const label = waitingParent ? "در انتظار تأیید والد" : request.pendingChange ? "در بررسی تغییر شرایط" : id ? "در حال تنظیم قرارداد" : "درخواست پذیرفته شد";
     return { stage: "negotiating", label, tone: waitingParent || request.pendingChange ? "warning" : "success", title: "درخواست شما توسط کارفرما پذیرفته شد", description: !id ? "پس از ایجاد قرارداد در سامانه، امکان مشاهده و بررسی شرایط فعال می‌شود." : waitingParent ? "وضعیت تأیید والد و شرایط پیشنهادی را در بخش تنظیم قراردادها پیگیری کنید." : "برای بررسی شرایط پیشنهادی و ادامه فرایند، وارد بخش تنظیم قراردادها شوید.", action: agreementAction };

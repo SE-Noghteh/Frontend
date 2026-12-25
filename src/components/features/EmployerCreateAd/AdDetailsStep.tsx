@@ -167,6 +167,8 @@ export function AdDetailsStep({
         error={errors.description}
       />
 
+      {isInternship && <AdFormField label="مسئولیت‌های کارآموز" type="textarea" value={form.responsibilities} onChange={value => updateField("responsibilities", value)} error={errors.responsibilities} />}
+
       {<AdFormField
         label={isInternship ? "اهداف یادگیری" : "خروجی مورد انتظار"}
         type="textarea"

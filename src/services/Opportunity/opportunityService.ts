@@ -1,3 +1,5 @@
+import { encodePlan } from "@/components/features/Agreement/deliveryPlan";
+import type { WorkVersion } from "@/services/Collaboration/workApi";
 import axios from "axios";
 
 import {
@@ -59,6 +61,9 @@ type ApiPostingDetails = OptionalApiFields<
     "maximum_age" | "minimum_age" | "opportunity_type" |
     "requires_parent_approval" | "skill_level" | "work_mode"> & {
     budget_toman: number;
+    expected_output: string;
+    delivery_format: string;
+    versions: WorkVersion[];
     internship: { learning_outcomes?: string | null; prerequisites?: string | null; duration_months?: number | null; has_monthly_stipend?: boolean | null; monthly_stipend_toman?: number | null };
     deliverables: (string | null)[];
     delivery_formats: (string | null)[];
@@ -236,8 +241,8 @@ function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityD
     saved: api.saved ?? undefined,
     matchPercent: api.match_percent ?? undefined,
     description: optionalText(api.description),
-    deliverables: optionalText(internship?.learning_outcomes) ?? (textList(details?.deliverables).join("\n") || undefined),
-    deliveryFormat: optionalText(internship?.prerequisites) ?? (textList(details?.delivery_formats).join("، ") || undefined),
+    deliverables: optionalText(internship?.learning_outcomes) ?? (details?.versions?.length ? encodePlan(details.versions.map(m=>({title:m.title,output:m.description,criteria:m.acceptance_criteria??"",deadline:m.delivery_date,percent:m.payment_percent??0})),details.expected_output??"") : optionalText(details?.expected_output) ?? (textList(details?.deliverables).join("\n") || undefined)),
+    deliveryFormat: optionalText(internship?.prerequisites) ?? optionalText(details?.delivery_format) ?? (textList(details?.delivery_formats).join("، ") || undefined),
     files: Array.isArray(api.attachments)
       ? api.attachments.flatMap((file) => file && typeof file === "object" ? [mapAttachment(file)] : [])
       : undefined,

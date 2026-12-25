@@ -1,6 +1,12 @@
 import type { ServerTerms, ServerWorkflow, ServerSchedule, ServerPaymentMode } from "@/services/Employer/agreementWorkflowApi";
 
 export type AgreementStatus =
+  | "awaiting_work_terms"
+  | "awaiting_work_terms_approval"
+  | "awaiting_work_delivery_plan"
+  | "awaiting_work_delivery_plan_review"
+  | "awaiting_work_final_approval"
+  | "awaiting_work_funding"
   | "awaiting_job_seeker_approval"
   | "awaiting_parent_approval"
   | "awaiting_employer_payment"

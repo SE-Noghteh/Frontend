@@ -1,5 +1,6 @@
 
 
+import { Checkbox } from "@/components/ui/Checkbox";
 import { AdFormField } from "./AdFormField";
 
 import type {
@@ -168,10 +169,23 @@ export function AdConditionsStep({
           error={errors.ageRange}
         />
 
+        {isInternship && <AdFormField
+          label="نحوه برگزاری کارآموزی"
+          type="select"
+          options={["حضوری", "آنلاین", "ترکیبی"]}
+          value={form.collaborationMode}
+          onChange={(value) => updateField("collaborationMode", value)}
+          error={errors.collaborationMode}
+        />}
+
       </div>
 
       
 
+      {isInternship && <div className="flex flex-col gap-2">
+        <Checkbox label="ارائه گواهی پایان دوره" checked={form.issuesCertificate} onChange={event => updateField("issuesCertificate", event.target.checked)} />
+        {errors.issuesCertificate && <p role="alert" className="text-caption text-error">{errors.issuesCertificate}</p>}
+      </div>}
     </div>
   );
 }

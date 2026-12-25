@@ -24,6 +24,7 @@ function applicationToView(application: SeekerApplication) {
     closedReason: application.closed_reason,
     collabId: application.contract_id && application.contract_id > 0 ? String(application.contract_id) : undefined,
     contractStatus: application.contract_status,
+    opportunityType: application.opportunity_type,
   };
 }
 export type SeekerApplicationView = ReturnType<typeof applicationToView> & { pendingParentChange?: boolean; pendingChange?: boolean };

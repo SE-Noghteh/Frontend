@@ -4,6 +4,13 @@ import type { StatusTone } from "@/components/ui/StatusChip";
 import type { CollabStepStatus } from "@/types/Seeker/collab";
 import type { AgreementStatus } from "@/types/Agreement/agreement";
 const status: Record<AgreementStatus, [string, StatusTone, number]> = {
+  awaiting_work_terms: ["آماده‌سازی شرایط", "warning", 0],
+  awaiting_work_terms_approval: ["بررسی شرایط", "warning", 0],
+  awaiting_work_delivery_plan: ["تنظیم نسخه‌ها", "warning", 0],
+  awaiting_work_delivery_plan_review: ["بررسی نسخه‌ها", "warning", 0],
+  awaiting_work_final_approval: ["امضای نهایی", "warning", 0],
+  awaiting_work_funding: ["تأمین وجه", "warning", 0],
+
   awaiting_job_seeker_approval:["در انتظار تأیید کارجو","warning",0], awaiting_parent_approval:["در انتظار تأیید والد","warning",0], awaiting_employer_payment:["در انتظار پرداخت کارفرما","warning",1], scheduled:["زمان‌بندی شده","info",2], in_progress:["در حال همکاری","info",2], completed:["تکمیل شده","success",5], job_seeker_rejected:["رد شده توسط کارجو","error",0], parent_rejected:["رد شده توسط والد","error",0], cancelled_by_employer:["لغو شده توسط کارفرما","error",-1], cancelled_by_job_seeker:["لغو شده توسط کارجو","error",-1], expired:["منقضی شده","error",-1], cancelled:["لغو شده","error",-1],
 };
 const labels: Record<string,string> = {pending:"در انتظار",pending_approval:"در انتظار تأیید",awaiting_approval:"در انتظار تأیید",awaiting_job_seeker_approval:"در انتظار تأیید کارجو",awaiting_parent_approval:"در انتظار تأیید والد",awaiting_employer_approval:"در انتظار تأیید کارفرما",awaiting_payment:"در انتظار پرداخت",awaiting_employer_payment:"در انتظار پرداخت کارفرما",approved:"تأیید شده",approve:"تأیید شده",rejected:"رد شده",reject:"رد شده",request_revision:"درخواست اصلاح",revision_requested:"درخواست اصلاح",applied:"اعمال شده",open:"در حال بررسی",resolved:"رسیدگی شده",completed:"تکمیل شده",failed:"ناموفق",held:"در امانت",funded:"تأمین شده",simulated:"مرحله پرداخت ثبت شده",requires_reconciliation:"نیازمند بررسی پرداخت",paid_out:"واریز شده",paid:"پرداخت شده",cancelled:"لغو شده",unpaid:"پرداخت نشده",not_started:"شروع نشده",submitted:"ارسال شده",awaiting_review:"در انتظار بررسی",job_seeker:"کارجو",individual_employer:"کارفرمای حقیقی",legal_employer:"کارفرمای حقوقی",parent:"والد",platform:"در سامانه",onsite:"حضوری",external:"خارج از سامانه",monthly:"ماهانه",funded_monthly:"تأمین ماهانه",upfront:"ابتدای دوره",end:"پایان دوره",scheduled:"زمان‌بندی شده",in_progress:"در حال همکاری"};

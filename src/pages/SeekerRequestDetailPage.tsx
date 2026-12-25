@@ -26,7 +26,7 @@ export default function SeekerRequestDetailPage() {
   if (query.isPending) return <SectionCard>در حال دریافت اطلاعات...</SectionCard>;
   if (!request) return <SectionCard><p className="text-error">{seekerApiError(query.error)}</p><Button variant="secondary" onClick={()=>void query.refetch()}>تلاش مجدد</Button><ButtonLink to="/seeker/requests" variant="text">بازگشت به درخواست‌ها</ButtonLink></SectionCard>;
 
-  const presentation = presentRequest(request, ad?.kind === "internship");
+  const presentation = presentRequest(request, (ad?.kind??request.opportunityType) === "internship");
   const steps = requestTimeline(request, presentation, request.sentAt ? formatJalaliDate(request.sentAt) : undefined);
 
   return <div className="flex flex-col gap-4 lg:gap-5">

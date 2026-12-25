@@ -95,6 +95,13 @@ export function agreementFromApi(value: ApiAgreement): EmployerAgreement {
   const terms = value?.terms ?? {};
 
   const scenarioByStatus: Record<AgreementStatus, AgreementScenario> = {
+    awaiting_work_terms: "editing-terms",
+    awaiting_work_terms_approval: "awaiting-jobseeker",
+    awaiting_work_delivery_plan: "editing-terms",
+    awaiting_work_delivery_plan_review: "awaiting-jobseeker",
+    awaiting_work_final_approval: "awaiting-jobseeker",
+    awaiting_work_funding: "payment",
+
     awaiting_job_seeker_approval: "awaiting-jobseeker",
     awaiting_parent_approval: "awaiting-parent",
     awaiting_employer_payment: "payment",

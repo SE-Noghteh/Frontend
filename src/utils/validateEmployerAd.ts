@@ -70,6 +70,7 @@ export function validateEmployerAdStep(
     if (skills.length > 30 || skills.some((skill) => [...skill].length > 100)) {
       errors.skills = "حداکثر ۳۰ مهارت با حداکثر ۱۰۰ نویسه مجاز است";
     }
+    if (form.kind === "internship" && (!form.responsibilities.trim() || new TextEncoder().encode(form.responsibilities.trim()).length > 50000)) errors.responsibilities = "مسئولیت‌های کارآموز را وارد کنید (حداکثر ۵۰٬۰۰۰ بایت)";
     if (form.kind === "internship" && !generalOutput(form.deliverables).trim()) {
       errors.deliverables = "اهداف یادگیری را وارد کنید";
     }
@@ -94,9 +95,7 @@ export function validateEmployerAdStep(
       if (!/^\d+$/.test(duration) || Number(duration) < 1 || Number(duration) > 24) {
         errors.internshipDuration = "مدت دوره باید عدد صحیح بین ۱ تا ۲۴ ماه باشد";
       }
-      if (form.hasAllowance && !errors.budget && !errors.internshipDuration && Number(normalizeDigits(form.budget)) % Number(duration) !== 0) {
-        errors.budget = "برای سازگاری با سامانه فعلی، کل کمک‌هزینه باید بر تعداد ماه‌های دوره بخش‌پذیر باشد";
-      }
+      if (!["حضوری", "آنلاین", "ترکیبی"].includes(form.collaborationMode)) errors.collaborationMode = "نحوه برگزاری را انتخاب کنید";
       if (!validWeeklyHours(form.weeklyHours)) {
         errors.weeklyHours = "ساعت کار هفتگی باید عدد صحیح بین ۱ تا ۱۶۸ باشد";
       }
@@ -123,11 +122,13 @@ const serverAdFields: Record<string, readonly [CreateAdStep, keyof CreateAdForm]
   title: [2, "title"],
   category: [2, "category"],
   description: [2, "description"],
-  responsibilities: [2, "description"],
+  responsibilities: [2, "responsibilities"],
   skills: [2, "skills"],
   learning_outcomes: [2, "deliverables"],
   deliverables: [4, "deliverables"],
   delivery_formats: [2, "deliveryFormat"],
+  delivery_format: [2, "deliveryFormat"],
+  expected_output: [2, "deliverables"],
   prerequisites: [2, "deliveryFormat"],
   attachments: [2, "attachments"],
   apply_deadline: [3, "deadline"],
@@ -141,6 +142,7 @@ const serverAdFields: Record<string, readonly [CreateAdStep, keyof CreateAdForm]
   requires_parent_approval: [3, "ageRange"],
   duration_months: [3, "internshipDuration"],
   hours_per_week: [3, "weeklyHours"],
+  issues_certificate: [3, "issuesCertificate"],
   payment_mode: [3, "internshipPaymentMode"],
   has_monthly_stipend: [3, "hasAllowance"],
 };
@@ -148,6 +150,8 @@ const serverAdFields: Record<string, readonly [CreateAdStep, keyof CreateAdForm]
 export function mapAdServerErrors(messages: Record<string, string>, kind: CreateAdForm["kind"]): AdStepErrors {
   const stages: AdStepErrors = {};
   for (const [path, message] of Object.entries(messages)) {
+    const version=path.match(/versions\[(\d+)\]/);
+    if(version){(stages[4]??={}).deliverables=`نسخه ${(Number(version[1])+1).toLocaleString("fa-IR")}: ${message}`;continue;}
     const field = path.replace(/\[\d+\]/g, "").split(".").at(-1)?.toLowerCase();
     if (!field || !message.trim()) continue;
     const target = field === "start_date"

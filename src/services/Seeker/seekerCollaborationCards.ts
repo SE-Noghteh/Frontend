@@ -1,4 +1,4 @@
-import { settlementPreviewFromApi, type SettlementPreview } from "@/services/Collaboration/settlementPreview";
+import { type SettlementPreview } from "@/services/Collaboration/settlementPreview";
 import type { CollaborationCard, SeekerAgreement } from "./seekerCollaborationApi";
 
 function fullProgress(card: CollaborationCard) {
@@ -30,7 +30,7 @@ export async function resolveCollaborationCards(
       const pendingChange=changes.some(change=>["awaiting_parent","awaiting_parent_approval","awaiting_seeker","awaiting_employer","pending","pending_approval","awaiting_approval","awaiting_job_seeker_approval","awaiting_employer_approval","awaiting_payment","awaiting_employer_payment","payment_pending","awaiting_difference_payment"].includes(change.status??""));
       const enriched={...card,status:detail.status,delivery_status:detail.delivery_status,dispute_status:detail.dispute_status,delivery_overdue:detail.delivery_overdue,pendingParentChange,pendingChange};
       cards[index]=enriched;
-      const preview = settlementPreviewFromApi(detail);
+      const preview = undefined as SettlementPreview|undefined;
       if (preview) {
         cards[index] = { ...enriched, settlementPreview: true, progress: fullProgress(card) };
         previews.push({ id: String(card.contract_id), title: card.title, preview });

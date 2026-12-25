@@ -2,7 +2,7 @@
 import { getRoleToken, checkSessionToken, expireSession } from "@/services/api/session";
 import { redirectToErrorPage } from "@/services/api/errorInterceptors";
 import { getEmployerSessionReview } from "@/services/Auth/employerAuthService";
-import type { DraftInput, DraftReview } from "./workDraftApi";
+import { postingPayload, type DraftInput, type DraftReview } from "./workDraftApi";
 
 export type PostingKind = "work" | "internship";
 export type PostingInput = DraftInput;
@@ -156,6 +156,27 @@ export async function getPublicationQuote(token?: string): Promise<PublicationQu
   return result;
 }
 
+/** Save the server draft before the paid publication; attachments belong to the draft. */
+export async function saveWorkPostingDraft(input:PostingInput, files:File[], token?:string, existingId?:number){
+  if(input.details.opportunity_type!=="work")throw new Error("نوع آگهی معتبر نیست.");
+  const authToken=requireToken(token);
+  if(existingId){
+    await updatePosting("work",existingId,input,authToken);
+    await replacePostingAttachments(existingId,files,authToken);
+    return existingId;
+  }
+  const body=new FormData();
+  body.append("posting",JSON.stringify(postingPayload(input)));
+  files.forEach(f=>body.append("attachments",f,f.name));
+  const result=await request<{id:number;status:string}>("/employer/job-postings/drafts",authToken,{method:"POST",body});
+  if(!Number.isSafeInteger(result?.id)||result.id<1||result.status!=="draft")throw new Error("پاسخ پیش‌نویس معتبر نیست.");
+  return result.id;
+}
+export async function publishWorkDraft(id:number,token?:string){
+  const r=await request<PublicationResult>(postingPath("work",id)+"/publish",requireToken(token),{method:"POST"});
+  if(r?.id!==id||r.status!=="published")throw new Error("پاسخ انتشار آگهی معتبر نیست.");
+  return r;
+}
 export async function publishPosting(
   input: PostingInput,
   idempotencyKey: string,
@@ -169,15 +190,14 @@ export async function publishPosting(
   if (review.status !== "approved") {
     throw new PostingApiError(403, "حساب کارفرما هنوز مورد تأیید مدیر نیست.");
   }
+  if(input.details.opportunity_type==="work")throw new Error("آگهی کاری باید ابتدا به صورت پیش‌نویس ذخیره شود.");
   const result = await request<PublicationResult>(
-    input.details.opportunity_type === "work"
-      ? "/employer/job-postings"
-      : "/employer/internship-postings",
+    "/employer/internship-postings",
     authToken,
     {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
-      body: JSON.stringify(input),
+      body: JSON.stringify(postingPayload(input)),
     },
   );
 
@@ -251,7 +271,7 @@ export async function updatePosting(
   }
   await request<void>(postingPath(kind, id), requireToken(token), {
     method: "PUT",
-    body: JSON.stringify(input),
+    body: JSON.stringify(postingPayload(input)),
   });
 }
 export async function deletePosting(

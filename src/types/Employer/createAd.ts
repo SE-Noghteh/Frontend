@@ -23,6 +23,8 @@ export interface CreateAdForm {
 
   internshipDuration: string;
   weeklyHours: string;
+  responsibilities: string;
+  issuesCertificate: boolean;
   hasAllowance: boolean;
   internshipPaymentMode?: ServerPaymentMode;
 
@@ -56,6 +58,8 @@ export const INITIAL_CREATE_AD_FORM: CreateAdForm = {
 
   internshipDuration: "",
   weeklyHours: "",
+  responsibilities: "",
+  issuesCertificate: false,
   hasAllowance: false,
   internshipPaymentMode: "end",
 

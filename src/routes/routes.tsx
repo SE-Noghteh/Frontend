@@ -1,3 +1,7 @@
+import RealInternshipsPage from "@/features/internship/RealInternshipsPage";
+import RealWalletPage from "@/pages/RealWalletPage";
+import AccountTicketsPage from "@/pages/AccountTicketsPage";
+import RealWorkStudio from "@/components/features/Agreement/RealWorkStudio";
 import InternshipPage from "@/features/internship/InternshipPage";
 import AgreementsPage from "@/pages/AgreementsPage";
 import { AgreementStudio } from "@/components/features/Agreement/AgreementStudio";
@@ -50,8 +54,6 @@ import EmployerCreateAdPage from "@/pages/EmployerCreateAdPage";
 import EmployerAdPublishedPage from "@/pages/EmployerAdPublishedPage";
 import EmployerAdDetailPage from "@/pages/EmployerAdDetailPage";
 import EmployerEditAdPage from "@/pages/EmployerEditAdPage";
-import EmployerWalletPage from "@/pages/EmployerWalletPage";
-import SeekerWalletPage from "@/pages/SeekerWalletPage";
 import EmployerCollaborationPreviewPage from "@/pages/EmployerCollaborationPreviewPage";
 import EmployerCollabsPage from "@/pages/EmployerCollabsPage";
 import EmployerChatPage from "@/pages/EmployerChatPage";
@@ -92,6 +94,7 @@ export const router = createBrowserRouter([
   { path: "/parent/terms", element: <ParentTermsPage /> },
   { path: "/parent/forgot-password", element: <ParentForgotPasswordPage /> },
   { path: "/parent/dashboard", element: <ParentDashboardPage /> },
+  { path: "/parent/work-agreements/:id", element: <RealWorkStudio role="parent" phase="agreements" /> },
   { path: "/parent/case", element: <ParentCasePage /> },
   { path: "/parent/case/edit", element: <ParentCaseEditPage /> },
   { path: "/parentlogin", element: <Navigate to="/parent/login" replace /> },
@@ -118,15 +121,18 @@ export const router = createBrowserRouter([
       { path: "opportunities/:opportunityId", element: <SeekerOpportunityDetailPage /> },
       { path: "requests", element: <SeekerRequestsPage /> },
       { path: "passport", element: <SeekerPassportPage /> },
-      { path: "wallet", element: <SeekerWalletPage /> },
+      { path: "wallet", element: <RealWalletPage role="seeker"/> },
+      { path: "tickets", element: <AccountTicketsPage role="seeker"/> },
       { path: "calendar", element: <DashboardCalendarPage key="seeker" role="seeker" /> },
       { path: "collabs", element: <SeekerCollabsPage /> },
       { path: "agreements", element: <AgreementsPage role="seeker" /> },
       { path: "agreements/internship/:courseId/:enrollmentId", element: <InternshipPage key="seeker-internship-agreement" role="seeker" agreementMode /> },
-      { path: "internships", element: <InternshipPage key="seeker-internships" role="seeker" /> },
-      { path: "internships/:courseId", element: <InternshipPage key="seeker-internships" role="seeker" /> },
+      { path: "internships", element: <RealInternshipsPage key="seeker-internships" role="seeker" /> },
+      { path: "internships/:courseId", element: <RealInternshipsPage key="seeker-internships" role="seeker" /> },
       { path: "agreements/studio-demo", element: <AgreementStudio key="seeker-agreement" role="seeker" /> },
       { path: "collabs/studio-demo", element: <AgreementStudio key="seeker-collab" role="seeker" collaboration /> },
+      { path: "agreements/work/:id", element: <RealWorkStudio role="seeker" phase="agreements" /> },
+      { path: "collabs/work/:id", element: <RealWorkStudio role="seeker" phase="collaborations" /> },
       { path: "agreements/:collabId", element: <SeekerCollabDetailPage agreementRoute /> },
       { path: "collabs/:collabId", element: <SeekerCollabDetailPage /> },
       { path: "requests/:requestId", element: <SeekerRequestDetailPage /> },
@@ -140,15 +146,18 @@ export const router = createBrowserRouter([
       { path: "profile", element: <ProfileContent key="employer" role="employer" /> },
       { path: "ads", element: <EmployerAdsPage /> },
       { path: "ads/create", element: <EmployerCreateAdPage /> },
-      { path: "wallet", element: <EmployerWalletPage /> },
+      { path: "wallet", element: <RealWalletPage role="employer"/> },
+      { path: "tickets", element: <AccountTicketsPage role="employer"/> },
       { path: "collabs", element: <EmployerCollabsPage /> },
       { path: "agreements", element: <AgreementsPage role="employer" /> },
       { path: "agreements/internship/:courseId/:enrollmentId", element: <InternshipPage key="employer-internship-agreement" role="employer" agreementMode /> },
-      { path: "internships", element: <InternshipPage key="employer-internships" role="employer" /> },
-      { path: "internships/:courseId", element: <InternshipPage key="employer-internships" role="employer" /> },
-      { path: "internships/:courseId/:enrollmentId", element: <InternshipPage key="employer-internships" role="employer" /> },
+      { path: "internships", element: <RealInternshipsPage key="employer-internships" role="employer" /> },
+      { path: "internships/:courseId", element: <RealInternshipsPage key="employer-internships" role="employer" /> },
+      { path: "internships/:courseId/:enrollmentId", element: <RealInternshipsPage key="employer-internships" role="employer" /> },
       { path: "agreements/studio-demo", element: <AgreementStudio key="employer-agreement" role="employer" /> },
       { path: "collabs/studio-demo", element: <AgreementStudio key="employer-collab" role="employer" collaboration /> },
+      { path: "agreements/work/:id", element: <RealWorkStudio role="employer" phase="agreements" /> },
+      { path: "collabs/work/:id", element: <RealWorkStudio role="employer" phase="collaborations" /> },
       { path: "agreements/:adId", element: <EmployerCollaborationPreviewPage agreementRoute /> },
       { path: "chat", element: <EmployerChatPage /> },
       { path: "calendar", element: <DashboardCalendarPage key="employer" role="employer" /> },

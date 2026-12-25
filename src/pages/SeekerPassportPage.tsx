@@ -26,12 +26,10 @@ export default function SeekerPassportPage(){
   const name=[identity?.first_name,identity?.last_name].filter(Boolean).join(" ")||(user?.role !== "admin" ? user?.fullName : undefined)||"کارجو";
   const declaredSkills=q.declared.data??[];
   const serverPortfolio=q.portfolio.data?.items??[];
-  const serverProjects=new Set(serverPortfolio.flatMap(i=>i.project?.contract_id?[i.project.contract_id]:[]));
-  const portfolio=[...serverPortfolio,...completion.localItems.filter(i=>!serverProjects.has(i.project!.contract_id))];
+  const portfolio=serverPortfolio;
   const collaborations=q.collaborations.data??[];
   const serverReviews=q.reviews.data??[];
-  const reviewedIds=new Set(serverReviews.map(r=>r.contract_id));
-  const reviews=[...serverReviews,...completion.reviews.filter(r=>!reviewedIds.has(r.contract_id))].sort((a,b)=>(b.created_at??"").localeCompare(a.created_at??""));
+  const reviews=[...serverReviews].sort((a,b)=>(b.created_at??"").localeCompare(a.created_at??""));
   const registeredIds=new Set(collaborations.map(c=>c.contract_id));
   const awaitingHistory=q.collaborations.isSuccess && completedCards.isSuccess ? completedCards.data.data.filter(c=>!registeredIds.has(c.contract_id)) : [];
   const tabs:{value:Tab;label:string}[]=[{value:"overview",label:"نمای کلی"},{value:"portfolio",label:`نمونه‌کارها${q.portfolio.data?` (${fa(portfolio.length,0)})`:""}`},{value:"collaborations",label:`سوابق همکاری${q.collaborations.data?` (${fa(collaborations.length,0)})`:""}`},{value:"reviews",label:`نظرها${q.reviews.data?` (${fa(reviews.length,0)})`:""}`}];
@@ -76,8 +74,8 @@ export default function SeekerPassportPage(){
     </div>
     {modal?.kind==="skills"&&<DeclaredSkillsDialog initial={declaredSkills} onClose={close}/>}
     {modal?.kind==="about"&&<AboutDialog initial={q.about.data??""} onClose={close}/>}
-    {modal?.kind==="add"&&<PortfolioEditor key="add" existing={portfolio} accountId={accountId} evidence={completion.evidence} evidenceLoading={completion.loading} evidenceFailed={completion.failed} retryEvidence={completion.retry} onClose={close}/>}
-    {modal?.kind==="edit"&&<PortfolioEditor key={`edit-${modal.item.id}`} item={modal.item} existing={portfolio} accountId={accountId} evidence={completion.evidence} evidenceLoading={completion.loading} evidenceFailed={completion.failed} retryEvidence={completion.retry} onClose={close}/>}
+    {modal?.kind==="add"&&<PortfolioEditor key="add" existing={portfolio} accountId={accountId} evidence={[]} evidenceLoading={completion.loading} evidenceFailed={completion.failed} retryEvidence={completion.retry} onClose={close}/>}
+    {modal?.kind==="edit"&&<PortfolioEditor key={`edit-${modal.item.id}`} item={modal.item} existing={portfolio} accountId={accountId} evidence={[]} evidenceLoading={completion.loading} evidenceFailed={completion.failed} retryEvidence={completion.retry} onClose={close}/>}
     {modal?.kind==="view"&&<PortfolioDetails key={modal.item.id} item={modal.item} accountId={accountId} onClose={close} onEdit={()=>setModal({kind:"edit",item:modal.item})}/>}
   </div>;
 }

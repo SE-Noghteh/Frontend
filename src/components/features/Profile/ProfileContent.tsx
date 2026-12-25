@@ -1,3 +1,6 @@
+import { usePassportQuery } from "@/hooks/useSeekerPassport";
+import { getAboutMe } from "@/services/Seeker/seekerPassportApi";
+import { AboutDialog } from "@/components/features/SeekerPassport/PortfolioDialogs";
 import { PassportAvatar } from "@/components/features/SeekerPassport/PassportAvatar";
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
@@ -31,6 +34,7 @@ function EmployerIntroduction({ initial, accountKey }: { initial: string; accoun
     <button type="button" onClick={save} disabled={draft === saved} className="w-full cursor-pointer rounded-xl bg-green-8 px-4 py-3 font-medium text-green-2 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto">ذخیره معرفی</button>
   </div>;
 }
+function SeekerIntroduction(){const q=usePassportQuery("about",getAboutMe);const [open,setOpen]=useState(false);return <div className="space-y-3">{q.isError?<p role="alert">دریافت معرفی ناموفق بود. <button onClick={()=>void q.refetch()}>تلاش مجدد</button></p>:q.isPending?<p>در حال دریافت معرفی…</p>:<p className="whitespace-pre-wrap break-words">{q.data||"هنوز درباره خودتان توضیحی ثبت نکرده‌اید."}</p>}<button disabled={!q.isSuccess} className="cursor-pointer rounded-lg bg-peach-8 px-4 py-2 font-bold" onClick={()=>setOpen(true)}>ویرایش معرفی</button>{open&&<AboutDialog initial={q.data??""} onClose={()=>setOpen(false)}/>}</div>;}
 export default function ProfileContent({ role }: { role: ProfileRole }) {
   const token = getRoleToken(role === 'seeker' ? 'jobseeker' : 'employer');
   const query = useQuery({queryKey:['account-profile',role,token],queryFn:({signal})=>fetchProfile(role,token!,signal),enabled:!!token,retry:false,staleTime:0,gcTime:0});
@@ -47,7 +51,7 @@ export default function ProfileContent({ role }: { role: ProfileRole }) {
       <div className="flex flex-wrap items-center gap-4">
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white shadow-sm"><Headphones size={24}/></span>
         <div className="min-w-0 flex-1"><h2 className="font-bold">نیاز به اصلاح اطلاعات داری؟</h2><p className="mt-1 text-caption text-text-secondary">برای حفظ امنیت حساب، اطلاعات ثبت‌نام قفل هستند. برای اصلاح آن‌ها با پشتیبانی در ارتباط باش.</p></div>
-        <Link to="/support" className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-label font-bold shadow-sm hover:shadow-md">ثبت تیکت <ArrowLeft size={16}/></Link>
+        <Link to={`/${role}/tickets?category=account`} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-label font-bold shadow-sm hover:shadow-md">ثبت تیکت <ArrowLeft size={16}/></Link>
       </div>
     </aside>
     {!token || query.isError ? <SectionCard><p role="alert">دریافت اطلاعات پروفایل ممکن نیست.</p><button type="button" disabled={!token} onClick={()=>void query.refetch()} className="mt-3 cursor-pointer disabled:cursor-not-allowed rounded-lg bg-blue px-4 py-2 text-white disabled:opacity-50">تلاش مجدد</button></SectionCard> : query.isPending || !model || !data ? <p role="status">در حال دریافت اطلاعات...</p> : <>
@@ -58,6 +62,7 @@ export default function ProfileContent({ role }: { role: ProfileRole }) {
       {data.partial && <p role="status" className="rounded-lg bg-warning-soft p-3 text-warning">بخشی از اطلاعات ثبت‌نام دریافت نشد.</p>}
       <SectionCard title="اطلاعات اصلی" icon={<UserRound size={18}/>} className={card}><LockedFields items={model.personal} seeker={role === 'seeker'}/></SectionCard>
       <SectionCard title={model.minor?'اطلاعات تماس و والد':'اطلاعات تماس'} icon={<FileText size={18}/>} className={card}><LockedFields items={model.contact} seeker={role === 'seeker'}/></SectionCard>
+      {role === "seeker" && <SectionCard title="درباره من" icon={<UserRound size={18}/>} className={card}><SeekerIntroduction/></SectionCard>}
       {role === 'employer' && <SectionCard title="معرفی کسب‌وکار" icon={<Building2 size={18}/>} className={card}><EmployerIntroduction accountKey={`${data.kind}:${String(data.data.id)}`} key={`${data.kind}:${String(data.data.id)}`} initial={typeof data.data.about_business === 'string' ? data.data.about_business : ''}/></SectionCard>}
       <SectionCard title="اعلان‌ها" icon={<Bell size={18}/>} className={card}><Notifications key={role} role={role}/></SectionCard>
     </>}

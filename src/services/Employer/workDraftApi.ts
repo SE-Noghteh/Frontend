@@ -1,3 +1,5 @@
+import { decodePlan, generalOutput, hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
+import type { WorkVersion } from "@/services/Collaboration/workApi";
 
 
 import type { ServerPaymentMode } from "./agreementWorkflowApi";
@@ -35,6 +37,9 @@ export interface WorkDraftInput {
     start_date: string;
     delivery_deadline: string;
     budget_toman: number;
+    expected_output?: string;
+    delivery_format?: string;
+    versions?: WorkVersion[];
     deliverables: string[];
     delivery_formats: string[];
     duration_days?: number;
@@ -133,7 +138,7 @@ export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): Wor
   const age = adAgeRanges[form.ageRange], mode = "online" as const;
   const budget = normalizeDigits(form.budget).trim();
   // Per-skill levels have no corresponding field; do not collapse them into skill_level.
-  return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, start_date:form.startDate, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
+  return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, start_date:form.startDate, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), expected_output:generalOutput(form.deliverables).trim(), delivery_format:form.deliveryFormat.trim(), versions:hasDeliveryPlan(form.deliverables)?decodePlan(form.deliverables).map(m=>({title:m.title,description:m.output,acceptance_criteria:m.criteria,delivery_date:m.deadline,payment_percent:m.percent})):undefined, deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
 }
 export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm): InternshipDraftInput {
   if (form.kind !== "internship") throw new Error("نوع آگهی کارآموزی نیست.");
@@ -141,15 +146,22 @@ export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm
   if (invalid) throw new Error(invalid.message);
   const title = form.title.trim(), description = form.description.trim(), category = form.category.trim();
   const skills = selectedAdSkills(form.skills);
-  const age = adAgeRanges[form.ageRange], mode = "online" as const;
+  const age = adAgeRanges[form.ageRange], mode = form.collaborationMode === "حضوری" ? "onsite" : form.collaborationMode === "ترکیبی" ? "hybrid" : "online";
   const duration = normalizeDigits(form.internshipDuration).trim();
   const stipend = form.hasAllowance ? normalizeDigits(form.budget).trim() : "0";
-  return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:description, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:Number(stipend)/Number(duration),payment_mode:form.hasAllowance?"end":"unpaid"}}};
+  const monthlyStipend = form.hasAllowance ? Math.max(1, Math.round(Number(stipend)/Number(duration))) : 0;
+  if(form.hasAllowance && hasDeliveryPlan(form.deliverables) && decodePlan(form.deliverables).some(m=>m.percent!==0))throw new Error("پرداخت نسخه‌ای کارآموزی هنوز در API پشتیبانی نمی‌شود؛ پرداخت پایان دوره را انتخاب کنید.");
+  return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:form.responsibilities.trim(), issues_certificate:form.issuesCertificate, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:monthlyStipend,payment_mode:form.hasAllowance?"end":"unpaid"}}};
 }
 export function draftInput(form: CreateAdForm, original?: CreateAdForm): DraftInput {
   if (form.kind === "work") return workDraftInput(form, original);
   if (form.kind === "internship") return internshipDraftInput(form, original);
   throw new Error("نوع آگهی را انتخاب کنید.");
+}
+export function postingPayload(input:DraftInput) {
+  if(input.details.opportunity_type!=="work")return input;
+  const d=input.details;
+  return {title:input.title,description:input.description,details:{category:d.category,skills:d.skills,minimum_age:d.minimum_age,maximum_age:d.maximum_age,apply_deadline:d.apply_deadline,start_date:d.start_date,delivery_deadline:d.delivery_deadline,budget_toman:d.budget_toman,expected_output:d.expected_output??generalOutput((d.deliverables ?? []).join("\n")),delivery_format:d.delivery_format??(d.delivery_formats ?? []).join("، "),...(d.versions?.length?{versions:d.versions}:{})}};
 }
 function collection(kind: DraftRef["kind"]) {
   return kind === "work" ? "/employer/job-postings" : "/employer/internship-postings";
@@ -161,14 +173,14 @@ function draftPath(ref: DraftRef) {
 export async function createDraft(s: EmployerSession, input: DraftInput): Promise<DraftRef> {
   await checkEmployer(s);
   const kind = input.details.opportunity_type;
-  const result = await request<{id:number;status:string}>(collection(kind),{method:"POST",body:JSON.stringify(input)},s);
+  const result = await request<{id:number;status:string}>(kind==="work"?collection(kind)+"/drafts":collection(kind),{method:"POST",body:JSON.stringify(postingPayload(input))},s);
   if (!Number.isSafeInteger(result?.id) || result.id < 1 || result.status !== "draft") throw new Error("پاسخ ایجاد پیش‌نویس نامعتبر است. پیش از تلاش مجدد، وضعیت ثبت را با بک‌اند بررسی کنید.");
   return {id:result.id,owner:ownerKey(s),kind};
 }
 export async function updateDraft(s: EmployerSession, ref: DraftRef, input: DraftInput) {
   if (ownerKey(s) !== ref.owner) throw new Error("برای ویرایش پیش‌نویس با همان حساب قبلی وارد شوید.");
   if (input.details.opportunity_type !== ref.kind) throw new Error("نوع پیش‌نویس ثبت‌شده قابل تغییر نیست.");
-  await request<void>(draftPath(ref), {method:"PUT",body:JSON.stringify(input)},s);
+  await request<void>(draftPath(ref), {method:"PUT",body:JSON.stringify(postingPayload(input))},s);
 }
 export async function replaceWorkAttachments(s: EmployerSession, ref: DraftRef, files: File[]) {
   if (ownerKey(s) !== ref.owner) throw new Error("برای ارسال پیوست با همان حساب قبلی وارد شوید.");
@@ -199,8 +211,8 @@ export interface DraftReview {
 export async function getDraft(s: EmployerSession, ref: DraftRef): Promise<DraftReview> {
   if (ownerKey(s) !== ref.owner) throw new Error("پیش‌نویس متعلق به نشست فعلی نیست.");
   const r = await request<DraftReview>(draftPath(ref), {}, s);
-  if (!r || r.id !== ref.id || r.details?.opportunity_type !== ref.kind || typeof r.title !== "string" || typeof r.description !== "string" || typeof r.status !== "string" || !r.details) throw new Error("پاسخ جزئیات پیش‌نویس معتبر نیست.");
-  return {...r, attachments: Array.isArray(r.attachments) ? r.attachments : []};
+  if (!r || r.id !== ref.id || (r.details?.opportunity_type !== undefined && r.details.opportunity_type !== ref.kind) || typeof r.title !== "string" || typeof r.description !== "string" || typeof r.status !== "string" || !r.details) throw new Error("پاسخ جزئیات پیش‌نویس معتبر نیست.");
+  return {...r, details:{...r.details,opportunity_type:ref.kind} as DraftInput["details"], attachments: Array.isArray(r.attachments) ? r.attachments : []};
 }
 export async function deleteDraft(s: EmployerSession, ref: DraftRef) {
   if (ownerKey(s) !== ref.owner) throw new Error("پیش‌نویس متعلق به نشست فعلی نیست.");

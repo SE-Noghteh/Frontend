@@ -35,7 +35,7 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
   async function submitTopUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current) return;
-    if (!valid) { setError("مبلغ شارژ را به‌درستی وارد کنید."); return; }
+    if (demo && !valid) { setError("مبلغ شارژ را به‌درستی وارد کنید."); return; }
     lock.current = true;
     setLoading(true);
     setError("");
@@ -73,7 +73,7 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
     <Dialog showCloseButton={false} isOpen title="شارژ کیف پول" onClose={() => { if (!lock.current) onClose(); }}
       isDismissible={!loading} className="md:max-w-[480px]! md:p-[26px]! [&>div:first-child>button]:bg-transparent!">
       <form dir="rtl" className="flex min-w-0 flex-col gap-4" onSubmit={submitTopUp}>
-        <label className="flex flex-col gap-2 text-label font-medium">
+        {demo&&<><label className="flex flex-col gap-2 text-label font-medium">
           مبلغ شارژ (تومان)
           <input autoFocus inputMode="numeric" autoComplete="off" disabled={loading}
             className={`${financeInput} h-11 text-right`}
@@ -88,7 +88,8 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
             className={`rounded-lg border px-3 py-1.5 text-caption transition-colors focus-visible:outline-2 focus-visible:outline-blue disabled:opacity-50 ${valid && Number(raw) === amount ? "border-green-3 bg-green-7 text-text-primary" : "border-border-soft bg-white text-text-secondary hover:bg-green-7"}`}>
             {formatAmount(amount)}
           </button>)}
-        </div>
+        </div></>}
+        {!demo&&<p className="text-caption text-text-secondary">سرور فقط کسری هزینه انتشار را به صورت آزمایشی تأمین می‌کند؛ مبلغ دلخواه یا پرداخت بانکی پشتیبانی نمی‌شود.</p>}
         <p className="text-caption leading-6 text-text-secondary">
           {minimumNeeded !== undefined && minimumNeeded > 0
             ? `کسری موجودی: ${formatToman(minimumNeeded)}`
@@ -97,7 +98,7 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex gap-2.5">
           <Button variant="secondary" disabled={loading} onClick={onClose}>انصراف</Button>
-          <Button type="submit" className="flex-1" loading={loading} disabled={loading || !valid}>ادامه و شارژ کیف پول</Button>
+          <Button type="submit" className="flex-1" loading={loading} disabled={loading || (demo&&!valid)}>ادامه و شارژ کیف پول</Button>
         </div>
       </form>
     </Dialog>

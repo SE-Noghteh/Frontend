@@ -11,6 +11,7 @@ export type SeekerAgreement = Parameters<typeof agreementFromApi>[0] & { job_app
 export interface ApplicationReceipt { id: number; job_posting_id: number; job_seeker_id: number; message?: string; status: ApplicationStatus; created_at?: string; updated_at?: string; contract_id?: number; contract_status?: AgreementStatus; closed_reason?: string }
 export interface SeekerApplication extends ApplicationReceipt {
   job_posting_title?: string;
+  opportunity_type?: "work"|"internship";
 }
 interface SeekerApplicationPage {
   data: SeekerApplication[];

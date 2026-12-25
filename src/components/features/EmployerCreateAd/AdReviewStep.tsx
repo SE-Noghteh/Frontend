@@ -3,6 +3,7 @@ import { internshipPerStage } from "@/features/internship/adPlan";
 import { generalOutput } from "@/components/features/Agreement/deliveryPlan";
 
 import { SKILL_LEVEL_LABELS, formatWeeklyHours } from "@/utils/employerAdFields";
+import { normalizeDigits } from "@/utils/normalizeDigits";
 import { Button } from "@/components/ui/Button";
 
 import {
@@ -56,6 +57,9 @@ export function AdReviewStep({
   const isInternship =
     form.kind === "internship";
 
+  const months = Number(normalizeDigits(form.internshipDuration));
+  const total = Number(normalizeDigits(form.budget));
+  const savedTotal = months > 0 ? Math.max(1, Math.round(total / months)) * months : total;
   const details = [
     ["عنوان", form.title],
     ["دسته‌بندی", form.category],
@@ -64,7 +68,7 @@ export function AdReviewStep({
       return level ? `${skill} (${SKILL_LEVEL_LABELS[level]})` : skill;
     }).join("، ")],
     ["شرح", form.description],
-    ...(isInternship ? [["اهداف یادگیری", generalOutput(form.deliverables)]] : []),
+    ...(isInternship ? [["اهداف یادگیری", generalOutput(form.deliverables)], ["مسئولیت‌های کارآموز", form.responsibilities]] : []),
     ["فرمت تحویل", form.deliveryFormat],
     ...(!isInternship && (!hideAttachments || preservedAttachmentNames) ? [["پیوست‌ها", (preservedAttachmentNames ?? form.attachments.map(file => file.name)).join("\n")]] : []),
   ];
@@ -87,7 +91,7 @@ export function AdReviewStep({
         : "بودجه",
       isInternship && !form.hasAllowance
         ? "بدون کمک‌هزینه"
-        : `${Number(form.budget).toLocaleString("fa-IR")} تومان`,
+        : `${(isInternship ? savedTotal : total).toLocaleString("fa-IR")} تومان`,
     ],
 
     [
@@ -98,6 +102,9 @@ export function AdReviewStep({
     ...(isInternship && form.hasAllowance ? [["روش پرداخت کمک‌هزینه",internshipPerStage(form.deliverables,true)?"به ازای هر مرحله":"پایان دوره"]] : []),
     ...(isInternship
       ? [
+          ["نحوه برگزاری", form.collaborationMode],
+          ["گواهی پایان دوره", form.issuesCertificate ? "دارد" : "ندارد"],
+          ...(form.hasAllowance && savedTotal !== total ? [["توضیح مبلغ", "مبلغ کل برای ثبت به تومان صحیح ماهانه گرد شده است."]] : []),
           [
   "مدت دوره",
   `${Number(form.internshipDuration).toLocaleString("fa-IR")} ماه`,

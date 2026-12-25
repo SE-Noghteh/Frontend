@@ -1,3 +1,5 @@
+import { AgreementNegotiationStepper } from "@/components/features/Agreement/AgreementNegotiationStepper";
+import { isNegotiating } from "@/components/features/Agreement/model";
 import { parentConsent, parentPaymentAllowed, parentPaymentError, parentConsentLabels } from "@/utils/contractParentApproval";
 import { Notice } from "@/components/ui/Notice";
 import { AlertCircle, CheckCircle, Clock, FileCheck2, Info, ShieldCheck } from "lucide-react";
@@ -16,7 +18,7 @@ import { AgreementTermsCard } from "./AgreementTermsCard";
 import { AgreementVersionList } from "./AgreementVersionList";
 import type { AgreementScenario, EmployerAgreement } from "@/types/Agreement/agreement";
 import { InternshipPaymentPlan } from "./InternshipPaymentPlan";
-import { formatJalaliDate } from "@/utils/formatToman";
+import { formatJalaliDate, formatToman } from "@/utils/formatToman";
 
 import { AgreementDeadlineNotice, AgreementWorkflowPanel, type WorkflowDispatch } from "./AgreementWorkflowPanel";
 import { settlementPreview } from "@/services/Collaboration/settlementPreview";
@@ -67,8 +69,8 @@ function actualMeta(agreement: EmployerAgreement): PageMeta {
 export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = { mode: "mock", walletBalance: 4_200_000 }, cancelBusy = false, workflow, onWorkflowAction, onRefresh }: EmployerAgreementDetailProps) {
   const [editOpen, setEditOpen] = useState(false); const [cancelOpen, setCancelOpen] = useState(false);
   const real = payment.mode === "checkout";
-  const preview = real ? settlementPreview(agreement) : undefined;
-  const meta = useMemo(() => real ? (settlementPreview(agreement) ? metaFor("completed") : actualMeta(agreement)) : metaFor(agreement.scenario), [agreement, real]);
+  const preview = undefined as ReturnType<typeof settlementPreview>;
+  const meta = useMemo(() => real ? actualMeta(agreement) : metaFor(agreement.scenario), [agreement, real]);
   const internship=workflow?.internship;
   const isInternship=!!internship||agreement.opportunityType==="internship";
   const mode=internship?.mode??agreement.paymentMode;
@@ -88,13 +90,15 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
   const showStatusCard=canPay||canCancel||(real && agreement.status==="awaiting_employer_payment")||agreement.status==="awaiting_parent_approval"||(!scheduled&&!working&&!workflow&&!banner);
   const bannerTone = canPay && payment.notice ? payment.noticeTone ?? "info" : meta.bannerTone;
   const noticeTone = bannerTone === "error" || bannerTone === "warning" || bannerTone === "success" ? bannerTone : "info";
+  const internshipNegotiation=real&&isInternship&&isNegotiating(agreement.status);
   return <div dir="rtl" className="flex min-w-0 flex-col gap-5">
-    <CollaborationStepper steps={meta.steps} labels={["توافق", mode==="unpaid"?"بدون کمک‌هزینه":mode==="end"?"برنامه پرداخت":"پرداخت", isInternship?"دوره کارآموزی":"انجام کار", "تحویل", mode==="unpaid"?"پایان دوره":"پایان کار و تسویه"]} />
+    {internshipNegotiation?<AgreementNegotiationStepper internship stage={agreement.status==="awaiting_parent_approval"?1:0}/>:<CollaborationStepper steps={meta.steps} labels={["توافق", mode==="unpaid"?"بدون کمک‌هزینه":mode==="end"?"برنامه پرداخت":"پرداخت", isInternship?"دوره کارآموزی":"انجام کار", "تحویل", mode==="unpaid"?"پایان دوره":"پایان کار و تسویه"]} />}
     {real && agreement.status === "awaiting_employer_payment" && !parentPaymentAllowed(agreement) ? <Notice tone="error">{parentPaymentError}</Notice> : banner && <Notice tone={noticeTone}>{banner}</Notice>}
     {!preview && <AgreementDeadlineNotice agreement={agreement} flow={workflow}/>}
 
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
-      <div className="flex min-w-0 flex-col gap-5">
+    <div className={internshipNegotiation?"ag-layout":"grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]"}>
+      <div className={internshipNegotiation?"ag-content":"flex min-w-0 flex-col gap-5"}>
+        {internshipNegotiation&&<AgreementTermsCard agreement={agreement} changeRequest={showContractHistory ? changeRequest : null} internship={internship} onRequestChange={!real && canEdit ? () => setEditOpen(true) : undefined} />}
         {showStatusCard && <SectionCard title={canPay ? real ? "پرداخت امن توافق" : "پرداخت امن از کیف پول" : "وضعیت توافق"} icon={canPay ? <ShieldCheck size={16} /> : <FileCheck2 size={16} />}>
           {canPay ? <AgreementPaymentPanel agreement={agreement} payment={payment} onPay={onPay} /> : <StatusPanel agreement={agreement} meta={meta} real={real} />}
         </SectionCard>}
@@ -102,7 +106,7 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
         {(!real && showContractHistory) && agreement.versions.length > 0 ? <AgreementVersionList agreement={agreement} /> : null}
         {workflow && onWorkflowAction ? <AgreementWorkflowPanel agreement={agreement} flow={workflow} dispatch={onWorkflowAction}/> : real && onRefresh ? <RealAgreementWorkflow agreement={agreement} onRefresh={onRefresh} showContractHistory={showContractHistory} contractChangeStepAllowed={contractChangeStepAllowed(meta.steps)} receiptStepAllowed={receiptStepAllowed(meta.steps)}/> : null}
       </div>
-      <aside className="flex flex-col gap-5"><CollaborationPartyCard title="کارجو" name={agreement.applicantName} initial={agreement.applicantInitial} meta={agreement.applicantAge ? `${agreement.applicantRole} · ${agreement.applicantAge} ساله` : agreement.applicantRole || (["scheduled", "in_progress", "completed"].includes(agreement.status) ? "همکار پروژه" : "کارجوی منتخب")} onChat={canChat ? () => navigate(chatUrl) : undefined} /><AgreementTermsCard agreement={agreement} changeRequest={showContractHistory ? changeRequest : null} internship={internship} onRequestChange={!real && canEdit ? () => setEditOpen(true) : undefined} />
+      <aside className={internshipNegotiation?"ag-summary":"flex flex-col gap-5"}>{internshipNegotiation&&<><div className="ag-summary-top"><ShieldCheck size={19}/> خلاصه قرارداد</div><div className="ag-amount"><small>مبلغ توافق</small><strong>{formatToman(agreement.amount)}</strong></div></>}<CollaborationPartyCard title="کارجو" name={agreement.applicantName} initial={agreement.applicantInitial} meta={agreement.applicantAge ? `${agreement.applicantRole} · ${agreement.applicantAge} ساله` : agreement.applicantRole || (["scheduled", "in_progress", "completed"].includes(agreement.status) ? "همکار پروژه" : "کارجوی منتخب")} onChat={canChat ? () => navigate(chatUrl) : undefined} />{!internshipNegotiation&&<AgreementTermsCard agreement={agreement} changeRequest={showContractHistory ? changeRequest : null} internship={internship} onRequestChange={!real && canEdit ? () => setEditOpen(true) : undefined} />}
         {canCancel && <Button fullWidth variant="secondary" color="error" loading={cancelBusy} onClick={() => setCancelOpen(true)}>لغو همکاری</Button>}
       </aside>
     </div>

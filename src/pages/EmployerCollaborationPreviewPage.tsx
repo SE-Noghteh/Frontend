@@ -1,7 +1,6 @@
+import { InternshipAgreementHero } from "@/components/features/Agreement/InternshipAgreementHero";
 import PreviewLaunch from "@/components/features/Agreement/PreviewLaunch";
 import { isNegotiating } from "@/components/features/Agreement/model";
-import { hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
-import { reviewToAd } from "@/services/Employer/postingView";
 import { settlementPreview, previewLabel } from "@/services/Collaboration/settlementPreview";
 import { makeInternshipPlan, internshipModes, internshipInstallments, shiftMonth, tehranDay, type InternshipPaymentMode } from "@/services/Employer/internshipPlan";
 import { normalizeAdDeadline } from "@/utils/employerAdStatus";
@@ -12,7 +11,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { SectionCard } from "@/components/ui/SectionCard";
-import { getEmployerAccessToken, getPublicationQuote, getPostingById, PostingApiError } from "@/services/Employer/postingApi";
+import { getEmployerAccessToken, getPublicationQuote, PostingApiError } from "@/services/Employer/postingApi";
 import { getEmployerApplications, applicationToApplicant } from "@/services/Employer/applicationApi";
 import { BriefcaseBusiness, GraduationCap } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
@@ -27,6 +26,13 @@ import type { AgreementScenario, EmployerAgreement, AgreementStatus } from "@/ty
 
 const scenarios = new Set<AgreementScenario>(["awaiting-jobseeker", "editing-terms", "awaiting-parent", "payment", "insufficient-balance", "payment-failed", "payment-cancelled", "payment-held", "in-progress", "late", "delivery-review", "revision-requested", "revision-progress", "revision-history", "payout", "completed", "dispute-review", "dispute-split", "dispute-refund", "cancel-dialog", "cancel-settlement", "cancelled-by-seeker", "seeker-change-requested", "seeker-change-rejected", "seeker-counter-offer", "internship-unpaid", "internship-paid", "internship-completed"]);
 const backendStatusLabels: Record<AgreementStatus, string> = {
+  awaiting_work_terms: "آماده‌سازی شرایط",
+  awaiting_work_terms_approval: "بررسی شرایط",
+  awaiting_work_delivery_plan: "تنظیم نسخه‌ها",
+  awaiting_work_delivery_plan_review: "بررسی نسخه‌ها",
+  awaiting_work_final_approval: "امضای نهایی",
+  awaiting_work_funding: "تأمین وجه",
+
   awaiting_job_seeker_approval: "منتظر تأیید کارجو", awaiting_parent_approval: "منتظر تأیید والد",
   awaiting_employer_payment: "منتظر پرداخت کارفرما", scheduled: "منتظر شروع همکاری", in_progress: "در حال انجام",
   job_seeker_rejected: "رد توسط کارجو", parent_rejected: "رد توسط والد", cancelled_by_employer: "لغو توسط کارفرما", cancelled_by_job_seeker: "لغو توسط کارجو",
@@ -57,12 +63,13 @@ function BackendAgreement({ adId, contractId, agreementRoute }: { adId: string; 
   const queryKey = ["employer-agreement", resolvedId, token];
   const query = useQuery({ queryKey, enabled: validId, queryFn: () => getEmployerAgreement(Number(resolvedId)), retry: false, refetchOnMount: "always", refetchOnWindowFocus: "always", refetchInterval: 8000 });
   const quote = useQuery({ queryKey: ["agreement-wallet-balance", token], enabled: !!token && query.data?.opportunityType!=="internship" && query.data?.status === "awaiting_employer_payment" && parentPaymentAllowed(query.data), queryFn: () => getPublicationQuote(token ?? undefined), retry: false });
-  const posting=useQuery({queryKey:["employer-posting","detail",adId,"work",token],enabled:!!token&&!!query.data&&isNegotiating(query.data.status)&&query.data.opportunityType!=="internship"&&!hasDeliveryPlan(query.data.deliverables),queryFn:()=>getPostingById(Number(adId),token!,"work"),retry:false});
+
   const adUrl = `/employer/ads/${encodeURIComponent(adId)}?source=backend&kind=${query.data?.opportunityType ?? "work"}`;
   if ((!validId && applications.isPending) || (validId && query.isPending)) return <p role="status">در حال دریافت توافق...</p>;
   if (!validId || !query.data || query.data.adId !== adId) return <SectionCard title="اطلاعات توافق دریافت نشد"><p role="alert" className="text-error text-label">{query.error?.message || applications.error?.message || "توافق معتبر برای این آگهی پیدا نشد."}</p><div className="mt-4 flex gap-2"><Button variant="secondary" onClick={() => { void applications.refetch(); if (validId) void query.refetch(); }}>تلاش مجدد</Button><ButtonLink to={adUrl}>بازگشت به آگهی</ButtonLink></div></SectionCard>;
   // Real agreement state is authoritative and comes only from the backend.
   const agreement = query.data;
+  if(agreement.opportunityType!=="internship")return <Navigate replace to={`/employer/${isNegotiating(agreement.status)?"agreements":"collabs"}/work/${agreement.id}`}/>;
   const applicant = applications.data?.find(item => String(item.contract_id) === agreement.id);
   const name = applicant ? applicationToApplicant(applicant).name : agreement.applicantName;
   const displayAgreement = { ...agreement, applicantName: name, applicantInitial: name.charAt(0) };
@@ -129,17 +136,12 @@ function BackendAgreement({ adId, contractId, agreementRoute }: { adId: string; 
     } catch (e) { showToast({tone:"error",title:e instanceof Error ? e.message : "لغو توافق ناموفق بود."}); await refresh().catch(() => undefined); }
     finally { lock.current = false; setBusy(null); }
   };
-  if(isNegotiating(agreement.status)&&agreement.opportunityType!=="internship"){
-    if(!agreementRoute&&!busy)return <Navigate replace to={`/employer/agreements/${encodeURIComponent(adId)}?source=backend&kind=work&contractId=${encodeURIComponent(agreement.id)}`}/>;
-    if(posting.isPending&&posting.fetchStatus==="fetching")return <SectionCard>در حال دریافت برنامه تحویل آگهی...</SectionCard>;
-    const adOutput=posting.data?reviewToAd(posting.data).deliverables:undefined;
-    return <PreviewLaunch role="employer" agreement={{...displayAgreement,deliverables:adOutput&&(displayAgreement.deliverables==="—"||hasDeliveryPlan(adOutput)&&!hasDeliveryPlan(displayAgreement.deliverables))?adOutput:displayAgreement.deliverables}}/>;
-  }
   if(agreementRoute&&!isNegotiating(agreement.status)&&!busy)return <Navigate replace to={`/employer/ads/${encodeURIComponent(adId)}/collaboration?source=backend&kind=${agreement.opportunityType??"work"}&contractId=${encodeURIComponent(agreement.id)}`}/>;
-  const preview = settlementPreview(agreement);
+  const preview = undefined as ReturnType<typeof settlementPreview>;
   const failed = ["job_seeker_rejected", "parent_rejected", "cancelled_by_employer", "cancelled_by_job_seeker", "expired", "cancelled"].includes(agreement.status);
-  return <main dir="rtl" className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-6">
-    <PageHeader breadcrumb={[{label:isNegotiating(agreement.status)?"تنظیم قراردادها":"همکاری‌ها",to:isNegotiating(agreement.status)?"/employer/agreements":"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:adUrl},{label:"توافق"}]} title={agreement.title} eyebrow={<>{preview ? <StatusChip tone="success">{previewLabel}</StatusChip> : !["scheduled","in_progress"].includes(agreement.status) && <StatusChip tone={failed ? "error" : agreement.status === "completed" ? "success" : "info"}>{backendStatusLabels[agreement.status]}</StatusChip>}<StatusChip tone="employer">{agreement.opportunityType==="internship"?<><GraduationCap size={13}/>کارآموزی</>:<><BriefcaseBusiness size={13}/>کاری</>}</StatusChip></>} />
+  const internshipNegotiation=agreement.opportunityType==="internship"&&isNegotiating(agreement.status);
+  return <main dir="rtl" className={internshipNegotiation?"ag-studio ag-employer ag-negotiation ag-internship-contract":"flex min-w-0 flex-col gap-5 pb-6 lg:gap-6"}>
+    {internshipNegotiation?<InternshipAgreementHero title={agreement.title} role="employer"/>:<PageHeader breadcrumb={[{label:isNegotiating(agreement.status)?"تنظیم قراردادها":"همکاری‌ها",to:isNegotiating(agreement.status)?"/employer/agreements":"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:adUrl},{label:"توافق"}]} title={agreement.title} eyebrow={<>{preview ? <StatusChip tone="success">{previewLabel}</StatusChip> : !["scheduled","in_progress"].includes(agreement.status) && <StatusChip tone={failed ? "error" : agreement.status === "completed" ? "success" : "info"}>{backendStatusLabels[agreement.status]}</StatusChip>}<StatusChip tone="employer">{agreement.opportunityType==="internship"?<><GraduationCap size={13}/>کارآموزی</>:<><BriefcaseBusiness size={13}/>کاری</>}</StatusChip></>} />}
     {query.isError && <Notice tone="error">ارتباط برقرار نشد. لطفاً چند لحظه صبر کنید.</Notice>}
     <EmployerAgreementDetail key={`${agreement.employerId ?? "owner"}:${agreement.id}`} agreement={displayAgreement} onRefresh={refresh} onPay={() => void handlePay()} onCancel={() => void handleCancel()} cancelBusy={busy === "cancel"} payment={{mode:"checkout", walletBalance:quote.isError ? undefined : quote.data?.wallet_balance_toman, walletLoading:quote.isPending, busy:busy === "pay", disabled:paymentBlocked || query.isError || !!busy, notice, noticeTone}} />
   </main>;

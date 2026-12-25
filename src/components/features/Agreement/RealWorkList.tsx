@@ -1,0 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { FileCheck, ArrowLeft } from "lucide-react";
+import { listWork, workKey, workLabel, workToken, type WorkPhase } from "@/services/Collaboration/workApi";
+export default function RealWorkList({role,phase}:{role:"employer"|"seeker";phase:WorkPhase}){
+ const q=useQuery({queryKey:workKey(role,phase),queryFn:()=>listWork(role,phase),enabled:!!workToken(role),retry:false,refetchInterval:8000});
+ return <section className="flex flex-col gap-3">{q.isPending?<p role="status">در حال دریافت {phase==="agreements"?"قراردادها":"همکاری‌ها"}...</p>:q.isError?<div role="alert" className="rounded-xl bg-white border border-border-soft p-4">{q.error.message} <button className="font-bold text-blue cursor-pointer underline" onClick={()=>void q.refetch()}>تلاش مجدد</button></div>:q.data.length===0?<p className="rounded-xl border border-border-soft bg-white p-4 text-text-secondary">موردی ثبت نشده است.</p>:<div className="grid gap-4 lg:grid-cols-2">{q.data.map(a=><article key={a.id} className="rounded-2xl border border-border-soft bg-white p-5"><div className="flex justify-between gap-2"><FileCheck className={role==="seeker"?"text-peach-3":"text-green-3"}/><span className="rounded-full bg-background-page px-3 py-1 text-caption">{workLabel(a.status)}</span></div><h2 className="mt-4 font-bold">{a.title}</h2><Link className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-blue p-3 text-label font-bold text-blue" to={`/${role}/${phase==="agreements"?"agreements":"collabs"}/work/${a.id}`}> {phase==="agreements"?"بررسی قرارداد":"مشاهده همکاری"} <ArrowLeft size={16}/></Link></article>)}</div>}</section>;
+}

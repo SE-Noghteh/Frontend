@@ -49,7 +49,8 @@ import {
   postingApiErrorMessage,
   PostingApiError,
   publishPosting,
-  replacePostingAttachments,
+  saveWorkPostingDraft,
+  publishWorkDraft,
   type PublicationQuote,
   type PostingInput,
   type PostingKind,
@@ -462,6 +463,7 @@ function CreateForm({
   /* ------------------------------------------------------------------------ */
 
   const publishing = useRef(false);
+  const savedWorkDraft=useRef<{id:number;token:string;signature:string}|null>(null);
 
   const authenticating = useRef(false);
 
@@ -585,7 +587,7 @@ function CreateForm({
   /*                         CONTINUE TO PAYMENT                              */
   /* ------------------------------------------------------------------------ */
 
-  function continueToPayment() {
+  async function continueToPayment() {
     if (
       loading ||
       step !== 5 ||
@@ -608,6 +610,24 @@ function CreateForm({
       return;
     }
 
+    if(form.kind==="work"){
+      if(publishing.current)return;
+      publishing.current=true;setLoading(true);
+      try {
+        const input=draftInput(form);
+        const signature=JSON.stringify({input,attachments:form.attachments.map(f=>[f.name,f.size,f.lastModified])});
+        const previous=savedWorkDraft.current;
+        if(!previous||previous.token!==token||previous.signature!==signature){
+          const id=await saveWorkPostingDraft(input,form.attachments,token,previous?.token===token?previous.id:undefined);
+          savedWorkDraft.current={id,token,signature};
+        }
+        nextStep();
+      }catch(error){
+        if(error instanceof PostingApiError&&applyServerErrors(mapAdServerErrors(error.fieldMessages,"work")))return;
+        setFlowError(postingApiErrorMessage(error));
+      }finally{publishing.current=false;setLoading(false);}
+      return;
+    }
     nextStep();
   }
 
@@ -703,34 +723,10 @@ function CreateForm({
 
     try {
       // Publication and wallet debit happen in one backend transaction
-      const publication = await publishPosting(
-        input,
-        idempotency.current.key,
-        token,
-      );
-
-      let attachmentWarning = "";
-
-      // Upload work attachments after successful publication
-      if (
-        kind === "work" &&
-        form.attachments.length > 0
-      ) {
-        try {
-          await replacePostingAttachments(
-            publication.id,
-            form.attachments,
-            token,
-          );
-
-        } catch (error) {
-          // Publication already succeeded.
-          // Never retry the paid POST because attachment upload failed.
-          attachmentWarning =
-            `آگهی منتشر شد، اما بارگذاری پیوست‌ها کامل نشد: ${postingApiErrorMessage(error)}`;
-        }
-      }
-
+      const draft=savedWorkDraft.current;
+      if(kind==="work"&&(!draft||draft.token!==token))throw new Error("ابتدا پیش‌نویس آگهی را ذخیره کنید و دوباره به مرحله پرداخت برگردید.");
+      const publication = kind==="work"?await publishWorkDraft(draft!.id,token):await publishPosting(input,idempotency.current.key,token);
+      const attachmentWarning = "";
       navigate(
         `/employer/ads/${publication.id}/published?source=backend&kind=${kind}`,
         {
