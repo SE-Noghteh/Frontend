@@ -4,7 +4,7 @@ import { INITIAL_CREATE_AD_FORM, type CreateAdForm } from "@/types/Employer/crea
 import { draftInput, type DraftInput, type DraftReview } from "./workDraftApi";
 import type { DraftHint } from "./draftRegistry";
 import { selectedSkillLevels } from "@/utils/employerAdFields";
-const modeLabels = {online:"آنلاین", onsite:"حضوری", hybrid:"ترکیبی"} as const;
+const modeLabels = {online:"دورکاری", onsite:"حضوری", hybrid:"ترکیبی"} as const;
 function ageLabel(min: number, max: number) {
   if (min === 15 && max === 18) return "۱۵ تا ۱۸ سال";
   if (min === 18 && max === 100) return "۱۸ سال به بالا";
@@ -14,7 +14,7 @@ function ageLabel(min: number, max: number) {
 export function reviewToForm(r: DraftReview, levels?: DraftHint["skillLevels"]): CreateAdForm {
   const d = r.details;
   const skills = Array.isArray(d.skills) ? [...d.skills] : [];
-  const base: CreateAdForm = {...INITIAL_CREATE_AD_FORM, kind:d.opportunity_type, title:r.title, description:r.description, category:d.category ?? "", skills, skillLevels:selectedSkillLevels(skills, levels ?? {}), attachments:[], deadline:d.apply_deadline ?? "", collaborationMode:modeLabels[d.work_mode] ?? "آنلاین", ageRange:ageLabel(d.minimum_age, d.maximum_age)};
+  const base: CreateAdForm = {...INITIAL_CREATE_AD_FORM, kind:d.opportunity_type, title:r.title, description:r.description, category:d.category ?? "", skills, skillLevels:selectedSkillLevels(skills, levels ?? {}), attachments:[], deadline:d.apply_deadline ?? "", collaborationMode:modeLabels[d.work_mode] ?? "", ageRange:ageLabel(d.minimum_age, d.maximum_age)};
   if (d.opportunity_type === "work") return {...base, startDate:d.start_date ?? "", deliveryDate:d.delivery_deadline, budget:String(d.budget_toman), deliverables:d.versions?.length ? encodePlan(d.versions.map(m=>({title:m.title,output:m.description,criteria:m.acceptance_criteria??"",deadline:m.delivery_date,percent:m.payment_percent??0})),d.expected_output??"") : d.expected_output ?? (d.deliverables ?? []).join("\n"), deliveryFormat:d.delivery_format ?? (d.delivery_formats ?? []).join("، ")};
   const i = d.internship;
   return {...base, deliveryDate:i.start_date, budget:String((i.monthly_stipend_toman ?? 0)*(i.duration_months || 1)), hasAllowance:Boolean(i.has_monthly_stipend),internshipPaymentMode:i.has_monthly_stipend?paidInternshipMode(i.payment_mode):"unpaid", internshipDuration:String(i.duration_months), weeklyHours:String(i.hours_per_week), responsibilities:i.responsibilities ?? r.description, issuesCertificate:Boolean(i.issues_certificate), deliverables:i.learning_outcomes, deliveryFormat:i.prerequisites ?? ""};

@@ -172,7 +172,7 @@ export function AdConditionsStep({
         {isInternship && <AdFormField
           label="نحوه برگزاری کارآموزی"
           type="select"
-          options={["حضوری", "آنلاین", "ترکیبی"]}
+          options={["دورکاری", "حضوری", "ترکیبی"]}
           value={form.collaborationMode}
           onChange={(value) => updateField("collaborationMode", value)}
           error={errors.collaborationMode}

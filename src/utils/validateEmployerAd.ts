@@ -95,7 +95,7 @@ export function validateEmployerAdStep(
       if (!/^\d+$/.test(duration) || Number(duration) < 1 || Number(duration) > 24) {
         errors.internshipDuration = "مدت دوره باید عدد صحیح بین ۱ تا ۲۴ ماه باشد";
       }
-      if (!["حضوری", "آنلاین", "ترکیبی"].includes(form.collaborationMode)) errors.collaborationMode = "نحوه برگزاری را انتخاب کنید";
+      if (!["دورکاری", "حضوری", "آنلاین", "ترکیبی"].includes(form.collaborationMode)) errors.collaborationMode = "نحوه برگزاری را انتخاب کنید";
       if (!validWeeklyHours(form.weeklyHours)) {
         errors.weeklyHours = "ساعت کار هفتگی باید عدد صحیح بین ۱ تا ۱۶۸ باشد";
       }

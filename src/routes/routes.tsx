@@ -129,6 +129,7 @@ export const router = createBrowserRouter([
       { path: "agreements/internship/:courseId/:enrollmentId", element: <InternshipPage key="seeker-internship-agreement" role="seeker" agreementMode /> },
       { path: "internships", element: <RealInternshipsPage key="seeker-internships" role="seeker" /> },
       { path: "internships/:courseId", element: <RealInternshipsPage key="seeker-internships" role="seeker" /> },
+      { path: "internships/:courseId/:enrollmentId", element: <RealInternshipsPage key="seeker-internships" role="seeker" /> },
       { path: "agreements/studio-demo", element: <AgreementStudio key="seeker-agreement" role="seeker" /> },
       { path: "collabs/studio-demo", element: <AgreementStudio key="seeker-collab" role="seeker" collaboration /> },
       { path: "agreements/work/:id", element: <RealWorkStudio role="seeker" phase="agreements" /> },

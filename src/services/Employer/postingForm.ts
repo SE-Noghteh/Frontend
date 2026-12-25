@@ -6,7 +6,7 @@ import { normalizeWeeklyHours, selectedSkillLevels } from "@/utils/employerAdFie
 import type { PostingReview } from "./postingApi";
 
 const modeLabels = {
-  online: "آنلاین",
+  online: "دورکاری",
   onsite: "حضوری",
   hybrid: "ترکیبی",
 } as const;
@@ -31,7 +31,7 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
     skillLevels: selectedSkillLevels(skills, {}),
     attachments: details.opportunity_type === "work" ? [...attachments] : [],
     deadline: details.apply_deadline ?? "",
-    collaborationMode: modeLabels[details.work_mode] ?? "آنلاین",
+    collaborationMode: modeLabels[details.work_mode] ?? "",
     ageRange: ageLabel(details.minimum_age, details.maximum_age),
   };
 

@@ -7,7 +7,7 @@ import { checkSessionToken, clearRoleSession, expireSession } from "@/services/a
 import { redirectToErrorPage } from "@/services/api/errorInterceptors";
 import type { CreateAdForm } from "@/types/Employer/createAd";
 import { validateAttachments, normalizeWeeklyHours } from "@/utils/employerAdFields";
-import { adAgeRanges, firstInvalidAdStep, selectedAdSkills } from "@/utils/validateEmployerAd";
+import { adAgeRanges, adWorkModes, firstInvalidAdStep, selectedAdSkills } from "@/utils/validateEmployerAd";
 import { normalizeDigits } from "@/utils/normalizeDigits";
 
 // Existing Vite proxy forwards /v1 to the backend. Keep employer auth separate
@@ -142,11 +142,13 @@ export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): Wor
 }
 export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm): InternshipDraftInput {
   if (form.kind !== "internship") throw new Error("نوع آگهی کارآموزی نیست.");
+  if (hasDeliveryPlan(form.deliverables)) throw new Error("نسخه‌بندی تحویل کارآموزی در API فعلی تعریف نشده است؛ برای جلوگیری از حذف مراحل، ارسال متوقف شد.");
   const invalid = firstInvalidAdStep(form, original);
   if (invalid) throw new Error(invalid.message);
   const title = form.title.trim(), description = form.description.trim(), category = form.category.trim();
   const skills = selectedAdSkills(form.skills);
-  const age = adAgeRanges[form.ageRange], mode = form.collaborationMode === "حضوری" ? "onsite" : form.collaborationMode === "ترکیبی" ? "hybrid" : "online";
+  const age = adAgeRanges[form.ageRange], mode = adWorkModes[form.collaborationMode];
+  if (!mode) throw new Error("نحوه برگزاری کارآموزی را انتخاب کنید.");
   const duration = normalizeDigits(form.internshipDuration).trim();
   const stipend = form.hasAllowance ? normalizeDigits(form.budget).trim() : "0";
   const monthlyStipend = form.hasAllowance ? Math.max(1, Math.round(Number(stipend)/Number(duration))) : 0;

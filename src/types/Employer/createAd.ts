@@ -53,7 +53,7 @@ export const INITIAL_CREATE_AD_FORM: CreateAdForm = {
   startDate: "",
   deliveryDate: "",
   budget: "",
-  collaborationMode: "آنلاین",
+  collaborationMode: "دورکاری",
   ageRange: "",
 
   internshipDuration: "",

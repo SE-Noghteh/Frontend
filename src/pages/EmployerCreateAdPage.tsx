@@ -405,7 +405,7 @@ function CreateForm({
 
             acceptedTerms: false,
 
-            collaborationMode: "آنلاین",
+            collaborationMode: "دورکاری",
           }
         : INITIAL_CREATE_AD_FORM
     );
