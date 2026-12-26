@@ -1,4 +1,3 @@
-
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -9,6 +8,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 
+import { StatusChip } from "@/components/ui/StatusChip";
 import type { AdminEmployer } from "@/types/Admin/adminEmployer";
 
 import {
@@ -72,9 +72,12 @@ export function EmployersTable({ data }: EmployersTableProps) {
         key: "type",
         header: "نوع کارفرما",
         render: (row) => (
-          <span className="inline-flex whitespace-nowrap items-center rounded-lg bg-brand-peach-pale px-3 py-1.5 text-caption font-semibold text-peach-3">
+          <StatusChip
+            tone={row.employer_type === "individual" ? "peach" : "info"}
+            className="whitespace-nowrap px-3 py-1.5 text-caption font-semibold"
+          >
             {row.employer_type === "individual" ? "حقیقی" : "حقوقی"}
-          </span>
+          </StatusChip>
         ),
       },
       {

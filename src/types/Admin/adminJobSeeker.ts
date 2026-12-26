@@ -1,4 +1,16 @@
 
+import type {
+  AdminCorrectionHistoryItem,
+  AdminFieldIssue,
+} from "./adminCorrectionHistory";
+
+export type {
+  AdminCorrectionHistoryItem,
+  AdminFieldIssue,
+};
+
+// Admin Status
+
 export type AdminReviewStatus =
   | "pending"
   | "approved"
@@ -10,10 +22,7 @@ export type AdminListStatus =
 
 export type AdminGender = "male" | "female";
 
-export interface AdminFieldIssue {
-  field: string;
-  message: string;
-}
+// Admin Job Seeker
 
 export interface AdminJobSeeker {
   id: number;
@@ -28,24 +37,34 @@ export interface AdminJobSeeker {
   province: string;
   postal_code: string;
   interests: string[];
+
   signup_status: string;
+
   admin_approval_status: AdminReviewStatus;
   admin_approved: boolean;
   admin_approved_parent: boolean;
+
   parent_approval_required: boolean;
   parent_connected: boolean;
   parent_id: number | null;
   parent_relationship: string | null;
+
   has_identity_document: boolean;
   has_verification_video: boolean;
+
   admin_review_message: string | null;
   admin_reviewed_at: string | null;
+
   correction_attempts: number;
-  created_at: string;
   field_issues: AdminFieldIssue[];
+  correction_history?: AdminCorrectionHistoryItem[];
+
+  created_at: string;
 }
 
 export type AdminJobSeekerDetail = AdminJobSeeker;
+
+// Job Seeker List
 
 export interface AdminJobSeekerListResponse {
   data: AdminJobSeeker[];
@@ -57,6 +76,8 @@ export interface AdminJobSeekerListParams {
   limit?: number;
   offset?: number;
 }
+
+// Private Documents
 
 export interface AdminPrivateDocumentResponse {
   url: string;
@@ -83,4 +104,26 @@ export interface AdminReviewActionResponse<T> {
   status: "approved" | "rejected";
   data?: T;
   message?: string;
+  correction_history?: AdminCorrectionHistoryItem[];
+}
+
+export interface AdminJobSeekerReviewResponse
+  extends AdminReviewActionResponse<AdminJobSeeker> {}
+
+// Signup Correction Fields
+
+export interface AdminSignupCorrectionField {
+  field: string;
+  label_en: string;
+  label_fa: string;
+  reviewable: boolean;
+  is_file: boolean;
+  multipart_fields?: string[];
+}
+
+export interface AdminSignupCorrectionFields {
+  job_seeker: AdminSignupCorrectionField[];
+  parent: AdminSignupCorrectionField[];
+  individual_employer: AdminSignupCorrectionField[];
+  legal_employer: AdminSignupCorrectionField[];
 }

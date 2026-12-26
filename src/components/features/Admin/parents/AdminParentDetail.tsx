@@ -9,11 +9,11 @@ import {
   reviewAdminParent,
 } from "@/services/Admin/adminReviewService";
 
-import type { AdminParent } from "@/types/Admin/adminParent";
-
 import type {
-  AdminReviewActionResponse,
-} from "@/types/Admin/adminJobSeeker";
+  AdminParentDetail,
+  AdminParentReviewRequest,
+  AdminParentReviewResponse,
+} from "@/types/Admin/adminParent";
 
 import {
   formatDateTime,
@@ -36,7 +36,7 @@ export function AdminParentDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [data, setData] = useState<AdminParent | null>(null);
+  const [data, setData] = useState<AdminParentDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,7 +65,7 @@ export function AdminParentDetail() {
   }, [fetchData]);
 
   const handleReviewSuccess = (
-    response: AdminReviewActionResponse<AdminParent>,
+    response: AdminParentReviewResponse,
   ) => {
     if (!response.data && response.status === "rejected") {
       navigate(-1);
@@ -172,19 +172,6 @@ export function AdminParentDetail() {
 
         {/* مدارک والد */}
         <AdminDetailSection title="مدارک والد">
-          <AdminInfoGrid
-            items={[
-              {
-                label: "دارای مدرک هویتی",
-                value: yesNo(data.has_identity_document),
-              },
-              {
-                label: "دارای ویدیوی رضایت",
-                value: yesNo(data.has_consent_video),
-              },
-            ]}
-          />
-
           <div className="mt-4 flex flex-wrap gap-4">
             <AdminDocumentLink
               title="مشاهده مدرک هویتی"
@@ -204,7 +191,7 @@ export function AdminParentDetail() {
           </div>
         </AdminDetailSection>
 
-        {/* سابقه بررسی */}
+        {/* آخرین سابقه بررسی */}
         <AdminDetailReview
           message={data.admin_review_message}
           reviewedAt={formatDateTime(data.admin_reviewed_at)}
@@ -212,8 +199,76 @@ export function AdminParentDetail() {
           fieldIssues={data.field_issues ?? []}
         />
 
+        {/* تاریخچه درخواست‌های اصلاح */}
+        {data.admin_approval_status !== "rejected" &&
+          data.correction_history &&
+          data.correction_history.length > 0 && (
+            <AdminDetailSection
+              title="تاریخچه درخواست‌های اصلاح"
+              description="سوابق درخواست‌های اصلاح ثبت‌شده توسط مدیر برای این والد"
+            >
+              <div className="space-y-3">
+                {data.correction_history.map((item, index) => (
+                  <div
+                    key={`${item.reviewed_at}-${index}`}
+                    className="rounded-xl border border-border-soft bg-white p-3 md:p-4"
+                  >
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-label font-bold text-ocean-3">
+                        درخواست اصلاح شماره {item.correction_attempts}
+                      </span>
+
+                      <span className="text-caption text-charcoal-2">
+                        {formatDateTime(item.reviewed_at)}
+                      </span>
+                    </div>
+
+                    {item.review_message && (
+                      <div className="mb-3 rounded-lg bg-brand-peach-pale p-3">
+                        <p className="mb-1 text-caption font-semibold text-charcoal">
+                          پیام مدیر
+                        </p>
+
+                        <p className="whitespace-pre-wrap text-caption leading-6 text-charcoal-1">
+                          {item.review_message}
+                        </p>
+                      </div>
+                    )}
+
+                    {item.field_issues.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-caption font-semibold text-charcoal">
+                          موارد اعلام‌شده برای اصلاح
+                        </p>
+
+                        {item.field_issues.map((issue, issueIndex) => (
+                          <div
+                            key={`${issue.field}-${issueIndex}`}
+                            className="rounded-lg border border-border-soft px-3 py-2"
+                          >
+                            <p className="text-caption font-semibold text-ocean-3">
+                              {issue.field}
+                            </p>
+
+                            <p className="mt-1 whitespace-pre-wrap text-caption leading-6 text-charcoal-1">
+                              {issue.message}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </AdminDetailSection>
+          )}
+
         {/* پنل تصمیم مدیر */}
-        <AdminReviewPanel<AdminParent>
+        <AdminReviewPanel<
+          AdminParentDetail,
+          AdminParentReviewRequest,
+          AdminParentReviewResponse
+        >
           entityType="parent"
           status={data.admin_approval_status}
           correctionAttempts={data.correction_attempts}

@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 
 interface AdminInfoItem {
@@ -12,17 +11,17 @@ interface AdminInfoGridProps {
 
 export function AdminInfoGrid({ items }: AdminInfoGridProps) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {items.map((item, index) => (
         <div
           key={`${item.label}-${index}`}
-          className="group min-w-0 rounded-xl border border-border-decorative bg-background-page p-4 transition-all duration-200 hover:border-ocean-6 hover:bg-surface-hover"
+          className="group min-w-0 rounded-lg border border-ocean-7/60 border-r-[3px] border-r-brand-peach bg-ocean-8/50 px-3 py-2 transition-colors duration-200 hover:border-ocean-5 hover:bg-brand-peach-soft"
         >
-          <p className="mb-2 text-caption font-medium leading-5 text-text-secondary">
+          <p className="mb-1 text-caption font-medium leading-5 text-ocean-2">
             {item.label}
           </p>
 
-          <div className="break-words text-body font-semibold leading-7 text-text-primary">
+          <div className="break-words text-label font-bold leading-6 text-charcoal">
             {item.value ?? "—"}
           </div>
         </div>

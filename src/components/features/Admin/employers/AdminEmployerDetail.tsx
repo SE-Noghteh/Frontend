@@ -12,18 +12,15 @@ import {
 import type {
   AdminEmployerDetail,
   AdminEmployerDocumentKind,
+  AdminEmployerReviewRequest,
+  AdminEmployerReviewResponse,
 } from "@/types/Admin/adminEmployer";
-
-import type {
-  AdminReviewActionResponse,
-} from "@/types/Admin/adminJobSeeker";
 
 import {
   formatDateTime,
   formatGender,
   formatEmployerType,
   formatReviewStatus,
-  formatDocumentList,
 } from "@/utils/Admin/adminFormatters";
 
 import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
@@ -83,7 +80,7 @@ export function AdminEmployerDetail() {
   }, [fetchData]);
 
   const handleReviewSuccess = (
-    response: AdminReviewActionResponse<AdminEmployerDetail>,
+    response: AdminEmployerReviewResponse,
   ) => {
     if (!response.data && response.status === "rejected") {
       navigate(-1);
@@ -163,6 +160,10 @@ export function AdminEmployerDetail() {
     ? data.individual!.field_issues ?? []
     : data.legal!.field_issues ?? [];
 
+  const correctionHistory = isIndividual
+    ? data.individual!.correction_history ?? []
+    : data.legal!.correction_history ?? [];
+
   return (
     <AdminPageContainer>
       <AdminPageHeader
@@ -192,10 +193,6 @@ export function AdminEmployerDetail() {
                 value: formatEmployerType(data.employer_type),
               },
               {
-                label: "وضعیت بررسی",
-                value: formatReviewStatus(data.review_status),
-              },
-              {
                 label: "تعداد مدارک موجود",
                 value: availableDocuments.length,
               },
@@ -209,7 +206,6 @@ export function AdminEmployerDetail() {
             <AdminDetailSection title="اطلاعات شخصی کارفرمای حقیقی">
               <AdminInfoGrid
                 items={[
-                  { label: "شناسه پروفایل", value: data.individual.id },
                   { label: "نام", value: data.individual.first_name },
                   {
                     label: "نام خانوادگی",
@@ -224,12 +220,6 @@ export function AdminEmployerDetail() {
                   {
                     label: "کد ملی",
                     value: data.individual.national_code,
-                  },
-                  {
-                    label: "نوع کارفرما در پروفایل",
-                    value: formatEmployerType(
-                      data.individual.employer_type,
-                    ),
                   },
                   {
                     label: "دارای قیم قانونی",
@@ -293,16 +283,6 @@ export function AdminEmployerDetail() {
                       data.individual.review_status,
                     ),
                   },
-                  {
-                    label: "تعداد دفعات اصلاح",
-                    value: data.individual.correction_attempts,
-                  },
-                  {
-                    label: "تاریخ آخرین بررسی",
-                    value: formatDateTime(
-                      data.individual.admin_reviewed_at,
-                    ),
-                  },
                 ]}
               />
             </AdminDetailSection>
@@ -315,7 +295,6 @@ export function AdminEmployerDetail() {
             <AdminDetailSection title="اطلاعات ثبتی شرکت">
               <AdminInfoGrid
                 items={[
-                  { label: "شناسه پروفایل", value: data.legal.id },
                   { label: "نام شرکت", value: data.legal.company_name },
                   {
                     label: "شناسه ملی شرکت",
@@ -332,10 +311,6 @@ export function AdminEmployerDetail() {
                   {
                     label: "نوع شخصیت حقوقی",
                     value: data.legal.legal_entity_type,
-                  },
-                  {
-                    label: "نوع کارفرما در پروفایل",
-                    value: formatEmployerType(data.legal.employer_type),
                   },
                 ]}
               />
@@ -354,9 +329,7 @@ export function AdminEmployerDetail() {
                   },
                   {
                     label: "جنسیت نماینده",
-                    value: formatGender(
-                      data.legal.representative_gender,
-                    ),
+                    value: formatGender(data.legal.representative_gender),
                   },
                   {
                     label: "کد ملی نماینده",
@@ -421,31 +394,79 @@ export function AdminEmployerDetail() {
                     label: "وضعیت بررسی پروفایل",
                     value: formatReviewStatus(data.legal.review_status),
                   },
-                  {
-                    label: "تعداد دفعات اصلاح",
-                    value: data.legal.correction_attempts,
-                  },
-                  {
-                    label: "تاریخ آخرین بررسی",
-                    value: formatDateTime(data.legal.admin_reviewed_at),
-                  },
                 ]}
               />
             </AdminDetailSection>
           </>
         ) : null}
 
+        {/* تاریخچه درخواست‌های اصلاح */}
+        {reviewStatus !== "rejected" &&
+          correctionHistory.length > 0 && (
+          <AdminDetailSection title="تاریخچه درخواست‌های اصلاح">
+            <div className="space-y-4">
+              {correctionHistory.map((item, index) => (
+                <div
+                  key={`${item.reviewed_at}-${index}`}
+                  className="rounded-xl border border-border-decorative bg-surface-card p-4"
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-text-primary">
+                      درخواست اصلاح شماره {index + 1}
+                    </span>
+
+                    <span className="text-xs text-text-secondary">
+                      {formatDateTime(item.reviewed_at)}
+                    </span>
+                  </div>
+
+                  <p className="mb-3 text-sm text-text-secondary">
+                    تعداد دفعات اصلاح تا این مرحله:{" "}
+                    <span className="font-semibold text-text-primary">
+                      {item.correction_attempts}
+                    </span>
+                  </p>
+
+                  {item.review_message && (
+                    <div className="mb-3 rounded-lg bg-surface-secondary p-3">
+                      <p className="mb-1 text-xs font-semibold text-text-primary">
+                        پیام مدیر
+                      </p>
+                      <p className="whitespace-pre-wrap text-sm text-text-secondary">
+                        {item.review_message}
+                      </p>
+                    </div>
+                  )}
+
+                  {item.field_issues?.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-text-primary">
+                        موارد نیازمند اصلاح
+                      </p>
+
+                      {item.field_issues.map((issue, issueIndex) => (
+                        <div
+                          key={`${issue.field}-${issueIndex}`}
+                          className="rounded-lg border border-border-decorative p-3"
+                        >
+                          <p className="text-sm font-medium text-text-primary">
+                            {issue.field}
+                          </p>
+                          <p className="mt-1 text-sm text-text-secondary">
+                            {issue.message}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </AdminDetailSection>
+        )}
+
         {/* فهرست مدارک */}
         <AdminDetailSection title="فهرست مدارک موجود">
-          <AdminInfoGrid
-            items={[
-              {
-                label: "مدارک اعلام‌شده توسط سرور",
-                value: formatDocumentList(availableDocuments),
-              },
-            ]}
-          />
-
           {validDocuments.length > 0 ? (
             <div className="mt-4 flex flex-wrap gap-4">
               {validDocuments.map((kind) => (
@@ -466,7 +487,11 @@ export function AdminEmployerDetail() {
           )}
         </AdminDetailSection>
 
-        <AdminReviewPanel<AdminEmployerDetail>
+        <AdminReviewPanel<
+          AdminEmployerDetail,
+          AdminEmployerReviewRequest,
+          AdminEmployerReviewResponse
+        >
           entityType={
             isIndividual
               ? "individual-employer"
