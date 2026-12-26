@@ -6,7 +6,6 @@ import {
   Briefcase,
   UserRound,
   ShieldCheck,
-  Settings,
 } from "lucide-react";
 
 import "./roleSelection.css";
@@ -41,14 +40,6 @@ const roles = [
     image: "/images/login-images/jobseeker-auth-photo.webp",
     login: "/parent/login",
     signup: "/parent/signup",
-  },
-  {
-    id: "admin",
-    title: "مدیر سیستم",
-    icon: Settings,
-    image: "/images/login-images/employer-auth-photo.webp",
-    login: "/adminlogin",
-    signup: null,
   },
 ] as const;
 

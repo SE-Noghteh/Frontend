@@ -13,12 +13,12 @@ import {
 import type {
   AdminJobSeeker,
   AdminReviewActionResponse,
+  AdminReviewRequest,
 } from "@/types/Admin/adminJobSeeker";
 
 import {
   formatDateTime,
   formatGender,
-  formatSignupStatus,
   formatParentRelationship,
 } from "@/utils/Admin/adminFormatters";
 
@@ -68,8 +68,6 @@ export function AdminJobSeekerDetail() {
   const handleReviewSuccess = (
     response: AdminReviewActionResponse<AdminJobSeeker>,
   ) => {
-    // اگر پاسخ نهایی رد حساب باشد و سرور داده‌ای برنگرداند،
-    // به صفحه قبلی برمی‌گردیم.
     if (!response.data && response.status === "rejected") {
       navigate(-1);
       return;
@@ -92,18 +90,19 @@ export function AdminJobSeekerDetail() {
     );
   }
 
-  // تا زمانی که والد به حساب کارجو متصل نشده باشد،
-  // امکان بررسی و تغییر وضعیت کارجو وجود ندارد.
   const disabledReviewReason =
     data.parent_approval_required && !data.parent_connected
       ? "این کارجو نیازمند اتصال به والد است. تا زمانی که والد ثبت‌نام خود را تکمیل نکرده و به حساب کارجو متصل نشده باشد، امکان بررسی و ثبت تصمیم وجود ندارد."
       : undefined;
 
+  // جلوگیری از خطا در صورت نبود تاریخچه یا فیلدهای اختیاری آن
+  const correctionHistory = data.correction_history ?? [];
+
   return (
     <AdminPageContainer>
       <AdminPageHeader
         title={`${data.first_name} ${data.last_name}`}
-        description="تمام اطلاعات و مدارک کارجو"
+        description="اطلاعات حساب، مدارک و وضعیت بررسی کارجو"
         action={
           <Button
             type="button"
@@ -117,8 +116,7 @@ export function AdminJobSeekerDetail() {
         }
       />
 
-      <div className="space-y-6">
-        {/* اطلاعات پایه */}
+      <div className="space-y-4">
         <AdminDetailSection title="اطلاعات پایه">
           <AdminInfoGrid
             items={[
@@ -129,15 +127,10 @@ export function AdminJobSeekerDetail() {
                 label: "تاریخ و ساعت ایجاد حساب",
                 value: formatDateTime(data.created_at),
               },
-              {
-                label: "وضعیت ثبت‌نام",
-                value: formatSignupStatus(data.signup_status),
-              },
             ]}
           />
         </AdminDetailSection>
 
-        {/* اطلاعات شخصی و هویتی */}
         <AdminDetailSection title="اطلاعات شخصی و هویتی">
           <AdminInfoGrid
             items={[
@@ -149,7 +142,6 @@ export function AdminJobSeekerDetail() {
           />
         </AdminDetailSection>
 
-        {/* اطلاعات محل سکونت */}
         <AdminDetailSection title="اطلاعات محل سکونت">
           <AdminInfoGrid
             items={[
@@ -161,7 +153,6 @@ export function AdminJobSeekerDetail() {
           />
         </AdminDetailSection>
 
-        {/* علاقه‌مندی‌ها */}
         <AdminDetailSection title="علاقه‌مندی‌ها">
           <AdminInfoGrid
             items={[
@@ -173,61 +164,59 @@ export function AdminJobSeekerDetail() {
           />
         </AdminDetailSection>
 
-        {/* اطلاعات والد */}
-        <AdminDetailSection title="اطلاعات والد">
-          <AdminInfoGrid
-            items={[
-              { label: "شناسه والد", value: data.parent_id },
-              {
-                label: "نسبت با والد",
-                value: formatParentRelationship(data.parent_relationship),
-              },
-              {
-                label: "اتصال به والد",
-                value: yesNo(data.parent_connected),
-              },
-              {
-                label: "نیازمند تأیید والد",
-                value: yesNo(data.parent_approval_required),
-              },
-            ]}
-          />
-        </AdminDetailSection>
+        {data.parent_approval_required ? (
+          <AdminDetailSection
+            title="اطلاعات والد"
+            description="اطلاعات اتصال والد و وضعیت تأیید مرتبط با این کارجو"
+          >
+            <AdminInfoGrid
+              items={[
+                { label: "شناسه والد", value: data.parent_id },
+                {
+                  label: "نسبت با والد",
+                  value: formatParentRelationship(data.parent_relationship),
+                },
+                {
+                  label: "اتصال به والد",
+                  value: yesNo(data.parent_connected),
+                },
+              ]}
+            />
+          </AdminDetailSection>
+        ) : (
+          <div className="rounded-xl border border-status-info/20 bg-surface-info px-4 py-3">
+            <p className="text-label font-medium leading-6 text-status-info">
+              این کارجو به دلیل داشتن سن قانونی، نیازی به تأیید والد ندارد.
+            </p>
+          </div>
+        )}
 
-        {/* وضعیت تأیید */}
         <AdminDetailSection title="وضعیت تأیید">
           <AdminInfoGrid
             items={[
               {
-                label: "وضعیت تأیید ادمین",
+                label: "تأیید کارجو توسط ادمین",
                 value: yesNo(data.admin_approved),
               },
-              {
-                label: "وضعیت تأیید والد توسط ادمین",
-                value: yesNo(data.admin_approved_parent),
-              },
+              ...(data.parent_approval_required
+                ? [
+                    {
+                      label: "تأیید والد توسط ادمین",
+                      value: yesNo(data.admin_approved_parent),
+                    },
+                  ]
+                : []),
             ]}
           />
         </AdminDetailSection>
 
-        {/* مدارک کارجو */}
-        <AdminDetailSection title="مدارک کارجو">
-          <AdminInfoGrid
-            items={[
-              {
-                label: "دارای مدرک هویتی",
-                value: yesNo(data.has_identity_document),
-              },
-              {
-                label: "دارای ویدیوی احراز هویت",
-                value: yesNo(data.has_verification_video),
-              },
-            ]}
-          />
-
-          <div className="mt-4 flex flex-wrap gap-4">
+        <AdminDetailSection
+          title="مدارک کارجو"
+          description="برای مشاهده هر مدرک، لینک اختصاصی آن را دریافت کنید."
+        >
+          <div className="flex flex-wrap gap-3">
             <AdminDocumentLink
-              title="مشاهده مدرک هویتی"
+              title="مدرک هویتی"
               available={data.has_identity_document}
               fetchDocument={() =>
                 getAdminJobSeekerIdentityDocument(data.id)
@@ -235,7 +224,7 @@ export function AdminJobSeekerDetail() {
             />
 
             <AdminDocumentLink
-              title="مشاهده ویدیوی احراز هویت"
+              title="ویدیوی احراز هویت"
               available={data.has_verification_video}
               fetchDocument={() =>
                 getAdminJobSeekerVideoDocument(data.id)
@@ -244,7 +233,6 @@ export function AdminJobSeekerDetail() {
           </div>
         </AdminDetailSection>
 
-        {/* سابقه بررسی */}
         <AdminDetailReview
           message={data.admin_review_message}
           reviewedAt={formatDateTime(data.admin_reviewed_at)}
@@ -252,8 +240,76 @@ export function AdminJobSeekerDetail() {
           fieldIssues={data.field_issues ?? []}
         />
 
-        {/* پنل تصمیم مدیر */}
-        <AdminReviewPanel<AdminJobSeeker>
+        {/* تاریخچه درخواست‌های اصلاح */}
+        {data.admin_approval_status !== "rejected" &&
+         correctionHistory.length > 0 && (
+          <AdminDetailSection
+            title="تاریخچه درخواست‌های اصلاح"
+            description="سوابق درخواست‌های اصلاح ثبت‌شده توسط مدیر برای این کارجو"
+          >
+            <div className="space-y-3">
+              {correctionHistory.map((item, index) => {
+                const itemFieldIssues = item.field_issues ?? [];
+
+                return (
+                  <div
+                    key={`${item.reviewed_at}-${index}`}
+                    className="rounded-xl border border-border-soft bg-white p-3 md:p-4"
+                  >
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-label font-bold text-ocean-3">
+                        درخواست اصلاح شماره {item.correction_attempts}
+                      </span>
+
+                      <span className="text-caption text-charcoal-2">
+                        {formatDateTime(item.reviewed_at)}
+                      </span>
+                    </div>
+
+                    {item.review_message && (
+                      <div className="mb-3 rounded-lg bg-brand-peach-pale p-3">
+                        <p className="mb-1 text-caption font-semibold text-charcoal">
+                          پیام مدیر
+                        </p>
+                        <p className="whitespace-pre-wrap text-caption leading-6 text-charcoal-1">
+                          {item.review_message}
+                        </p>
+                      </div>
+                    )}
+
+                    {itemFieldIssues.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-caption font-semibold text-charcoal">
+                          موارد اعلام‌شده برای اصلاح
+                        </p>
+
+                        {itemFieldIssues.map((issue, issueIndex) => (
+                          <div
+                            key={`${issue.field}-${issueIndex}`}
+                            className="rounded-lg border border-border-soft px-3 py-2"
+                          >
+                            <p className="text-caption font-semibold text-ocean-3">
+                              {issue.field}
+                            </p>
+                            <p className="mt-1 whitespace-pre-wrap text-caption leading-6 text-charcoal-1">
+                              {issue.message}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </AdminDetailSection>
+        )}
+
+        <AdminReviewPanel<
+          AdminJobSeeker,
+          AdminReviewRequest,
+          AdminReviewActionResponse<AdminJobSeeker>
+        >
           entityType="job-seeker"
           status={data.admin_approval_status}
           correctionAttempts={data.correction_attempts}

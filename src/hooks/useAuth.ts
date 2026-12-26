@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { clearRoleSession } from "@/services/api/session";
+import { clearRoleSession, rememberExpiry } from "@/services/api/session";
 import { isAxiosError } from "axios";
 
 import {
@@ -134,15 +134,11 @@ export function useAuth() {
         useParentAuthStore.getState().clearSession();
     
         // Save admin token
-        localStorage.setItem(
-          "accessToken",
-          adminResponse.access_token
-        );
-    
-        localStorage.setItem(
-          "adminAccessToken",
-          adminResponse.access_token
-        );
+
+        localStorage.removeItem("accessToken");
+        localStorage.setItem("adminAccessToken", adminResponse.access_token);
+        rememberExpiry("admin", adminResponse.access_token, adminResponse.expires_at);
+        sessionStorage.removeItem("zedlancer:agreement-studio:demo:v1");
     
         localStorage.removeItem("token");
         localStorage.removeItem("access_token");
@@ -194,7 +190,7 @@ export function useAuth() {
       }
     
       // Clear previous admin session
-      localStorage.removeItem("adminAccessToken");
+      clearRoleSession("admin");
     
       useParentAuthStore.getState().clearSession();
     
@@ -203,7 +199,7 @@ export function useAuth() {
         (response as any).access_token;
     
       if (token) {
-        localStorage.setItem("accessToken", token);
+        if (role === "jobseeker") localStorage.setItem("accessToken", token);
     
         if (role === "employer") {
           localStorage.setItem(
@@ -213,6 +209,7 @@ export function useAuth() {
         }
       }
     
+      sessionStorage.removeItem("zedlancer:agreement-studio:demo:v1");
       queryClient.clear();
     
       setUser({
@@ -264,20 +261,15 @@ export function useAuth() {
   // --------------------------------------------------
 
   const logout = () => {
-    localStorage.removeItem("employerAccessToken");
-    localStorage.removeItem("adminAccessToken");
-
+    clearRoleSession("employer");
+    clearRoleSession("jobseeker");
+    clearRoleSession("admin");
     localStorage.removeItem("accessToken");
     localStorage.removeItem("token");
     localStorage.removeItem("access_token");
-
     localStorage.removeItem("employerAccountType");
-
+    sessionStorage.removeItem("zedlancer:agreement-studio:demo:v1");
     clearEmployerSession();
-
-    clearRoleSession("employer");
-    clearRoleSession("jobseeker");
-
     useParentAuthStore.getState().clearSession();
 
     logoutStore();

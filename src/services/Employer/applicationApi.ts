@@ -205,12 +205,13 @@ export async function getApplicantExtras(applicationId: number, token = getEmplo
     const batch = await Promise.allSettled(eligible.slice(i,i+5).map(async row=>{
       let detail=await request<SeekerAgreement>(`/contracts/${row.id}`,token,{signal});
       if(detail.id!==row.id||detail.job_seeker_id!==applicant.job_seeker_id||detail.employer_id!==row.employer_id||detail.job_posting_id!==row.job_posting_id) throw new Error("اطلاعات همکاری معتبر نیست.");
-      if(detail.opportunity_type!=="work"&&detail.opportunity_type!=="internship") return;
+      const opportunityType=detail.opportunity_type;
+      if(opportunityType!=="work"&&opportunityType!=="internship") return;
       // Some agreement details omit approvals. Fetch only this employer's own versions.
       if(detail.status==="in_progress"&&detail.requires_parent_approval!==false&&detail.active_version_id&&!detail.workflow?.versions?.find(v=>v.id===detail.active_version_id)?.approvals){
         try {const versions=await request<NonNullable<NonNullable<SeekerAgreement["workflow"]>["versions"]>>(`/contracts/${row.id}/versions`,token,{signal});if(Array.isArray(versions))detail={...detail,workflow:{...detail.workflow,versions}};} catch {partial=true;}
       }
-      const card: CollaborationCard={contract_id:detail.id,job_posting_id:detail.job_posting_id,title:detail.title,opportunity_type:detail.opportunity_type,status:detail.status};
+      const card: CollaborationCard={contract_id:detail.id,job_posting_id:detail.job_posting_id,title:detail.title,opportunity_type:opportunityType,status:detail.status};
       const e=completionEvidence(detail,card,applicant.job_seeker_id);
       if(!e)return;
       if(!e.detail.workflow?.ratings?.some(employerReview)){

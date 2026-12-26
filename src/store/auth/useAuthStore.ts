@@ -184,7 +184,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: () => {
     clearRoleSession("jobseeker");
 
-    localStorage.removeItem("adminAccessToken");
+    clearRoleSession("admin");
 
     set({
       user: null,

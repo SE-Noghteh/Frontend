@@ -15,7 +15,7 @@ export default function SeekerAdsPage(){
   return <div className="flex flex-col gap-4 lg:gap-5">
     <PageHeader breadcrumb={[{label:"آگهی‌ها",to:"/seeker/ads"},{label:"فهرست"}]} title="آگهی‌ها" subtitle={q.isPending||q.isError?undefined:`${toPersianDigits(q.total)} آگهی مطابق انتخاب شما`}/>
     <SectionCard title="جست‌وجوی آگهی‌ها"><div className="flex flex-col gap-4">
-      <TabPills tabs={TABS} value={q.tab} onChange={q.setTab} ariaLabel="نوع فرصت" variant="filter"/>
+      <TabPills tabs={TABS} value={q.tab} onChange={q.setTab} ariaLabel="نوع فرصت" variant="filter" filterColor="peach"/>
       <AdsToolbar query={q.query} onQueryChange={q.setQuery} sort={q.sort} onSortChange={q.setSort}/>
     </div></SectionCard>
     {q.isPending?<SectionCard>در حال دریافت آگهی‌ها...</SectionCard>:q.isError?<SectionCard><p className="text-label text-error">دریافت آگهی‌ها ناموفق بود.</p><Button variant="secondary" onClick={()=>void q.refetch()}>تلاش مجدد</Button></SectionCard>:!q.ads.length?<AdsEmptyState onClear={q.clearFilters}/>:<ul className="flex flex-col gap-3">{q.ads.map(ad=><li key={ad.id}><AdListItem ad={ad} onToggleSave={q.toggleSaved}/></li>)}</ul>}

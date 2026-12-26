@@ -1,4 +1,3 @@
-
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,6 +10,7 @@ import {
   Video,
 } from "lucide-react";
 
+import { StatusChip } from "@/components/ui/StatusChip";
 import type { AdminParent } from "@/types/Admin/adminParent";
 
 import {
@@ -20,9 +20,7 @@ import {
 import { AdminStatusBadge } from "../shared/AdminStatusBadge";
 
 import {
-  formatDateTime,
   formatParentRelationship,
-  formatReviewStatus,
 } from "@/utils/Admin/adminFormatters";
 
 interface ParentsTableProps {
@@ -45,31 +43,25 @@ function formatDate(date?: string | null) {
 
 function DocumentStatus({ value }: { value: boolean }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-caption font-medium ${
-        value
-          ? "bg-surface-success text-success"
-          : "bg-surface-error text-error"
-      }`}
+    <StatusChip
+      tone={value ? "success" : "error"}
+      icon={<FileCheck2 size={14} />}
+      className="px-2.5 py-1.5 text-caption"
     >
-      <FileCheck2 size={14} />
       {value ? "دارد" : "ندارد"}
-    </span>
+    </StatusChip>
   );
 }
 
 function VideoStatus({ value }: { value: boolean }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-caption font-medium ${
-        value
-          ? "bg-surface-success text-success"
-          : "bg-surface-error text-error"
-      }`}
+    <StatusChip
+      tone={value ? "success" : "error"}
+      icon={<Video size={14} />}
+      className="px-2.5 py-1.5 text-caption"
     >
-      <Video size={14} />
       {value ? "دارد" : "ندارد"}
-    </span>
+    </StatusChip>
   );
 }
 
@@ -129,26 +121,29 @@ export function ParentsTable({ data }: ParentsTableProps) {
         key: "children",
         header: "تعداد فرزندان",
         render: (row) => (
-          <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-ocean-8 px-3 py-1.5 text-caption font-semibold text-ocean-3">
-            <Users size={15} />
+          <StatusChip
+            tone="info"
+            icon={<Users size={15} />}
+            className="whitespace-nowrap px-3 py-1.5 text-caption font-semibold"
+          >
             {row.child_ids.length} فرزند
-          </span>
+          </StatusChip>
         ),
       },
-      {
-        key: "identity_document",
-        header: "مدرک هویتی",
-        render: (row) => (
-          <DocumentStatus value={row.has_identity_document} />
-        ),
-      },
-      {
-        key: "consent_video",
-        header: "ویدئوی رضایت",
-        render: (row) => (
-          <VideoStatus value={row.has_consent_video} />
-        ),
-      },
+      // {
+      //   key: "identity_document",
+      //   header: "مدرک هویتی",
+      //   render: (row) => (
+      //     <DocumentStatus value={row.has_identity_document} />
+      //   ),
+      // },
+      // {
+      //   key: "consent_video",
+      //   header: "ویدئوی رضایت",
+      //   render: (row) => (
+      //     <VideoStatus value={row.has_consent_video} />
+      //   ),
+      // },
       {
         key: "status",
         header: "وضعیت بررسی",

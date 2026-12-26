@@ -1,30 +1,40 @@
-
 import { adminApiClient } from "./adminApiClient";
 
+// Job Seeker types
 import type {
   AdminJobSeeker,
   AdminJobSeekerListParams,
   AdminJobSeekerListResponse,
   AdminPrivateDocumentResponse,
-  AdminReviewRequest,
   AdminReviewActionResponse,
+  AdminReviewRequest,
+  AdminSignupCorrectionFields,
 } from "@/types/Admin/adminJobSeeker";
 
+// Parent types
 import type {
   AdminParent,
+  AdminParentDetail,
   AdminParentListParams,
   AdminParentListResponse,
+  AdminParentReviewRequest,
+  AdminParentReviewResponse,
+  AdminParentDocumentKind,
 } from "@/types/Admin/adminParent";
 
+// Employer types
 import type {
-  AdminEmployer,
   AdminEmployerDetail,
   AdminEmployerListParams,
   AdminEmployerListResponse,
+  AdminEmployerReviewRequest,
+  AdminEmployerReviewResponse,
   AdminEmployerDocumentKind,
 } from "@/types/Admin/adminEmployer";
 
+// --------------------------------------------------
 // Job Seekers
+// --------------------------------------------------
 
 export async function getAdminJobSeekers(
   params: AdminJobSeekerListParams = {},
@@ -91,7 +101,9 @@ export async function reviewAdminJobSeeker(
   return response.data;
 }
 
+// --------------------------------------------------
 // Parents
+// --------------------------------------------------
 
 export async function getAdminParents(
   params: AdminParentListParams = {},
@@ -113,17 +125,18 @@ export async function getAdminParents(
 
 export async function getAdminParentById(
   id: number,
-): Promise<AdminParent> {
-  const response = await adminApiClient.get<AdminParent>(
-    `/admin/parents/${id}`,
-  );
+): Promise<AdminParentDetail> {
+  const response =
+    await adminApiClient.get<AdminParentDetail>(
+      `/admin/parents/${id}`,
+    );
 
   return response.data;
 }
 
 export async function getAdminParentDocument(
   id: number,
-  kind: "identity" | "consent-video",
+  kind: AdminParentDocumentKind,
 ): Promise<AdminPrivateDocumentResponse> {
   const response =
     await adminApiClient.get<AdminPrivateDocumentResponse>(
@@ -135,12 +148,10 @@ export async function getAdminParentDocument(
 
 export async function reviewAdminParent(
   id: number,
-  payload: AdminReviewRequest,
-): Promise<AdminReviewActionResponse<AdminParent>> {
+  payload: AdminParentReviewRequest,
+): Promise<AdminParentReviewResponse> {
   const response =
-    await adminApiClient.post<
-      AdminReviewActionResponse<AdminParent>
-    >(
+    await adminApiClient.post<AdminParentReviewResponse>(
       `/admin/parents/${id}/review`,
       payload,
     );
@@ -148,7 +159,9 @@ export async function reviewAdminParent(
   return response.data;
 }
 
+// --------------------------------------------------
 // Employers
+// --------------------------------------------------
 
 export async function getAdminEmployers(
   params: AdminEmployerListParams = {},
@@ -194,14 +207,25 @@ export async function getAdminEmployerDocument(
 
 export async function reviewAdminEmployer(
   id: number,
-  payload: AdminReviewRequest,
-): Promise<AdminReviewActionResponse<AdminEmployerDetail>> {
+  payload: AdminEmployerReviewRequest,
+): Promise<AdminEmployerReviewResponse> {
   const response =
-    await adminApiClient.post<
-      AdminReviewActionResponse<AdminEmployerDetail>
-    >(
+    await adminApiClient.post<AdminEmployerReviewResponse>(
       `/admin/employers/${id}/review`,
       payload,
+    );
+
+  return response.data;
+}
+
+// --------------------------------------------------
+// Signup Correction Fields
+// --------------------------------------------------
+
+export async function getAdminSignupCorrectionFields(): Promise<AdminSignupCorrectionFields> {
+  const response =
+    await adminApiClient.get<AdminSignupCorrectionFields>(
+      "/admin/signup-correction-fields",
     );
 
   return response.data;

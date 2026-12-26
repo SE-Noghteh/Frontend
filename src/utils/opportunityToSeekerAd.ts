@@ -1,10 +1,21 @@
-import type { Opportunity } from "@/types/Opportunity/opportunity";
+import type { Opportunity, OpportunityAttachment } from "@/types/Opportunity/opportunity";
 import type {
   SeekerAd,
   SeekerAdCategory,
 } from "@/types/Seeker/seeker";
+import { optionalText, textList } from "@/utils/optionalText";
 
-function mapCategory(categoryId: string): SeekerAdCategory {
+type OpportunityInput = {
+  [K in keyof Opportunity]?: Opportunity[K] | null;
+};
+
+type AdSource = Omit<OpportunityInput, "files" | "skills"> & {
+  skills?: (string | null | undefined)[] | null;
+  files?: (Partial<OpportunityAttachment> | null | undefined)[] | null;
+};
+
+function mapCategory(categoryId: string | undefined): SeekerAdCategory {
+  if (!categoryId) return "other";
   if (["graphic", "craft"].includes(categoryId)) return "design";
   if (["video", "audio"].includes(categoryId)) return "video";
   if (["code", "data"].includes(categoryId)) return "programming";
@@ -12,53 +23,61 @@ function mapCategory(categoryId: string): SeekerAdCategory {
 }
 
 export function opportunityToSeekerAd(
-  opportunity: Opportunity,
+  opportunity: AdSource | null | undefined,
   options?: { forRequestStore?: boolean },
-): SeekerAd {
+): SeekerAd | undefined {
+  const id = optionalText(opportunity?.id);
+  if (!opportunity || !id) return undefined;
+
   const kind =
     opportunity.type === "internship" ? "internship" : "work";
 
-  const amountToman = Math.round(opportunity.budget * 1000);
-  const storedId = options?.forRequestStore
-    ? `backend:${opportunity.id}`
-    : opportunity.id;
+  const { budget, durationDays, deadlineInDays } = opportunity;
+  const amountToman = typeof budget === "number" && Number.isFinite(budget)
+    ? Math.round(budget * 1000)
+    : undefined;
+  const employerName = optionalText(opportunity.employerName);
 
   return {
-    id: storedId,
-    sourceOpportunityId: opportunity.id,
-    detailPath: `/seeker/ads/${opportunity.id}`,
-    title: opportunity.title,
+    id: options?.forRequestStore ? `backend:${id}` : id,
+    sourceOpportunityId: id,
+    detailPath: `/seeker/ads/${encodeURIComponent(id)}`,
+    title: optionalText(opportunity.title) ?? "جزئیات آگهی",
     kind,
-    category: mapCategory(opportunity.categoryId),
-    employerName: opportunity.employerName,
+    category: mapCategory(optionalText(opportunity.categoryId)),
+    employerName,
     employerInitial:
-      opportunity.employerInitial ??
-      opportunity.employerName.trim().charAt(0) ??
-      "؟",
-    employerCollabsCount: opportunity.employerCollabsCount,
+      (optionalText(opportunity.employerInitial) ?? employerName)?.charAt(0) || "؟",
+    employerCollabsCount: opportunity.employerCollabsCount ?? undefined,
     budget: kind === "work" ? amountToman : undefined,
     stipend: kind === "internship" ? amountToman : undefined,
-    matchPercent: opportunity.matchPercent,
-    deadline: opportunity.applyDeadline ?? "",
+    matchPercent: opportunity.matchPercent ?? undefined,
+    deadline: optionalText(opportunity.applyDeadline) ?? "",
     publishedAt:
-      opportunity.publishedAt ??
-      opportunity.createdAt ??
+      optionalText(opportunity.publishedAt) ??
+      optionalText(opportunity.createdAt) ??
       "",
     saved: Boolean(opportunity.saved),
-    description: opportunity.description,
-    skills: opportunity.skills,
-    deliverables: opportunity.deliverables,
-    deliveryFormat: opportunity.deliveryFormat,
-    files: opportunity.files?.map((file) => ({
-      name: file.name,
-      meta: file.meta,
-      url: file.url,
-    })),
-    collabDuration: `${opportunity.durationDays} روز`,
-    applicantsCount: opportunity.applicantsCount,
+    description: optionalText(opportunity.description),
+    skills: textList(opportunity.skills),
+    deliverables: optionalText(opportunity.deliverables),
+    deliveryFormat: optionalText(opportunity.deliveryFormat),
+    files: Array.isArray(opportunity.files)
+      ? opportunity.files.flatMap((file) =>
+          file && typeof file === "object" ? [{
+            name: optionalText(file.name) ?? "فایل پیوست",
+            meta: optionalText(file.meta) ?? "",
+            url: optionalText(file.url),
+          }] : [],
+        )
+      : undefined,
+    collabDuration: typeof durationDays === "number" && Number.isFinite(durationDays)
+      ? `${durationDays} روز`
+      : undefined,
+    applicantsCount: opportunity.applicantsCount ?? undefined,
     application:
       opportunity.acceptingApplications === false ||
-      opportunity.deadlineInDays < 0
+      (typeof deadlineInDays === "number" && deadlineInDays < 0)
         ? "expired"
         : "open",
   };

@@ -1,16 +1,24 @@
 /** Reuse the public header, keeping the existing responsive dashboard sidebar. */
 import { useEffect } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Header } from "@/components/shared/Header/Header";
 import { Sidebar } from "@/components/shared/Sidebar/Sidebar";
 import { ToastViewport } from "@/components/ui/ToastViewport";
+import { Button } from "@/components/ui/Button";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { employerSidebarItems, employerBottomBarItems } from "@/data/employerSidebarItems";
 import { useSidebar } from "@/hooks/useSidebar";
 import { useToastStore } from "@/store/ui/useToastStore";
+import { getEmployerSignupTracking } from "@/services/Auth/employerAuthService";
+import { employerReviewOptions } from "@/services/Auth/accountReviewQueries";
+import { getRoleToken } from "@/services/api/session";
 import "@/styles/employerDashboard.css";
 
-const employerRoutes: Record<string, string> = { home: "/employer", ads: "/employer/ads", collabs: "/employer/collabs", chat: "/employer/chat", calendar: "/employer/calendar", wallet: "/employer/wallet", support: "/support" };
+const employerRoutes: Record<string, string> = { home: "/employer", profile: "/employer/profile", ads: "/employer/ads", agreements: "/employer/agreements", collabs: "/employer/collabs", chat: "/employer/chat", calendar: "/employer/calendar", wallet: "/employer/wallet", support: "/support" };
 function getActiveKey(pathname: string): string {
+  if (pathname.startsWith("/employer/agreements")) return "agreements";
+  if (pathname.startsWith("/employer/profile")) return "profile";
   // Collaboration detail URLs remain compatible with links from the ads page.
   if (/^\/employer\/(?:collabs(?:\/|$)|ads\/[^/]+\/collaboration(?:\/|$))/.test(pathname)) return "collabs";
   if (/^\/employer\/ads(?:\/|$)/.test(pathname)) return "ads";
@@ -20,6 +28,38 @@ function getActiveKey(pathname: string): string {
   return "home";
 }
 export default function EmployerDashboardLayout() {
+  const { pathname, search, hash } = useLocation();
+  const token = getRoleToken("employer");
+  const review = useQuery(employerReviewOptions(token));
+  const params = new URLSearchParams({ returnTo: pathname + search + hash });
+  const statusPath = `/employer/status?${params}`;
+
+  if (!token) {
+    return <Navigate to={getEmployerSignupTracking() ? statusPath : `/employerlogin?${params}`} replace />;
+  }
+  if (review.isPending) return <div aria-busy="true" className="min-h-svh bg-background-page" />;
+  if (review.isError) {
+    return (
+      <div className="mx-auto max-w-lg p-6" dir="rtl">
+        <SectionCard>
+          <p role={review.isError ? "alert" : "status"} className="text-label text-text-secondary">
+            دریافت وضعیت حساب ناموفق بود.
+          </p>
+          {review.isError && (
+            <Button className="mt-4" onClick={() => void review.refetch()} disabled={review.isFetching}>
+              تلاش دوباره
+            </Button>
+          )}
+        </SectionCard>
+      </div>
+    );
+  }
+  if (review.data.status !== "approved") return <Navigate to={statusPath} replace />;
+
+  return <EmployerDashboard />;
+}
+
+function EmployerDashboard() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { collapsed, drawerOpen, expanded, toggle, closeDrawer } = useSidebar();

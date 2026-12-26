@@ -23,6 +23,8 @@ export interface RoleStyle {
   bar: string;
 }
 
+export type AccountRole = UserRole | "admin";
+
 export const ROLE_ORDER: UserRole[] = ["seeker", "employer", "parent"];
 
 export const ROLE_STYLES: Record<UserRole, RoleStyle> = {
@@ -55,5 +57,19 @@ export const ROLE_STYLES: Record<UserRole, RoleStyle> = {
     solidHover: "hover:bg-green-2",
     text: "text-green-2",
     bar: "bg-green-3",
+  },
+};
+
+export const ACCOUNT_ROLE_STYLES: Record<AccountRole, RoleStyle> = {
+  ...ROLE_STYLES,
+  admin: {
+    name: "مدیر سیستم",
+    dot: "bg-text-secondary",
+    soft: "bg-background-page",
+    chip: "bg-background-page text-text-secondary",
+    solid: "bg-text-secondary text-white",
+    solidHover: "hover:bg-text-primary",
+    text: "text-text-secondary",
+    bar: "bg-text-secondary",
   },
 };

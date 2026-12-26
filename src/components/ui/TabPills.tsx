@@ -10,10 +10,20 @@ interface TabPillsProps<T extends string> {
   ariaLabel: string;
   variant?: "pill" | "underline" | "filter";
   disabled?: boolean;
+  filterColor?: "green" | "peach";
 }
 
-export function TabPills<T extends string>({ tabs, value, onChange, ariaLabel, variant = "pill", disabled = false }: TabPillsProps<T>) {
+export function TabPills<T extends string>({ tabs, value, onChange, ariaLabel, variant = "pill", disabled = false, filterColor = "green" }: TabPillsProps<T>) {
   if (variant === "filter") {
+    const filterClasses = filterColor === "peach"
+      ? {
+          active: "border-peach-4 bg-peach-7 text-peach-2 hover:bg-peach-6",
+          inactive: "border-border-soft bg-white text-text-secondary hover:border-peach-4 hover:bg-peach-8 hover:text-peach-2",
+        }
+      : {
+          active: "border-green-4 bg-green-7 text-green-2 hover:bg-green-6",
+          inactive: "border-border-soft bg-white text-text-secondary hover:border-green-5 hover:bg-green-8 hover:text-green-2",
+        };
     return (
       <div dir="rtl" role="group" aria-label={ariaLabel} className="flex w-fit min-w-0 max-w-full flex-wrap items-center gap-2">
         {tabs.map(tab => {
@@ -27,9 +37,7 @@ export function TabPills<T extends string>({ tabs, value, onChange, ariaLabel, v
               onClick={() => onChange(tab.value)}
               className={cn(
                 "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-60",
-                active
-                  ? "border-green-4 bg-green-7 text-green-2 hover:bg-green-6"
-                  : "border-border-soft bg-white text-text-secondary hover:border-green-5 hover:bg-green-8 hover:text-green-2",
+                active ? filterClasses.active : filterClasses.inactive,
               )}
             >
               {tab.label}

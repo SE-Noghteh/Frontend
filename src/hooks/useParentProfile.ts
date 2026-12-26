@@ -1,7 +1,8 @@
+import { getRoleToken } from "@/services/api/session";
+import { parentProfileOptions } from "@/services/Auth/accountReviewQueries";
 import { useQuery } from "@tanstack/react-query";
 
 import {
-  getParentProfile,
   getParentSignupForm,
   getParentSignupStatus,
   getStoredParentSignupTrackingCode,
@@ -12,11 +13,7 @@ export const parentSignupFormKey = ["parent", "signup-form"] as const;
 export const parentSignupStatusKey = ["parent", "signup-status"] as const;
 
 export function useParentProfile() {
-  return useQuery({
-    queryKey: parentProfileKey,
-    queryFn: getParentProfile,
-    retry: false,
-  });
+  return useQuery(parentProfileOptions());
 }
 
 /**
@@ -25,7 +22,8 @@ export function useParentProfile() {
  */
 export function useParentSignupForm() {
   return useQuery({
-    queryKey: parentSignupFormKey,
+    queryKey: [...parentSignupFormKey, getRoleToken("parent")],
+    enabled: Boolean(getRoleToken("parent")),
     queryFn: getParentSignupForm,
     retry: false,
     refetchOnMount: "always",
@@ -41,7 +39,7 @@ export function useParentSignupStatus() {
   const trackingCode = getStoredParentSignupTrackingCode();
 
   return useQuery({
-    queryKey: parentSignupStatusKey,
+    queryKey: [...parentSignupStatusKey, trackingCode],
     queryFn: getParentSignupStatus,
     enabled: Boolean(trackingCode),
     retry: false,

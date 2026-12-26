@@ -132,6 +132,7 @@ export const useSeekerStore = create<SeekerState>(
         opportunity,
         { forRequestStore: true },
       );
+      if (!ad) return "";
 
       const id = `backend-request-${Date.now()}`;
 
@@ -140,7 +141,7 @@ export const useSeekerStore = create<SeekerState>(
         adId: ad.id,
         sourceOpportunityId: opportunity.id,
         title: opportunity.title,
-        employerName: opportunity.employerName,
+        employerName: ad.employerName,
         sentAt: TODAY,
         message,
         employerStatus: "reviewing",

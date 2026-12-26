@@ -7,6 +7,7 @@ interface AdKindStepProps {
   value: EmployerAdKind | "";
   onChange: (value: EmployerAdKind) => void;
   disabled?: boolean;
+  error?: string;
 }
 
 const OPTIONS = [
@@ -28,6 +29,7 @@ export function AdKindStep({
   value,
   onChange,
   disabled = false,
+  error,
 }: AdKindStepProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -74,6 +76,7 @@ export function AdKindStep({
                   value={option.value}
                   checked={selected}
                   disabled={disabled}
+                  aria-invalid={Boolean(error)}
                   onChange={() => onChange(option.value)}
                   className="accent-blue"
                 />
@@ -100,6 +103,8 @@ export function AdKindStep({
         })}
 
       </div>
+
+      {error && <p role="alert" className="text-caption text-error">{error}</p>}
 
       {disabled && (
         <div className="mt-2 flex items-center gap-3 rounded-xl border border-border-soft bg-background-page px-4 py-3">

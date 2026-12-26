@@ -90,6 +90,7 @@ export function JobSeekerRegisterForm() {
           onPrev={handlePrevStep}
           defaultValues={formData}
           basicData={formData}
+          isUnder18={isUnder18}
         />
       </div>
 
