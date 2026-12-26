@@ -8,11 +8,12 @@ export type Extension = {id:string; actor:Role; target:string; old:string; next:
 export type Milestone = { id: string; title: string; output: string; criteria?: string; deadline: string; percent: number; status: "pending" | "submitted" | "revision" | "approved"; files: string[]; feedback: string; history?:DeliveryRecord[] };
 export type Comment = { id: string; field: string; label: string; text: string; revision: number; original: string; status?: "accepted" | "rejected"; reason?: string };
 export type Draft = {
-  internship?: { unpaid:boolean }; title: string; generalOutput: string; versioned: boolean; cancelled?: boolean; cancelledBy?: Role; cancelReason?: string;
+  internship?: { unpaid:boolean; mode?:string; onsite?:Record<string,string> }; title: string; generalOutput: string; versioned: boolean; cancelled?: boolean; cancelledBy?: Role; cancelReason?: string;
   messages?: {role:Role;text:string}[]; terms: Terms; milestones: Milestone[];
   stage: 0 | 2 | 3; turn: Role | "parent"; revision: number; comments: Comment[];
   termsAccepted: boolean; signed: Record<Role, boolean>; parentRequired: boolean; parentSigned: boolean; parentFeedback?: string;
   extensions?:Extension[]; tickets?:{id:string; actor:Role; kind:string; text:string; at:string}[];
+  closedEarly?: {at:string;reason:string;released:number};
   funded: boolean; ratings: Partial<Record<Role, { score: number; text: string }>>;
 };
 export type DraftSeed = {title:string; amount?:number; start?:string; end?:string; deliverables?:string; parentRequired?:boolean; payment?:Payment};
@@ -40,17 +41,17 @@ export function validation(d: Draft): string {
   if (!d.generalOutput.trim() && !d.versioned) return "خروجی کلی پروژه را وارد کنید.";
   if (!d.milestones.length || (!d.versioned && d.milestones.length!==1)) return "برنامه تحویل معتبر نیست.";
   for (const [i,m] of d.milestones.entries()) { const issue=milestoneIssues(d,m,i); if(issue.length) return d.versioned ? `نسخه ${fa(i+1)}: ${issue[0]}` : issue[0]; }
-  if(d.versioned && !d.internship?.unpaid && (!d.internship || d.terms.payment==="milestones") && d.milestones.reduce((s,m)=>s+m.percent,0)!==100) return "مجموع سهم پرداخت نسخه‌ها باید دقیقاً ۱۰۰٪ باشد.";
+  if(d.versioned && !d.internship?.unpaid && d.milestones.reduce((s,m)=>s+m.percent,0)!==100) return "مجموع سهم پرداخت نسخه‌ها باید دقیقاً ۱۰۰٪ باشد.";
   return "";
 }
 export function milestoneIssues(d:Draft,m:Milestone,i:number):string[] {
  const issues:string[]=[];
  if(!m.title.trim()) issues.push("عنوان نسخه را وارد کنید.");
- if(!m.output.trim()) issues.push("شرح خروجی را وارد کنید.");
- if(d.versioned && !m.criteria?.trim()) issues.push("معیار تأیید را وارد کنید.");
+ if(!d.internship?.unpaid&&!m.output.trim()) issues.push("شرح خروجی را وارد کنید.");
+ if(d.versioned && !d.internship?.unpaid && !m.criteria?.trim()) issues.push("معیار تأیید را وارد کنید.");
  if(!isValidISODate(m.deadline) || m.deadline<d.terms.start || m.deadline>d.terms.end) issues.push("مهلت تحویل باید در بازه قرارداد باشد.");
  else if(i>0 && m.deadline<d.milestones[i-1].deadline) issues.push("مهلت تحویل نباید قبل از نسخه قبلی باشد.");
- if(d.versioned && !d.internship?.unpaid && (!d.internship || d.terms.payment==="milestones") && (!Number.isInteger(m.percent)||m.percent<=0||m.percent>100)) issues.push("سهم پرداخت باید عدد صحیح بین ۱ تا ۱۰۰ باشد.");
+ if(d.versioned && !d.internship?.unpaid && (!Number.isInteger(m.percent)||m.percent<=0||m.percent>100)) issues.push("سهم پرداخت باید عدد صحیح بین ۱ تا ۱۰۰ باشد.");
  return issues;
 }
 export function canCollaborate(d: Draft) {
@@ -64,11 +65,13 @@ export function milestoneAmount(d:Draft,index:number) {
 }
 export function released(d: Draft) {
   if(!canCollaborate(d)||!d.funded) return 0;
+  if(d.closedEarly)return d.closedEarly.released;
   if(d.terms.payment==="end") return d.milestones.every(m=>m.status==="approved")?d.terms.amount:0;
   return d.milestones.reduce((sum,m,i)=>sum+(m.status==="approved"?milestoneAmount(d,i):0),0);
 }
 export function isNegotiating(status?: string) { return status==="awaiting_job_seeker_approval"||status==="awaiting_parent_approval"||["awaiting_work_terms","awaiting_work_terms_approval","awaiting_work_delivery_plan","awaiting_work_delivery_plan_review","awaiting_work_final_approval"].includes(status??""); }
 export function fieldValue(d: Draft, field: string): string {
+  if(field.startsWith("onsite:"))return d.internship?.onsite?.[field.slice(7)]??"";
   if(field==="title") return d.title;
   if(field==="generalOutput") return d.generalOutput;
   if(field==="versioned") return String(d.versioned);
@@ -124,23 +127,32 @@ export function fund(d:Draft,actor:Role):Draft {
 }
 export function submitDelivery(d:Draft,actor:Role,id:string,files:string[],note="",external=false):Draft {
   const m=d.milestones.find(x=>x.status!=="approved");
-  must(canCollaborate(d)&&d.funded&&d.terms.start<=today()&&actor==="seeker"&&m?.id===id&&["pending","revision"].includes(m.status)&&(files.length>0||(external||!!d.internship)&&!!note.trim()),"ارسال خروجی در این وضعیت مجاز نیست.");
+  must(canCollaborate(d)&&!d.closedEarly&&d.funded&&d.terms.start<=today()&&actor==="seeker"&&m?.id===id&&["pending","revision"].includes(m.status)&&(files.length>0||(external||!!d.internship)&&!!note.trim()),"ارسال خروجی در این وضعیت مجاز نیست.");
   return {...d,milestones:d.milestones.map(x=>x.id===id?{...x,status:"submitted",files:[...files],history:[...(x.history??[]),{at:new Date().toISOString(),files:[...files],note,external}]}:x)};
 }
 export function reviewDelivery(d:Draft,actor:Role,id:string,approve:boolean,feedback:string):Draft {
   const m=d.milestones.find(x=>x.status!=="approved");
-  must(canCollaborate(d)&&d.funded&&actor==="employer"&&m?.id===id&&m.status==="submitted"&&(approve||!!feedback.trim()),"بررسی خروجی در این وضعیت مجاز نیست.");
+  must(canCollaborate(d)&&!d.closedEarly&&d.funded&&actor==="employer"&&m?.id===id&&m.status==="submitted"&&(approve||!!feedback.trim()),"بررسی خروجی در این وضعیت مجاز نیست.");
   return {...d,milestones:d.milestones.map(x=>x.id===id?{...x,status:approve?"approved":"revision",feedback,history:x.history?.map((h,i,a)=>i===a.length-1?{...h,review:{at:new Date().toISOString(),approved:approve,feedback}}:h)}:x)};
 }
 
 export function effectiveDeadline(d:Draft,target:string){return [...(d.extensions??[])].reverse().find(e=>e.target===target&&e.status==="accepted")?.next??(target==="project"?d.terms.end:d.milestones.find(m=>m.id===target)?.deadline??"");}
 export function requestExtension(d:Draft,actor:Role,target:string,next:string,reason:string):Draft {
  const old=effectiveDeadline(d,target), i=d.milestones.findIndex(m=>m.id===target);
- must(canCollaborate(d)&&d.milestones.some(m=>m.status!=="approved")&&(target==="project"||i>=0&&d.milestones[i].status!=="approved")&&isValidISODate(next)&&next>old&&!!reason.trim()&&!(d.extensions??[]).some(e=>e.status==="pending"),"درخواست تمدید معتبر نیست یا درخواست دیگری در انتظار بررسی است.");
+ must(canCollaborate(d)&&!d.closedEarly&&d.milestones.some(m=>m.status!=="approved")&&(target==="project"||i>=0&&d.milestones[i].status!=="approved")&&isValidISODate(next)&&next>old&&!!reason.trim()&&!(d.extensions??[]).some(e=>e.status==="pending"),"درخواست تمدید معتبر نیست یا درخواست دیگری در انتظار بررسی است.");
  must(target==="project"||next<=effectiveDeadline(d,"project")&&(i===d.milestones.length-1||next<=effectiveDeadline(d,d.milestones[i+1].id)),"ابتدا مهلت پروژه یا نسخه بعدی را تمدید کنید.");
  return {...d,extensions:[...(d.extensions??[]),{id:crypto.randomUUID(),actor,target,old,next,reason:reason.trim(),status:"pending",at:new Date().toISOString()}]};
 }
 export function decideExtension(d:Draft,actor:Role,id:string,approve:boolean):Draft {
- const e=d.extensions?.find(x=>x.id===id);must(canCollaborate(d)&&!!e&&e.status==="pending"&&e.actor!==actor&&d.milestones.some(m=>m.status!=="approved")&&(e.target==="project"||d.milestones.some(m=>m.id===e.target&&m.status!=="approved")),"بررسی تمدید مجاز نیست.");
+ const e=d.extensions?.find(x=>x.id===id);must(canCollaborate(d)&&!d.closedEarly&&!!e&&e.status==="pending"&&e.actor!==actor&&d.milestones.some(m=>m.status!=="approved")&&(e.target==="project"||d.milestones.some(m=>m.id===e.target&&m.status!=="approved")),"بررسی تمدید مجاز نیست.");
  return {...d,extensions:d.extensions?.map(x=>x.id===id?{...x,status:approve?"accepted":"rejected"}:x)};
+}
+
+// Preview only. Financial settlement must be calculated and authorized by the backend.
+export function closeAfterDeadline(d:Draft,actor:Role,reason:string):Draft{
+ must(canCollaborate(d)&&d.funded&&!d.closedEarly&&actor==="employer"&&today()>=effectiveDeadline(d,"project")&&d.milestones.some(m=>m.status!=="approved")&&!!reason.trim(),"پایان پیش از تکمیل فقط پس از مهلت نهایی و با دلیل مجاز است.");
+ must(!d.milestones.some(m=>m.status==="submitted"),"ابتدا خروجی در انتظار بررسی را تعیین تکلیف کنید.");
+ must(!(d.extensions??[]).some(e=>e.status==="pending"),"ابتدا درخواست تمدید در انتظار را تعیین تکلیف کنید.");
+ const released=d.internship?.unpaid?0:d.milestones.reduce((sum,m,i)=>sum+(m.status==="approved"?milestoneAmount(d,i):0),0);
+ return {...d,closedEarly:{at:new Date().toISOString(),reason:reason.trim(),released}};
 }

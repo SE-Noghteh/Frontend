@@ -4,7 +4,7 @@ export type Stage = { id: string; title: string; output: string; criteria: strin
 export type Terms = { title: string; description: string; start: string; end: string; hours: number; payment: Payment; amount: number; versioned: boolean; stages: Stage[] };
 export type FileRef = { name: string; data: string };
 export type MediaRef = { id:string; name:string; type:string; size:number };
-export type Material = { id: string; title: string; description: string; kind: "text"|"link"|"file"|"video"|"pdf"; url?: string; file?: FileRef; media?:MediaRef; subtitles?:MediaRef; sectionId?:string; content?:string };
+export type Material = { id: string; title: string; description: string; kind: "text"|"link"|"file"|"video"|"pdf"|"mixed"; resources?: { kind:"video"|"pdf"|"file"; media:MediaRef }[]; links?:string[]; url?: string; file?: FileRef; media?:MediaRef; subtitles?:MediaRef; sectionId?:string; content?:string };
 export type LearningSection = {id:string;title:string};
 export type Notice = { id: string; title: string; body: string; at: string };
 export type Remark = { id: string; field: string; body: string; response?: string; accepted?: boolean; revision: number };
@@ -27,11 +27,11 @@ export function validateTerms(t:Terms):string {
   if(t.payment==="stages"&&!t.versioned)return "پرداخت مرحله‌ای به نسخه‌بندی نیاز دارد.";
   if(t.versioned&&!t.stages.length)return "حداقل یک مرحله را وارد کنید.";
   for(const [i,s] of t.stages.entries()) {
-    if(!s.title.trim()||!s.output.trim()||!s.criteria.trim()||!validDate(s.deadline))return "اطلاعات مرحله "+(i+1).toLocaleString("fa")+" ناقص است.";
+    if(!s.title.trim()||!validDate(s.deadline)||(t.payment!=="unpaid"&&(!s.output.trim()||!s.criteria.trim())))return "اطلاعات مرحله "+(i+1).toLocaleString("fa")+" ناقص است.";
     if(s.deadline<t.start||s.deadline>t.end||(i>0&&s.deadline<t.stages[i-1].deadline))return "مهلت مرحله "+(i+1).toLocaleString("fa")+" خارج از ترتیب یا بازه دوره است.";
-    if(t.payment==="stages"&&(!Number.isInteger(s.percent)||s.percent<1||s.percent>100))return "سهم هر مرحله باید بین ۱ تا ۱۰۰ باشد.";
+    if(t.payment!=="unpaid"&&(!Number.isInteger(s.percent)||s.percent<1||s.percent>100))return "سهم هر مرحله باید بین ۱ تا ۱۰۰ باشد.";
   }
-  if(t.payment==="stages"&&t.stages.reduce((a,s)=>a+s.percent,0)!==100)return "مجموع سهم مراحل باید ۱۰۰ درصد باشد.";
+  if(t.versioned&&t.payment!=="unpaid"&&t.stages.reduce((a,s)=>a+s.percent,0)!==100)return "مجموع سهم مراحل باید ۱۰۰ درصد باشد.";
   return "";
 }
 export function stagesOf(t:Terms):Stage[]{return t.versioned?t.stages:[{id:"final",title:"خروجی نهایی دوره",output:t.description,criteria:"تأیید تحقق اهداف دوره توسط کارفرما",deadline:t.end,percent:100}];}

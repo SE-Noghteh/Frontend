@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { applicationToApplicant, decideEmployerApplication, getEmployerApplications } from "@/services/Employer/applicationApi";
-import { FileSearch } from "lucide-react";
+import { FileSearch, GraduationCap, ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { AdDetailHeader, type AdDetailTab } from "@/components/features/EmployerAdDetail/AdDetailHeader";
@@ -99,7 +99,7 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
 
   const previewIds=new Set<string>();
   const activeContract = applicationsQuery.data?.find(item => item.contract_id && !previewIds.has(String(item.contract_id)) && item.contract_status && (isNegotiating(item.contract_status)||["awaiting_work_funding","awaiting_employer_payment", "scheduled", "in_progress"].includes(item.contract_status)));
-  const collaborationUrl = (id: string, negotiation = isNegotiating(applicationsQuery.data?.find(a=>String(a.contract_id)===id)?.contract_status)) => ad.kind==="work" ? `/employer/${negotiation?"agreements":"collabs"}/work/${encodeURIComponent(id)}` : `${negotiation ? "/employer/agreements/"+encodeURIComponent(ad.id) : collaborationPath(ad.id)}?source=backend&kind=${ad.kind}&contractId=${encodeURIComponent(id)}`;
+  const collaborationUrl = (id: string, negotiation = isNegotiating(applicationsQuery.data?.find(a=>String(a.contract_id)===id)?.contract_status)) => ad.kind==="work" ? `/employer/${negotiation?"agreements":"collabs"}/work/${encodeURIComponent(id)}` : negotiation ? `/employer/agreements/${encodeURIComponent(ad.id)}?source=backend&kind=internship&contractId=${encodeURIComponent(id)}` : `/employer/internships/${encodeURIComponent(ad.id)}/${encodeURIComponent(id)}`;
   const setApplicantStatus = useEmployerStore(state => state.setApplicantStatus);
   const showToast = useToastStore(state => state.showToast);
   const publicationToastKey = useRef<string | null>(null);
@@ -170,15 +170,15 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
       onBack={() => navigate("/employer/ads")} onEdit={openEdit} onDelete={openDelete} moveManagementActions={moveManagementActions}
       canViewCollaboration={isBackend ? !!(activeContract || completedContract) : !!localFlow && localFlow.phase !== "cancelled" || hasActiveAgreement} hasActiveAgreement={hasActiveAgreement}
       republishTo={isBackend ? `${republishPath(ad.id)}&source=backend&kind=${ad.kind}` : republishPath(ad.id)} collaborationTo={(activeContract ?? completedContract)?.contract_id ? collaborationUrl(String((activeContract ?? completedContract)!.contract_id)) : `${localFlow&&["agreement","parent"].includes(localFlow.phase)?"/employer/agreements/"+encodeURIComponent(ad.id):collaborationPath(ad.id)}?flow=1`} />
-    {ad.kind==="internship" && <div className="flex items-center justify-between gap-3 rounded-xl border border-border-soft bg-white p-3"><span className="text-label">مدیریت چند کارآموز و محتوای آموزشی در فضای اختصاصی این آگهی</span><Button onClick={()=>navigate("/employer/internships/"+(isBackend?"":"ad-")+encodeURIComponent(ad.id))}>فضای کارآموزی</Button></div>}
+    {ad.kind==="internship" && <button type="button" onClick={()=>navigate("/employer/internships/"+(isBackend?"":"ad-")+encodeURIComponent(ad.id))} className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-green-6 bg-green-8 p-3.5 text-start transition hover:border-green-3 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-focus-ring sm:gap-4 sm:p-4"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white text-green-2 shadow-sm"><GraduationCap size={25}/></span><span className="min-w-0 flex-1"><strong className="block text-body font-bold text-green-2">مدیریت فضای کارآموزی</strong><span className="mt-1 block text-caption leading-6 text-text-secondary">کارآموزان، محتوای آموزشی و اطلاعیه‌های همین آگهی</span></span><span className="flex shrink-0 items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-label font-bold text-blue group-hover:bg-blue group-hover:text-white"><span className="hidden sm:inline">ورود به دوره</span><ArrowLeft size={18}/></span></button>}
     {warning && <Notice tone="warning">{warning}</Notice>}
     {activeTab === "overview" && <AdOverview ad={currentAd} applicantsCount={isBackend ? applicants.length : ad.applicantsCount} newApplicantsCount={isBackend ? applicants.filter(item => item.canDecide).length : ad.newApplicantsCount} applicantsAvailable={!isBackend || applicationsQuery.isSuccess} onViewApplicants={() => setActiveTab("applicants")} remoteAttachments={remoteAttachments} onDownloadRemoteAttachment={file => void handleRemoteDownload(file)}
-      managementActions={moveManagementActions ? <div className="grid min-w-0 grid-cols-2 gap-3">
-        <Button variant="secondary" className="min-w-0" fullWidth onClick={openEdit}>ویرایش آگهی</Button>
-        <Button color="error" variant="secondary" className="min-w-0" fullWidth onClick={openDelete}>حذف آگهی</Button>
+      managementActions={moveManagementActions ? <div className="grid min-w-0 gap-2">
+        <button type="button" onClick={openEdit} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border-soft px-3 py-3 text-label font-medium text-blue transition hover:bg-background-page"><Pencil size={17}/>ویرایش آگهی<ArrowLeft size={15} className="ms-auto"/></button>
+        <button type="button" onClick={openDelete} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border-soft px-3 py-3 text-label font-medium text-error transition hover:bg-error-soft"><Trash2 size={17}/>حذف آگهی<ArrowLeft size={15} className="ms-auto"/></button>
       </div> : undefined} />}
     {activeTab === "applicants" && <>
-      {ad.kind==="internship"&&<Notice tone="info">انتخاب متقاضی کارآموزی، قرارداد مستقل آزمایشی ایجاد می‌کند. پس از تأیید نهایی، فرد در فهرست کارآموزان دوره قرار می‌گیرد.</Notice>}
+      {ad.kind==="internship"&&<Notice tone="info">انتخاب متقاضی کارآموزی، مراحل تنظیم قرارداد او را آغاز می‌کند. پس از تأیید نهایی، فرد در فهرست کارآموزان دوره قرار می‌گیرد.</Notice>}
       {ad.kind!=="internship" && hasActiveAgreement && isOpen && <Notice tone="info">آگهی برای دریافت درخواست باز است. تا تعیین تکلیف توافق فعلی، انتخاب متقاضی دیگری امکان‌پذیر نیست.</Notice>}
       {ad.kind!=="internship" && (localFunded || backendFunded) && <Notice tone="info">پذیرش درخواست برای این آگهی بسته شده است.</Notice>}
       {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} serverSort={isBackend?applicantSort:undefined} onSortChange={isBackend?setApplicantSort:undefined} readOnly={(ad.kind==="internship"&&!isBackend? !internshipOpen : hasActiveAgreement || !isOpen) || (isBackend && (postingRefreshing || applicationsQuery.isFetching))}

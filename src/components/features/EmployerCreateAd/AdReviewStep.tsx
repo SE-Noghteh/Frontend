@@ -59,7 +59,7 @@ export function AdReviewStep({
 
   const months = Number(normalizeDigits(form.internshipDuration));
   const total = Number(normalizeDigits(form.budget));
-  const savedTotal = months > 0 ? Math.max(1, Math.round(total / months)) * months : total;
+  const savedTotal = total;
   const details = [
     ["عنوان", form.title],
     ["دسته‌بندی", form.category],
@@ -99,12 +99,16 @@ export function AdReviewStep({
       form.ageRange,
     ],
     
-    ...(isInternship && form.hasAllowance ? [["روش پرداخت کمک‌هزینه",internshipPerStage(form.deliverables,true)?"به ازای هر مرحله":"پایان دوره"]] : []),
+    ...(isInternship && form.hasAllowance ? [["روش پرداخت کمک‌هزینه",form.internshipReleaseMode==="stages"?"به ازای هر مرحله":"پایان دوره"]] : []),
+    ...(!isInternship?[["روش آزادسازی",form.releaseMode==="end"?"کامل در پایان":"مرحله‌ای"]]:[]),
     ...(isInternship
       ? [
+          ["ظرفیت پذیرش",form.internshipCapacity??"1"],
+          ...(["حضوری","ترکیبی"].includes(form.collaborationMode)?[["سرپرست",form.supervisorName??""],["تماس سرپرست",form.supervisorPhone??""],["محل فعالیت",form.onsiteAddress??""],["روزهای حضور",form.attendanceDays??""],["ساعات حضور",form.attendanceHours??""],["برنامه آموزشی",form.learningProgram??""]]:[]),
+
           ["نحوه برگزاری", form.collaborationMode],
           ["گواهی پایان دوره", form.issuesCertificate ? "دارد" : "ندارد"],
-          ...(form.hasAllowance && savedTotal !== total ? [["توضیح مبلغ", "مبلغ کل برای ثبت به تومان صحیح ماهانه گرد شده است."]] : []),
+
           [
   "مدت دوره",
   `${Number(form.internshipDuration).toLocaleString("fa-IR")} ماه`,

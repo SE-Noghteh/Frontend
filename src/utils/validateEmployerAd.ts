@@ -96,6 +96,12 @@ export function validateEmployerAdStep(
         errors.internshipDuration = "مدت دوره باید عدد صحیح بین ۱ تا ۲۴ ماه باشد";
       }
       if (!["دورکاری", "حضوری", "آنلاین", "ترکیبی"].includes(form.collaborationMode)) errors.collaborationMode = "نحوه برگزاری را انتخاب کنید";
+      const capacity=Number(normalizeDigits(form.internshipCapacity??"1"));
+      if(!Number.isSafeInteger(capacity)||capacity<1)errors.internshipCapacity="ظرفیت باید عدد صحیح مثبت باشد.";
+      if(["حضوری","ترکیبی"].includes(form.collaborationMode)){
+        for(const key of ["onsiteAddress","supervisorName","supervisorPhone","attendanceDays","attendanceHours","learningProgram"] as const)if(!form[key]?.trim())errors[key]="این اطلاعات برای دوره حضوری الزامی است.";
+        if(form.supervisorPhone&&!/^\+?[0-9]{8,15}$/.test(normalizeDigits(form.supervisorPhone).replace(/[\s-]/g,"")))errors.supervisorPhone="شماره تماس معتبر وارد کنید.";
+      }
       if (!validWeeklyHours(form.weeklyHours)) {
         errors.weeklyHours = "ساعت کار هفتگی باید عدد صحیح بین ۱ تا ۱۶۸ باشد";
       }

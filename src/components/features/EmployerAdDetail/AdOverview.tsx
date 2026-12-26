@@ -2,7 +2,7 @@ import { DeliveryPlanSummary } from "@/components/features/Agreement/DeliveryPla
 import { internshipPerStage } from "@/features/internship/adPlan";
 import { serverInternshipModeLabels } from "@/services/Employer/internshipPlan";
 import type { ReactNode } from "react";
-import { Bell, UserRound } from "lucide-react";
+import { Bell, UserRound, ClipboardList, ArrowLeft } from "lucide-react";
 import { SKILL_LEVEL_LABELS, formatWeeklyHours, downloadAttachment } from "@/utils/employerAdFields";
 import { formatAdDeadline, normalizeAdDeadline } from "@/utils/employerAdStatus";
 import { getTodayISO } from "@/utils/dateValidation";
@@ -60,17 +60,18 @@ export function AdOverview({ ad, applicantsCount, newApplicantsCount, onViewAppl
       <SectionCard title="زمان و شرایط"><div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">{[dateRows,conditionRows].map((rows,index) => <dl key={index} className="flex min-w-0 flex-col gap-3">{rows.map(({label,value}) => <div key={label} className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-3 text-caption"><dt className="break-words text-text-secondary">{label}</dt><dd className="min-w-0 break-words font-medium text-text-primary">{value || "—"}</dd></div>)}</dl>)}</div></SectionCard>
     </div>
     <div className="flex min-w-0 flex-col gap-3">
-      <aside className="min-w-0 rounded-2xl border border-border-soft bg-white p-5">
-        <div className="grid grid-cols-2 gap-3">
+      <aside className="min-w-0 rounded-2xl border border-border-soft bg-white p-4 shadow-[0_3px_14px_#1d35570a] xl:sticky xl:top-4">
+        <div className="mb-4 flex items-center gap-2.5 border-b border-border-soft pb-3 font-bold text-blue"><span className="grid size-9 place-items-center rounded-xl bg-green-8 text-green-2"><ClipboardList size={19}/></span>مدیریت آگهی</div>
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-green-8 p-3">
           <div className="flex items-center justify-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-7"><Bell size={20} className="text-blue"/></span><div className="flex flex-col gap-1"><strong className="text-2xl font-bold">{!applicantsAvailable ? "—" : formatNumber(newApplicantsCount)}</strong><span className="text-caption text-text-secondary">{isBackend ? "در انتظار تصمیم" : "جدید"}</span></div></div>
           <div className="flex items-center justify-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-7"><UserRound size={20} className="text-blue"/></span><div className="flex flex-col gap-1"><strong className="text-2xl font-bold">{!applicantsAvailable ? "—" : formatNumber(applicantsCount)}</strong><span className="text-caption text-text-secondary">درخواست</span></div></div>
         </div>
         {isBackend && !applicantsAvailable && <p className="mt-3 text-caption text-text-secondary">تعداد متقاضیان هنوز دریافت نشده است.</p>}
         <div className="my-5 border-t border-border-soft"/>
         <div className="mb-5"><div className="flex flex-wrap items-center justify-between gap-2 text-caption"><span className="text-text-secondary">مهلت درخواست</span><strong className="text-blue">{deadlineLabel}</strong></div></div>
-        <Button fullWidth onClick={onViewApplicants}>مشاهده متقاضیان</Button>
+        <button type="button" onClick={onViewApplicants} className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl bg-blue px-4 py-3 text-label font-bold text-white transition hover:opacity-90"><span>مشاهده متقاضیان</span><ArrowLeft size={18}/></button>
+        {managementActions && <div className="mt-4 border-t border-border-soft pt-3">{managementActions}</div>}
       </aside>
-      {managementActions}
     </div>
   </div>;
 }

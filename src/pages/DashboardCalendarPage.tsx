@@ -22,25 +22,18 @@ const LEGEND = [
 ];
 const TYPE_LABEL: Record<EventTone, string> = { deadline: "مهلت", delivery: "تحویل", meeting: "جلسه", urgent: "فوری" };
 
-function readReminders(role: CalendarRole): Record<string, boolean> {
-  try {
-    const value: unknown = JSON.parse(sessionStorage.getItem(`zedlancer:calendar-reminders:${role}`) ?? "{}");
-    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(([, enabled]) => enabled === true));
-  } catch { return {}; }
-}
-
 export default function DashboardCalendarPage({ role }: { role: CalendarRole }) {
   const [today] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
+    const part = (key: string) => Number(parts.find(p => p.type === key)?.value);
+    return new Date(part("year"), part("month") - 1, part("day"));
   });
   const [month, setMonth] = useState<CalendarMonth>(() => {
     const { year, month } = toJalali(today);
     return { year, month };
   });
   const [selected, setSelected] = useState(today);
-  const [reminders, setReminders] = useState(() => readReminders(role));
+  const [reminders, setReminders] = useState<Record<string, boolean>>({});
   const entries = useMemo(() => buildCalendarSchedule(role, today), [role, today]);
   const colors = ROLE_COLORS[role];
   const tones: Record<EventTone, CalendarTone> = {
@@ -79,13 +72,14 @@ export default function DashboardCalendarPage({ role }: { role: CalendarRole }) 
     const next = { ...reminders };
     if (enabled) delete next[selectedKey]; else next[selectedKey] = true;
     setReminders(next);
-    try { sessionStorage.setItem(`zedlancer:calendar-reminders:${role}`, JSON.stringify(next)); } catch { /* UI remains usable without storage. */ }
+
   };
 
   return (
     <div dir="rtl" className="flex min-w-0 flex-col gap-4 lg:gap-6">
       <PageHeader breadcrumb={[{ label: "تقویم", to: `/${role}/calendar` }, { label: currentDay ? "امروز" : dayLabel }]} title="تقویم"
         action={<Button variant="secondary" size="sm" color={role === "employer" ? "green" : "peach"} onClick={goToday} startIcon={<CalendarDays size={16} aria-hidden="true" />}>امروز</Button>} />
+      <p role="status" className="rounded-xl border border-border-soft bg-white px-4 py-3 text-caption text-text-secondary">نمای پیش‌نمایش تقویم؛ رویدادها نمونه هستند و یادآوری واقعی ارسال نمی‌شود.</p>
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(220px,285px)]">
         <div className="min-w-0">
           <Calendar month={month} onMonthChange={next => { setMonth(next); setSelected(selectMonthDate(next, today, entries)); }}

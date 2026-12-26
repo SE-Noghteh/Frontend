@@ -27,6 +27,16 @@ export interface CreateAdForm {
   issuesCertificate: boolean;
   hasAllowance: boolean;
   internshipPaymentMode?: ServerPaymentMode;
+  releaseMode?: "end" | "milestones";
+  internshipReleaseMode?: "end" | "stages";
+  internshipCapacity?: string;
+  onsiteAddress?: string;
+  supervisorName?: string;
+  supervisorPhone?: string;
+  attendanceDays?: string;
+  attendanceHours?: string;
+  learningProgram?: string;
+
 
   acceptedTerms: boolean;
 }
@@ -62,6 +72,12 @@ export const INITIAL_CREATE_AD_FORM: CreateAdForm = {
   issuesCertificate: false,
   hasAllowance: false,
   internshipPaymentMode: "end",
+  releaseMode: "milestones",
+  internshipReleaseMode: "end",
+  internshipCapacity: "1",
+  onsiteAddress: "", supervisorName: "", supervisorPhone: "",
+  attendanceDays: "", attendanceHours: "", learningProgram: "",
+
 
   acceptedTerms: false,
 };

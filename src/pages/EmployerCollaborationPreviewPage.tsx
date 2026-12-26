@@ -1,3 +1,4 @@
+import { ExecutionHero } from "@/components/features/Agreement/ExecutionHero";
 import { InternshipAgreementHero } from "@/components/features/Agreement/InternshipAgreementHero";
 import PreviewLaunch from "@/components/features/Agreement/PreviewLaunch";
 import { isNegotiating } from "@/components/features/Agreement/model";
@@ -46,7 +47,7 @@ export default function EmployerCollaborationPreviewPage({agreementRoute=false}:
   return <MockAgreement agreementRoute={agreementRoute} key={`${adId}:${params.get("flow") === "1" || !params.has("scenario") ? "resume" : params.get("scenario")+":"+(params.get("overdue")??"")+":"+(params.get("internship")??"")+":"+(params.get("onsite")??"")+":"+(params.get("months")??"")}`} />;
 }
 
-function BackendAgreement({ adId, contractId, agreementRoute }: { adId: string; contractId: string; agreementRoute:boolean }) {
+export function BackendAgreement({ adId, contractId, agreementRoute, embedded=false }: { adId: string; contractId: string; agreementRoute:boolean; embedded?:boolean }) {
   const token = getEmployerAccessToken();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -136,12 +137,12 @@ function BackendAgreement({ adId, contractId, agreementRoute }: { adId: string; 
     } catch (e) { showToast({tone:"error",title:e instanceof Error ? e.message : "لغو توافق ناموفق بود."}); await refresh().catch(() => undefined); }
     finally { lock.current = false; setBusy(null); }
   };
-  if(agreementRoute&&!isNegotiating(agreement.status)&&!busy)return <Navigate replace to={`/employer/ads/${encodeURIComponent(adId)}/collaboration?source=backend&kind=${agreement.opportunityType??"work"}&contractId=${encodeURIComponent(agreement.id)}`}/>;
-  const preview = undefined as ReturnType<typeof settlementPreview>;
-  const failed = ["job_seeker_rejected", "parent_rejected", "cancelled_by_employer", "cancelled_by_job_seeker", "expired", "cancelled"].includes(agreement.status);
+  if(!busy&&!agreementRoute&&isNegotiating(agreement.status))return <Navigate replace to={`/employer/agreements/${encodeURIComponent(adId)}?source=backend&kind=internship&contractId=${encodeURIComponent(agreement.id)}`}/>;
+  if(agreementRoute&&["awaiting_employer_payment","scheduled","in_progress","completed","awaiting_work_funding"].includes(agreement.status)&&!busy)return <Navigate replace to={`/employer/internships/${encodeURIComponent(adId)}/${encodeURIComponent(agreement.id)}`}/>;
   const internshipNegotiation=agreement.opportunityType==="internship"&&isNegotiating(agreement.status);
-  return <main dir="rtl" className={internshipNegotiation?"ag-studio ag-employer ag-negotiation ag-internship-contract":"flex min-w-0 flex-col gap-5 pb-6 lg:gap-6"}>
-    {internshipNegotiation?<InternshipAgreementHero title={agreement.title} role="employer"/>:<PageHeader breadcrumb={[{label:isNegotiating(agreement.status)?"تنظیم قراردادها":"همکاری‌ها",to:isNegotiating(agreement.status)?"/employer/agreements":"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:adUrl},{label:"توافق"}]} title={agreement.title} eyebrow={<>{preview ? <StatusChip tone="success">{previewLabel}</StatusChip> : !["scheduled","in_progress"].includes(agreement.status) && <StatusChip tone={failed ? "error" : agreement.status === "completed" ? "success" : "info"}>{backendStatusLabels[agreement.status]}</StatusChip>}<StatusChip tone="employer">{agreement.opportunityType==="internship"?<><GraduationCap size={13}/>کارآموزی</>:<><BriefcaseBusiness size={13}/>کاری</>}</StatusChip></>} />}
+  return <main dir="rtl" className={internshipNegotiation?"ag-studio ag-employer ag-negotiation ag-internship-contract":"ag-studio ag-employer ag-workspace ag-internship"}>
+    {internshipNegotiation?<InternshipAgreementHero title={agreement.title} role="employer"/>:<ExecutionHero title={agreement.title} role="employer" internship back={embedded?`/employer/internships/${adId}`:undefined}/>}
+
     {query.isError && <Notice tone="error">ارتباط برقرار نشد. لطفاً چند لحظه صبر کنید.</Notice>}
     <EmployerAgreementDetail key={`${agreement.employerId ?? "owner"}:${agreement.id}`} agreement={displayAgreement} onRefresh={refresh} onPay={() => void handlePay()} onCancel={() => void handleCancel()} cancelBusy={busy === "cancel"} payment={{mode:"checkout", walletBalance:quote.isError ? undefined : quote.data?.wallet_balance_toman, walletLoading:quote.isPending, busy:busy === "pay", disabled:paymentBlocked || query.isError || !!busy, notice, noticeTone}} />
   </main>;

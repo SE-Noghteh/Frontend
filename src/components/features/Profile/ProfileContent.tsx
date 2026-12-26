@@ -15,10 +15,11 @@ import { fields, type Field } from './profileFields';
 function LockedFields({ items, seeker }: { items: Field[]; seeker: boolean }) {
   return <div className="grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-2">{items.map(({label,value,wide}) => <div key={label} className={`flex min-w-0 flex-col gap-2 text-label font-medium ${wide ? 'md:col-span-2' : ''}`}><span>{label}</span><div className={`flex min-h-11 select-none cursor-default items-center justify-between gap-2 rounded-lg border border-ocean-5 px-3 text-text-secondary ${seeker ? 'bg-charcoal-4/20' : 'bg-background-page'}`}><span className="min-w-0 break-words">{value || '—'}</span><LockKeyhole size={15} className="shrink-0" aria-hidden="true"/></div></div>)}</div>;
 }
-function Notifications({ role }: { role: ProfileRole }) {
+function Notifications({ role, accountKey }: { role: ProfileRole;accountKey:string }) {
   const labels = role === 'seeker' ? ['وضعیت درخواست‌ها','پیام‌های جدید','یادآوری مهلت‌ها (پیامک)','خبرنامه و پیشنهادها'] : ['اعلان درخواست‌های جدید','یادآوری مهلت‌ها (پیامک)','خبرنامه و پیشنهادها'];
-  const [enabled, setEnabled] = useState<boolean[]>(() => labels.map((_, i) => i < 2));
-  return <div>{labels.map((label,i) => <div key={label} className="flex items-center justify-between gap-4 py-3 text-label"><span>{label}</span><button type="button" role="switch" aria-checked={enabled[i]} aria-label={label} onClick={() => setEnabled(prev => prev.map((v,j) => j === i ? !v : v))} className={`relative h-6 w-10 cursor-pointer shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue ${enabled[i] ? 'bg-blue' : role === 'seeker' ? 'bg-ocean-6' : 'bg-charcoal-4'}`}><span aria-hidden="true" className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${enabled[i] ? 'left-1' : 'left-5'}`}/></button></div>)}</div>;
+  const storageKey="noghteh:notification-preferences:"+accountKey;const [enabled,setEnabled]=useState<boolean[]>(()=>{try{const saved=JSON.parse(localStorage.getItem(storageKey)??"null");if(Array.isArray(saved)&&saved.length===labels.length&&saved.every(x=>typeof x==="boolean"))return saved;}catch{}return labels.map((_,i)=>i<2);});const [saveError,setSaveError]=useState(false);
+  function toggle(i:number){const next=enabled.map((v,j)=>i===j?!v:v);try{localStorage.setItem(storageKey,JSON.stringify(next));setEnabled(next);setSaveError(false);}catch{setSaveError(true);}}
+  return <div>{labels.map((label,i) => <div key={label} className="flex items-center justify-between gap-4 py-3 text-label"><span>{label}</span><button type="button" role="switch" aria-checked={enabled[i]} aria-label={label} onClick={()=>toggle(i)} className={`relative h-6 w-10 cursor-pointer shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue ${enabled[i] ? 'bg-blue' : role === 'seeker' ? 'bg-ocean-6' : 'bg-charcoal-4'}`}><span aria-hidden="true" className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${enabled[i] ? 'left-1' : 'left-5'}`}/></button></div>)}<p className="text-caption">{saveError?"ذخیره تنظیمات ناموفق بود.":"تنظیمات فعلاً در همین مرورگر ذخیره می‌شود."}</p></div>;
 }
 function EmployerIntroduction({ initial, accountKey }: { initial: string; accountKey: string }) {
   const storageKey = `zedlancer:business-introduction:${accountKey}`;
@@ -64,7 +65,7 @@ export default function ProfileContent({ role }: { role: ProfileRole }) {
       <SectionCard title={model.minor?'اطلاعات تماس و والد':'اطلاعات تماس'} icon={<FileText size={18}/>} className={card}><LockedFields items={model.contact} seeker={role === 'seeker'}/></SectionCard>
       {role === "seeker" && <SectionCard title="درباره من" icon={<UserRound size={18}/>} className={card}><SeekerIntroduction/></SectionCard>}
       {role === 'employer' && <SectionCard title="معرفی کسب‌وکار" icon={<Building2 size={18}/>} className={card}><EmployerIntroduction accountKey={`${data.kind}:${String(data.data.id)}`} key={`${data.kind}:${String(data.data.id)}`} initial={typeof data.data.about_business === 'string' ? data.data.about_business : ''}/></SectionCard>}
-      <SectionCard title="اعلان‌ها" icon={<Bell size={18}/>} className={card}><Notifications key={role} role={role}/></SectionCard>
+      <SectionCard title="اعلان‌ها" icon={<Bell size={18}/>} className={card}><Notifications key={data.kind+":"+data.data.id} role={role} accountKey={data.kind+":"+data.data.id}/></SectionCard>
     </>}
   </div>;
 }

@@ -131,6 +131,7 @@ const lines = (s: string) => s.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
 const formats = (s: string) => s.split(/[\n،,]+/).map(x => x.trim()).filter(Boolean);
 export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): WorkDraftInput {
   if (form.kind !== "work") throw new Error("در این مرحله فقط آگهی کاری به سرور ارسال می‌شود.");
+  if(form.releaseMode==="end"&&hasDeliveryPlan(form.deliverables))throw new Error("پرداخت پایان کار با چند نسخه هنوز در API فعلی پشتیبانی نمی‌شود؛ پیش‌نمایش قرارداد قابل بررسی است.");
   const invalid = firstInvalidAdStep(form, original);
   if (invalid) throw new Error(invalid.message);
   const title = form.title.trim(), description = form.description.trim(), category = form.category.trim();
@@ -142,6 +143,8 @@ export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): Wor
 }
 export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm): InternshipDraftInput {
   if (form.kind !== "internship") throw new Error("نوع آگهی کارآموزی نیست.");
+  if(["حضوری","ترکیبی"].includes(form.collaborationMode))throw new Error("ارسال اطلاعات سرپرست و حضور در Swagger فعلی تعریف نشده است؛ از پیش‌نمایش استفاده کنید.");
+  if(Number(form.internshipCapacity??"1")>1)throw new Error("پذیرش چند کارآموز هنوز در API فعلی پشتیبانی نمی‌شود.");
   if (hasDeliveryPlan(form.deliverables)) throw new Error("نسخه‌بندی تحویل کارآموزی در API فعلی تعریف نشده است؛ برای جلوگیری از حذف مراحل، ارسال متوقف شد.");
   const invalid = firstInvalidAdStep(form, original);
   if (invalid) throw new Error(invalid.message);
@@ -151,7 +154,8 @@ export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm
   if (!mode) throw new Error("نحوه برگزاری کارآموزی را انتخاب کنید.");
   const duration = normalizeDigits(form.internshipDuration).trim();
   const stipend = form.hasAllowance ? normalizeDigits(form.budget).trim() : "0";
-  const monthlyStipend = form.hasAllowance ? Math.max(1, Math.round(Number(stipend)/Number(duration))) : 0;
+  if(form.hasAllowance&&Number(stipend)%Number(duration)!==0)throw new Error("API فعلی مبلغ ماهانه دریافت می‌کند؛ کل کمک‌هزینه باید بدون گرد کردن قابل تبدیل باشد.");
+  const monthlyStipend = form.hasAllowance ? Number(stipend)/Number(duration) : 0;
   if(form.hasAllowance && hasDeliveryPlan(form.deliverables) && decodePlan(form.deliverables).some(m=>m.percent!==0))throw new Error("پرداخت نسخه‌ای کارآموزی هنوز در API پشتیبانی نمی‌شود؛ پرداخت پایان دوره را انتخاب کنید.");
   return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:form.responsibilities.trim(), issues_certificate:form.issuesCertificate, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:monthlyStipend,payment_mode:form.hasAllowance?"end":"unpaid"}}};
 }

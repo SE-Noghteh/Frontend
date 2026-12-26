@@ -450,10 +450,10 @@ export function AdApplicants({
                   selectApplicant(applicant.id)
                 }
                 className={cn(
-                  "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 text-start transition-colors",
+                  "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border p-4 text-start transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring",
                   selected?.id === applicant.id
-                    ? "border-blue bg-green-7/50"
-                    : "border-transparent bg-white shadow-sm hover:border-border-soft",
+                    ? "border-green-4 bg-green-8 shadow-sm"
+                    : "border-border-soft bg-white hover:border-green-5 hover:bg-green-8/30",
                 )}
               >
 

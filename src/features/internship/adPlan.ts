@@ -6,12 +6,12 @@ export function internshipEnd(form:CreateAdForm){try{return isValidISODate(form.
 export function internshipPerStage(value:string,paid:boolean){return paid&&hasDeliveryPlan(value)&&decodePlan(value).some(s=>s.percent!==0);}
 export function internshipPlanError(form:CreateAdForm){
   if(!generalOutput(form.deliverables).trim())return "اهداف یادگیری را وارد کنید.";
-  if(!hasDeliveryPlan(form.deliverables))return "";
-  const stages=decodePlan(form.deliverables),end=internshipEnd(form),split=internshipPerStage(form.deliverables,form.hasAllowance);
-  if(split)return "پرداخت مرحله‌ای کارآموزی در API فعلی پشتیبانی نمی‌شود. پرداخت کامل در پایان را انتخاب کنید؛ مراحل تحویل حفظ می‌شوند.";
+  if(!hasDeliveryPlan(form.deliverables))return form.hasAllowance&&form.internshipReleaseMode==="stages"?"پرداخت مرحله‌ای نیازمند تعریف مراحل است.":"";
+  const stages=decodePlan(form.deliverables),end=internshipEnd(form);
   for(const [i,s] of stages.entries()){
-    if(!s.title.trim()||!s.output.trim()||!s.criteria.trim()||!isValidISODate(s.deadline))return "اطلاعات مرحله "+(i+1).toLocaleString("fa-IR")+" را کامل کنید.";
+    if(!s.title.trim()||!isValidISODate(s.deadline)||(form.hasAllowance&&(!s.output.trim()||!s.criteria.trim())))return "اطلاعات مرحله "+(i+1).toLocaleString("fa-IR")+" را کامل کنید.";
     if(s.deadline<form.deliveryDate||end&&s.deadline>end||i>0&&s.deadline<stages[i-1].deadline)return "مهلت مرحله "+(i+1).toLocaleString("fa-IR")+" باید در بازه دوره و به ترتیب باشد.";
   }
+  if(form.hasAllowance&&(stages.some(s=>!Number.isInteger(s.percent)||s.percent<=0||s.percent>100)||stages.reduce((a,s)=>a+s.percent,0)!==100))return "سهم هر مرحله باید مثبت و مجموع سهم‌ها دقیقاً ۱۰۰ درصد باشد.";
   return "";
 }

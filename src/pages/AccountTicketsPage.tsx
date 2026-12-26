@@ -1,6 +1,6 @@
 import { useState,useRef } from "react";
 import { useQuery,useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useLocation,useSearchParams } from "react-router-dom";
 import { getRoleToken,checkSessionToken,expireSession } from "@/services/api/session";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { SectionCard } from "@/components/ui/SectionCard";
@@ -19,8 +19,8 @@ async function request<T>(role:Role,path:string,init:RequestInit={}):Promise<T>{
 }
 async function options(role:Role,category:string){const result:Option[]=[];let offset=0;for(;;){const p=await request<{options:Option[];next_offset?:number}>(role,`/options/${category}?limit=100&offset=${offset}`);if(!Array.isArray(p.options))throw new Error("پاسخ گزینه‌ها معتبر نیست.");result.push(...p.options);if(!p.next_offset)return result;if(p.next_offset<=offset)throw new Error("صفحه‌بندی معتبر نیست.");offset=p.next_offset;}}
 export default function AccountTicketsPage({role}:{role:Role}){
- const [params]=useSearchParams();const token=getRoleToken(role==="employer"?"employer":"jobseeker"), key=["account-tickets",role,token] as const;
- const [category,setCategory]=useState(params.get("category")??"other"),[ref,setRef]=useState(""),[text,setText]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[sent,setSent]=useState<number|null>(null);
+ const [params]=useSearchParams();const location=useLocation();const token=getRoleToken(role==="employer"?"employer":"jobseeker"), key=["account-tickets",role,token] as const;
+ const [category,setCategory]=useState(params.get("category")??"other"),[ref,setRef]=useState(""),[text,setText]=useState(typeof location.state?.draftMessage==="string"?location.state.draftMessage.slice(0,5000):""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[sent,setSent]=useState<number|null>(null);
  const lock=useRef(false),client=useQueryClient();
  const categories=useQuery({queryKey:[...key,"categories"],queryFn:()=>request<{categories:Category[]}>(role,"/categories"),retry:false});
  const cat=categories.data?.categories.find(c=>c.code===category);

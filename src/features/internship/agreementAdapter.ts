@@ -33,5 +33,5 @@ export function toExecution(e:Enrollment):Draft {
 export function applyExecution(e:Enrollment,d:Draft){
  e.negotiation=clone(d);e.funded=d.funded?d.terms.amount:0;e.released=released(d);e.stage=d.milestones.filter(m=>m.status==='approved').length;e.ratings=clone(d.ratings);
  const existing=e.chat.filter(m=>m.actor!=='parent');e.chat.push(...(d.messages??[]).slice(existing.length).map(m=>({id:crypto.randomUUID(),actor:m.role,text:m.text,at:now()})));
- e.phase=!d.funded?'fund':e.stage===d.milestones.length?'complete':'active';if(e.phase==='complete')e.completedAt??=now();
+ e.phase=!d.funded?'fund':(d.closedEarly||e.stage===d.milestones.length)?'complete':'active';if(e.phase==='complete')e.completedAt??=now();
 }

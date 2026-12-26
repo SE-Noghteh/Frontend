@@ -1,3 +1,6 @@
+import { makeDraft, offer, validation } from "@/components/features/Agreement/model";
+import { saveDemoDraft, readDemoDraft, demoPath } from "@/components/features/Agreement/demoDraftStorage";
+import { internshipEnd } from "@/features/internship/adPlan";
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -587,6 +590,16 @@ function CreateForm({
   /*                         CONTINUE TO PAYMENT                              */
   /* ------------------------------------------------------------------------ */
 
+  function previewAgreement(){
+    if(!validateAllSteps())return;
+    const internship=form.kind==="internship";
+    const draft=makeDraft({title:form.title,amount:internship&&!form.hasAllowance?0:Number(form.budget),start:internship?form.deliveryDate:form.startDate,end:internship?internshipEnd(form):form.deliveryDate,deliverables:form.deliverables,parentRequired:form.ageRange!=="۱۸ سال به بالا",payment:internship?(form.internshipReleaseMode==="stages"?"milestones":"end"):(form.releaseMode??"milestones")});
+    if(internship){draft.internship={unpaid:!form.hasAllowance,mode:form.collaborationMode,onsite:["حضوری","ترکیبی"].includes(form.collaborationMode)?{"نشانی محل":form.onsiteAddress??"","سرپرست":form.supervisorName??"","تماس":form.supervisorPhone??"","روزها":form.attendanceDays??"","ساعات":form.attendanceHours??"","برنامه آموزشی":form.learningProgram??""}:undefined};draft.terms.hours=Number(form.weeklyHours);}
+    const issue=validation(draft);if(issue){setFlowError(issue);return;}
+    const id="ad-preview-"+crypto.randomUUID();
+    try{saveDemoDraft("employer",offer(draft,"employer"),id);if(!readDemoDraft("employer",id))throw new Error("ذخیره پیش‌نمایش ناموفق بود.");navigate(demoPath("employer",false,id));}catch(err){setFlowError(err instanceof Error?err.message:"پیش‌نمایش آماده نشد.");}
+  }
+
   async function continueToPayment() {
     if (
       loading ||
@@ -879,6 +892,7 @@ function CreateForm({
               }}
             />
 
+            <div className="rounded-xl border border-border-soft bg-background-page p-4 flex flex-wrap items-center justify-between gap-3"><div><strong>پیش‌نمایش مسیر قرارداد</strong><p className="text-caption">بررسی تنظیم قرارداد و همکاری با اطلاعات همین آگهی؛ بدون انتشار و پرداخت واقعی.</p></div><Button variant="secondary" disabled={loading||!authReady||!form.acceptedTerms} onClick={previewAgreement}>مشاهده پیش‌نمایش</Button></div>
             {!authReady && (
               <div className="mt-4 flex flex-col gap-3 rounded-xl border border-border-soft bg-background-page p-4">
 

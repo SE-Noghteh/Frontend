@@ -8,12 +8,24 @@ const gender = (v: unknown) => v === 'female' ? 'زن' : v === 'male' ? 'مرد'
 const join = (...v: unknown[]) => v.map(text).filter(Boolean).join(' · ');
 const birth = (d: ProfileData) => text(d.birth_date) || (d.birth_year && d.birth_month && d.birth_day ? [d.birth_year,d.birth_month,d.birth_day].map(text).join('/') : '');
 export function isMinor(d: ProfileData): boolean {
-  const parts = birth(d).replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).split('/').map(Number);
-  if (parts.length === 3 && parts.every(Number.isFinite) && parts[0] > 1300 && parts[1] >= 1 && parts[1] <= 12 && parts[2] >= 1 && parts[2] <= 31) {
-    const now = new Intl.DateTimeFormat('en-US-u-ca-persian', { year:'numeric',month:'numeric',day:'numeric',timeZone:'Asia/Tehran' }).formatToParts(new Date());
-    const n = (key: string) => Number(now.find(p => p.type === key)?.value);
-    const age = n('year') - parts[0] - Number(n('month') < parts[1] || (n('month') === parts[1] && n('day') < parts[2]));
-    return age < 18;
+  if (typeof d.is_minor === 'boolean') return d.is_minor;
+  if (typeof d.age === 'number' && Number.isInteger(d.age) && d.age >= 0 && d.age <= 130) return d.age < 18;
+  const normalized = birth(d).replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g, c => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+  const match = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:T.*)?$/.exec(normalized);
+  if (match) {
+    const [,ys,ms,ds] = match;
+    const [year, month, day] = [Number(ys), Number(ms), Number(ds)];
+    const persian = year >= 1300 && year < 1500;
+    const gregorian = year >= 1900 && year < 2200;
+    const date = new Date(Date.UTC(year, month - 1, day));
+    const valid = month >= 1 && month <= 12 && day >= 1 && day <= (persian && month <= 6 ? 31 : persian ? 30 : 31) &&
+      (persian || (gregorian && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day));
+    if (valid) {
+      const now = new Intl.DateTimeFormat(persian ? 'en-US-u-ca-persian' : 'en-US-u-ca-gregory', { year:'numeric', month:'numeric', day:'numeric', timeZone:'Asia/Tehran' }).formatToParts(new Date());
+      const n = (key: string) => Number(now.find(p => p.type === key)?.value);
+      const age = n('year') - year - Number(n('month') < month || (n('month') === month && n('day') < day));
+      if (age >= 0 && age <= 130) return age < 18;
+    }
   }
   return d.parent_approval_required === true;
 }
