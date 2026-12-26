@@ -24,8 +24,26 @@ export function protectedApiRole(url = "", method = "get", trackingCode = false)
 }
 export function attachSessionInterceptors(client: AxiosInstance, allowed: SessionRole) {
   const resolveRole = (url = "", method = "get", trackingCode = false) => {
-    // Shared contract endpoints are role-authenticated. This client is explicitly seeker-scoped.
-    if (allowed === "jobseeker" && /^\/contracts\/[1-9]\d*(?:\/|$)/.test(url.split(/[?#]/)[0])) return allowed;
+    const path = url
+      .split(/[?#]/)[0]
+      .replace(/^\/(?:api\/v1|api|v1)(?=\/)/, "");
+  
+    // Shared ticket endpoints are also accessible to admins.
+    if (
+      allowed === "admin" &&
+      /^\/tickets\/[1-9]\d*(?:\/messages(?:\/[1-9]\d*\/attachments\/[1-9]\d*)?)?\/?$/.test(path)
+    ) {
+      return allowed;
+    }
+  
+    // Shared contract endpoints are role-authenticated.
+    if (
+      allowed === "jobseeker" &&
+      /^\/contracts\/[1-9]\d*(?:\/|$)/.test(path)
+    ) {
+      return allowed;
+    }
+  
     return protectedApiRole(url, method, trackingCode);
   };
   client.interceptors.request.use(config => {
