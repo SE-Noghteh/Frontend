@@ -1,15 +1,20 @@
 import type { CalendarEntry, CalendarMonth } from "@/types/Calendar/calendar";
 import { jalaliToDate, parseCalendarDate, toJalali } from "@/utils/jalali";
+import { toPersianDigits } from "@/utils/toPersianDigits";
+import type { WorkDetail } from "@/services/Collaboration/workApi";
+import type { EmployerPostingSummary } from "@/services/Employer/postingApi";
+import type { EmployerAgreement } from "@/types/Agreement/agreement";
 
 export type CalendarRole = "employer" | "seeker";
-export type EventTone = "deadline" | "delivery" | "meeting" | "urgent";
+export type EventTone = "application" | "start" | "deadline" | "delivery" | "payment";
 export interface ScheduleEntry extends CalendarEntry {
   id: string;
   label: string;
   date: Date;
   tone: EventTone;
   description: string;
-  time: string;
+  time?: string;
+  href?: string;
 }
 
 export function scheduleDayKey(date: Date | string): string {
@@ -17,24 +22,76 @@ export function scheduleDayKey(date: Date | string): string {
   return `${year}-${month}-${day}`;
 }
 
-/** Local presentation fixture. No server contracts, payments or notifications are created. */
-export function buildCalendarSchedule(role: CalendarRole, today: Date): ScheduleEntry[] {
-  const employer = role === "employer";
-  const items: { offset: number; label: string; description: string; time: string; tone: EventTone }[] = [
-    { offset: -8, label: "تحویل ویدیو", description: "تدوین ویدیوی معرفی", time: "18:00", tone: "delivery" },
-    { offset: -4, label: "جلسه هماهنگی", description: "طراحی هویت بصری", time: "11:00", tone: "meeting" },
-    { offset: 0, label: employer ? "مهلت پرداخت" : "مهلت تحویل", description: employer ? "تدوین ویدیوی معرفی" : "طراحی پوستر تبلیغاتی", time: "18:00", tone: "urgent" },
-    { offset: 0, label: "جلسه هماهنگی", description: "گفت‌وگو درباره طرح اولیه", time: "20:00", tone: "meeting" },
-    { offset: 3, label: employer ? "مهلت درخواست آگهی" : "مهلت ارسال درخواست", description: "طراحی رابط کاربری", time: "16:00", tone: "deadline" },
-    { offset: 7, label: "تحویل میانی", description: "طراحی مجموعه پست‌های شبکه اجتماعی", time: "14:00", tone: "delivery" },
-    { offset: 11, label: "مهلت پاسخ تغییر شرایط", description: "همکاری تولید محتوا", time: "17:00", tone: "deadline" },
-    { offset: 15, label: employer ? "پایان آگهی لوگو" : "پایان دوره کارآموزی", description: employer ? "طراحی لوگو و هویت بصری" : "کارآموزی تولید محتوا", time: "12:00", tone: "deadline" },
-    { offset: 22, label: "تحویل نهایی", description: "طراحی وب‌سایت معرفی", time: "18:00", tone: "delivery" },
-  ];
-  return items.map(({ offset, ...item }, index) => {
-    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
-    return { ...item, date, id: `${role}-${scheduleDayKey(date)}-${index}` };
-  });
+const tehran = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+export function buildCalendarSchedule(
+  role: CalendarRole,
+  works: readonly WorkDetail[],
+  internships: readonly EmployerAgreement[],
+  postings: readonly EmployerPostingSummary[],
+): ScheduleEntry[] {
+  const entries = new Map<string, ScheduleEntry>();
+
+  function add(item: Omit<ScheduleEntry, "date" | "time">, value?: string) {
+    const raw = typeof value === "string" ? value.trim() : "";
+    const day = raw.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    const date = parseCalendarDate(day);
+    const [year, month, dayOfMonth] = day.split("-").map(Number);
+    if (date.getFullYear() !== year || date.getMonth() + 1 !== month || date.getDate() !== dayOfMonth) return;
+    const entry = { ...item, label: `${item.label} · ${item.description}` };
+    if (raw === day) {
+      entries.set(item.id, { ...entry, date });
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw)) return;
+    const iso = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : `${raw}+03:30`;
+    const timestamp = new Date(iso);
+    if (!Number.isFinite(timestamp.getTime())) return;
+    const parts = Object.fromEntries(tehran.formatToParts(timestamp).map(({ type, value }) => [type, value]));
+    entries.set(item.id, {
+      ...entry,
+      date: parseCalendarDate(`${parts.year}-${parts.month}-${parts.day}`),
+      time: `${parts.hour}:${parts.minute}`,
+    });
+  }
+
+  for (const work of works) {
+    const description = work.title;
+    const href = `/${role}/collabs/work/${work.id}`;
+    add({ id: `work-${work.id}-start`, label: "شروع همکاری", description, tone: "start", href }, work.terms?.start_date);
+    add({ id: `work-${work.id}-end`, label: "مهلت تحویل نهایی", description, tone: "deadline", href }, work.terms?.delivery_deadline);
+    work.delivery_plan?.versions?.forEach((version, index) => {
+      const title = version.title?.trim() ?? "";
+      const stage = `تحویل مرحلهٔ ${toPersianDigits(String(index + 1))}`;
+      const label = !title || /^[\d۰-۹٠-٩]+$/.test(title)
+        ? stage
+        : `${stage} (${title})`;
+      add({ id: `work-${work.id}-delivery-${index}`, label, description, tone: "delivery", href }, version.delivery_date);
+    });
+  }
+
+  for (const agreement of internships) {
+    const description = agreement.title;
+    const prefix = `internship-${agreement.id}`;
+    add({ id: `${prefix}-start`, label: "شروع کارآموزی", description, tone: "start" }, agreement.startDate);
+    add({ id: `${prefix}-end`, label: "پایان کارآموزی", description, tone: "deadline" }, agreement.deliveryDate);
+    if (role === "employer") {
+      add({ id: `${prefix}-payment`, label: "مهلت پرداخت کمک‌هزینه", description, tone: "payment" }, agreement.paymentDeadline);
+    }
+  }
+
+  for (const posting of postings) {
+    if (!posting.published_at && posting.status !== "published") continue;
+    const description = posting.title;
+    const href = `/employer/ads/${posting.id}`;
+    add({ id: `posting-${posting.id}-apply`, label: "مهلت درخواست آگهی", description, tone: "application", href }, posting.apply_deadline);
+    add({ id: `posting-${posting.id}-start`, label: "تاریخ شروع آگهی", description, tone: "start", href }, posting.start_date);
+  }
+  return [...entries.values()].sort((a, b) => a.date.getTime() - b.date.getTime() || (a.time ?? "").localeCompare(b.time ?? ""));
 }
 
 export function selectMonthDate(month: CalendarMonth, today: Date, entries: ScheduleEntry[]): Date {

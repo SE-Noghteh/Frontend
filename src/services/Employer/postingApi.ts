@@ -35,6 +35,7 @@ export interface EmployerPostingSummary {
   title: string;
   status: string;
   apply_deadline?: string;
+  start_date?: string;
   created_at: string;
   published_at?: string;
   updated_at?: string;
