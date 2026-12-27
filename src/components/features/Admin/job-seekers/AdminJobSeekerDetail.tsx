@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { Button } from "@/components/ui/Button";
-
 import {
   getAdminJobSeekerById,
   getAdminJobSeekerIdentityDocument,
@@ -22,7 +20,7 @@ import {
   formatParentRelationship,
 } from "@/utils/Admin/adminFormatters";
 
-import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
+import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
 import { AdminListState } from "@/components/features/Admin/shared/AdminListState";
 import { AdminDetailSection } from "@/components/features/Admin/shared/AdminDetailSection";
@@ -95,25 +93,18 @@ export function AdminJobSeekerDetail() {
       ? "این کارجو نیازمند اتصال به والد است. تا زمانی که والد ثبت‌نام خود را تکمیل نکرده و به حساب کارجو متصل نشده باشد، امکان بررسی و ثبت تصمیم وجود ندارد."
       : undefined;
 
-  // جلوگیری از خطا در صورت نبود تاریخچه یا فیلدهای اختیاری آن
   const correctionHistory = data.correction_history ?? [];
 
   return (
     <AdminPageContainer>
-      <AdminPageHeader
+      <PageHeader
+        breadcrumb={[
+          { label: "داشبورد", to: "/admin" },
+          { label: "کارجویان", to: "/admin/job-seekers" },
+          { label: "جزئیات کارجو" },
+        ]}
         title={`${data.first_name} ${data.last_name}`}
-        description="اطلاعات حساب، مدارک و وضعیت بررسی کارجو"
-        action={
-          <Button
-            type="button"
-            color="blue"
-            variant="secondary"
-            size="sm"
-            onClick={() => navigate(-1)}
-          >
-            بازگشت
-          </Button>
-        }
+        subtitle="اطلاعات حساب، مدارک و وضعیت بررسی کارجو"
       />
 
       <div className="space-y-4">

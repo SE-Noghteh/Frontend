@@ -7,7 +7,7 @@ import { TicketTable } from "./TicketTable";
 import { useAdminTickets } from "@/hooks/Admin/useAdminTickets";
 
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
-import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
+import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 
 export function AdminTicketsContent() {
   const navigate = useNavigate();
@@ -30,9 +30,13 @@ export function AdminTicketsContent() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeader
+      <PageHeader
+        breadcrumb={[
+          { label: "داشبورد", to: "/admin" },
+          { label: "پشتیبانی و تیکت‌ها" },
+        ]}
         title="پشتیبانی و تیکت‌ها"
-        description="مدیریت درخواست‌های پشتیبانی کاربران و پیگیری پاسخ‌ها"
+        subtitle="مدیریت درخواست‌های پشتیبانی کاربران و پیگیری پاسخ‌ها"
       />
 
       <section className="rounded-2xl border border-border-decorative bg-surface-card p-4 sm:p-5">

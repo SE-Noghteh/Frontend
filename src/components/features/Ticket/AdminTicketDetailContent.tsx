@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
-import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
+import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { Button } from "@/components/ui/Button";
 
@@ -309,7 +309,14 @@ export function AdminTicketDetailContent() {
   if (!data) {
     return (
       <AdminPageContainer>
-        <AdminPageHeader title="جزئیات تیکت" />
+        <PageHeader
+          breadcrumb={[
+            { label: "داشبورد", to: "/admin" },
+            { label: "پشتیبانی و تیکت‌ها", to: "/admin/tickets" },
+            { label: "جزئیات تیکت" },
+          ]}
+          title="جزئیات تیکت"
+        />
 
         <SectionCard>
           <p className="text-sm text-status-error">
@@ -333,28 +340,23 @@ export function AdminTicketDetailContent() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeader
-        title={`جزئیات تیکت شماره ${ticket.id}`}
-        description={ticket.subject}
+      <PageHeader
+        breadcrumb={[
+          { label: "داشبورد", to: "/admin" },
+          { label: "پشتیبانی و تیکت‌ها", to: "/admin/tickets" },
+          { label: `جزئیات تیکت شماره${ticket.id}` },
+        ]}
+        title={ticket.subject}
+        // subtitle={ticket.subject}
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => navigate("/admin/tickets")}
-              startIcon={<ArrowRight size={16} />}
-            >
-              بازگشت
-            </Button>
-
-            <Button
-              variant="secondary"
-              onClick={() => void fetchTicket()}
-              loading={loading}
-              startIcon={<RefreshCw size={16} />}
-            >
-              به‌روزرسانی
-            </Button>
-          </div>
+          <Button
+            variant="secondary"
+            onClick={() => void fetchTicket()}
+            loading={loading}
+            startIcon={<RefreshCw size={16} />}
+          >
+            به‌روزرسانی
+          </Button>
         }
       />
 

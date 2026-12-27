@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
-import { Button } from "@/components/ui/Button";
-
 import {
   getAdminEmployerById,
   getAdminEmployerDocument,
@@ -23,7 +20,7 @@ import {
   formatReviewStatus,
 } from "@/utils/Admin/adminFormatters";
 
-import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
+import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
 import { AdminListState } from "@/components/features/Admin/shared/AdminListState";
 import { AdminDetailSection } from "@/components/features/Admin/shared/AdminDetailSection";
@@ -166,20 +163,14 @@ export function AdminEmployerDetail() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeader
+      <PageHeader
+        breadcrumb={[
+          { label: "داشبورد", to: "/admin" },
+          { label: "کارفرمایان", to: "/admin/employers" },
+          { label: "جزئیات کارفرما" },
+        ]}
         title={employerTitle}
-        description="تمام اطلاعات و مدارک کارفرما"
-        action={
-          <Button
-            type="button"
-            color="blue"
-            variant="secondary"
-            size="sm"
-            onClick={() => navigate(-1)}
-          >
-            بازگشت
-          </Button>
-        }
+        subtitle="تمام اطلاعات و مدارک کارفرما"
       />
 
       <div className="space-y-6">

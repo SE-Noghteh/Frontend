@@ -1,5 +1,5 @@
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
-import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
+import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { AdminListState } from "@/components/features/Admin/shared/AdminListState";
 import AdminPagination from "@/components/features/Admin/shared/AdminPagination";
 
@@ -27,9 +27,13 @@ export function AdminParentsPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeader
+      <PageHeader
+        breadcrumb={[
+          { label: "داشبورد", to: "/admin" },
+          { label: "والدین" },
+        ]}
         title="مدیریت والدین"
-        description="مشاهده اطلاعات والدین و وضعیت بررسی آن‌ها"
+        subtitle="مشاهده اطلاعات والدین و وضعیت بررسی آن‌ها"
       />
 
       <ParentFilters
