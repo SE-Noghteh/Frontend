@@ -26,6 +26,7 @@ import FaqPage from "@/pages/FaqPage";
 import LandingPage from "@/pages/LandingPage";
 import OpportunitySearchPage from "@/pages/OpportunitySearchPage";
 import SupportPage from "@/pages/SupportPage";
+import { TicketsPage, CreateTicketPage, TicketDetailPage } from "@/pages/TicketDashboardPage";
 
 import ParentCaseEditPage from "@/pages/ParentCaseEditPage";
 import ParentCasePage from "@/pages/ParentCasePage";
@@ -185,6 +186,9 @@ export const router = createBrowserRouter([
         element: <SeekerOpportunityDetailPage />,
       },
       { path: "requests", element: <SeekerRequestsPage /> },
+      { path: "support", element: <TicketsPage role="seeker" /> },
+      { path: "support/new", element: <CreateTicketPage role="seeker" /> },
+      { path: "support/:ticketId", element: <TicketDetailPage role="seeker" /> },
       { path: "passport", element: <SeekerPassportPage /> },
       {
         path: "calendar",
@@ -213,6 +217,9 @@ export const router = createBrowserRouter([
       { path: "ads", element: <EmployerAdsPage /> },
       { path: "ads/create", element: <EmployerCreateAdPage /> },
       { path: "wallet", element: <EmployerWalletPage /> },
+      { path: "support", element: <TicketsPage role="employer" /> },
+      { path: "support/new", element: <CreateTicketPage role="employer" /> },
+      { path: "support/:ticketId", element: <TicketDetailPage role="employer" /> },
       { path: "collabs", element: <EmployerCollabsPage /> },
       { path: "agreements", element: <AgreementsPage role="employer" /> },
       { path: "agreements/studio-demo", element: <AgreementStudio key="employer-agreement" role="employer" /> },

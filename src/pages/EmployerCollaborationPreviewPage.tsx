@@ -25,6 +25,12 @@ import type { AgreementScenario, EmployerAgreement, AgreementStatus } from "@/ty
 
 const scenarios = new Set<AgreementScenario>(["awaiting-jobseeker", "editing-terms", "awaiting-parent", "payment", "insufficient-balance", "payment-failed", "payment-cancelled", "payment-held", "in-progress", "late", "delivery-review", "revision-requested", "revision-progress", "revision-history", "payout", "completed", "dispute-review", "dispute-split", "dispute-refund", "cancel-dialog", "cancel-settlement", "cancelled-by-seeker", "seeker-change-requested", "seeker-change-rejected", "seeker-counter-offer", "internship-unpaid", "internship-paid", "internship-completed"]);
 const backendStatusLabels: Record<AgreementStatus, string> = {
+  awaiting_work_terms: "در انتظار تعیین شرایط همکاری",
+  awaiting_work_terms_approval: "در انتظار تأیید شرایط",
+  awaiting_work_delivery_plan: "در انتظار برنامه تحویل",
+  awaiting_work_delivery_plan_review: "در انتظار بررسی برنامه تحویل",
+  awaiting_work_final_approval: "در انتظار تأیید نهایی",
+  awaiting_work_funding: "در انتظار تأمین مبلغ",
   awaiting_job_seeker_approval: "منتظر تأیید کارجو", awaiting_parent_approval: "منتظر تأیید والد",
   awaiting_employer_payment: "منتظر پرداخت کارفرما", scheduled: "منتظر شروع همکاری", in_progress: "در حال انجام",
   job_seeker_rejected: "رد توسط کارجو", parent_rejected: "رد توسط والد", cancelled_by_employer: "لغو توسط کارفرما", cancelled_by_job_seeker: "لغو توسط کارجو",

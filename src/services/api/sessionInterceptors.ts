@@ -27,6 +27,13 @@ export function attachSessionInterceptors(client: AxiosInstance, allowed: Sessio
     const path = url
       .split(/[?#]/)[0]
       .replace(/^\/(?:api\/v1|api|v1)(?=\/)/, "");
+    // Shared ticket endpoints must use the explicitly scoped user dashboard.
+    if (
+      (allowed === "jobseeker" || allowed === "employer") &&
+      /^\/tickets(?:\/|$)/.test(path)
+    ) {
+      return allowed;
+    }
   
     // Shared ticket endpoints are also accessible to admins.
     if (
