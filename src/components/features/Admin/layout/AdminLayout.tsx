@@ -14,6 +14,7 @@ const adminRoutes: Record<string, string> = {
   "job-seekers": "/admin/job-seekers",
   employers: "/admin/employers",
   parents: "/admin/parents",
+  support: "/admin/tickets",
 };
 
 function getActiveKey(pathname: string): string {
@@ -27,6 +28,14 @@ function getActiveKey(pathname: string): string {
 
   if (pathname.startsWith("/admin/parents")) {
     return "parents";
+  }
+
+  if (pathname.startsWith("/admin/tickets")) {
+    return "support";
+  }
+
+  if (pathname === "/admin" || pathname === "/admin/") {
+    return "dashboard";
   }
 
   if (pathname.startsWith("/admin")) {

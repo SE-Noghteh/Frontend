@@ -1,5 +1,5 @@
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
-import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
+import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { AdminListState } from "@/components/features/Admin/shared/AdminListState";
 import AdminPagination from "@/components/features/Admin/shared/AdminPagination";
 
@@ -28,9 +28,13 @@ export function AdminJobSeekersPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeader
+      <PageHeader
+        breadcrumb={[
+          { label: "داشبورد", to: "/admin" },
+          { label: "کارجویان" },
+        ]}
         title="مدیریت کارجویان"
-        description="مشاهده و بررسی اطلاعات ثبت‌نام کارجویان"
+        subtitle="مشاهده و بررسی اطلاعات ثبت‌نام کارجویان"
       />
 
       <JobSeekerFilters

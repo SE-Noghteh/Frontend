@@ -73,6 +73,8 @@ import { AdminJobSeekerDetailPage } from "@/pages/Admin/AdminJobSeekerDetailPage
 import { AdminParentDetailPage } from "@/pages/Admin/AdminParentDetailPage";
 import { AdminEmployerDetailPage } from "@/pages/Admin/AdminEmployerDetailPage";
 import { AdminLayout } from "@/components/features/Admin/layout/AdminLayout";
+import { AdminTicketsPage } from "@/pages/Admin/AdminTicketsPage";
+import { AdminTicketDetailPage } from "@/pages/Admin/AdminTicketDetailPage";
 
 export const router = createBrowserRouter([
   {
@@ -246,6 +248,9 @@ export const router = createBrowserRouter([
       { path: "parents/:id", element: <AdminParentDetailPage /> },
       { path: "employers", element: <AdminEmployersPage /> },
       { path: "employers/:id", element: <AdminEmployerDetailPage /> },
+      { path: "tickets", element: <AdminTicketsPage /> },
+      { path: "tickets/:id", element: <AdminTicketDetailPage />,
+      },
     ],
   },
 

@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-
-import { Button } from "@/components/ui/Button";
-
 import {
   getAdminParentById,
   getAdminParentDocument,
@@ -21,7 +18,7 @@ import {
   formatReviewStatus,
 } from "@/utils/Admin/adminFormatters";
 
-import { AdminPageHeader } from "@/components/features/Admin/shared/AdminPageHeader";
+import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { AdminPageContainer } from "@/components/features/Admin/shared/AdminPageContainer";
 import { AdminListState } from "@/components/features/Admin/shared/AdminListState";
 import { AdminDetailSection } from "@/components/features/Admin/shared/AdminDetailSection";
@@ -93,20 +90,14 @@ export function AdminParentDetail() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeader
+      <PageHeader
+        breadcrumb={[
+          { label: "داشبورد", to: "/admin" },
+          { label: "والدین", to: "/admin/parents" },
+          { label: "جزئیات والد" },
+        ]}
         title={`${data.first_name} ${data.last_name}`}
-        description="تمام اطلاعات و مدارک والد"
-        action={
-          <Button
-            type="button"
-            color="blue"
-            variant="secondary"
-            size="sm"
-            onClick={() => navigate(-1)}
-          >
-            بازگشت
-          </Button>
-        }
+        subtitle="تمام اطلاعات و مدارک والد"
       />
 
       <div className="space-y-6">
