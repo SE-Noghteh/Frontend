@@ -32,12 +32,12 @@ export const listRatings = (id:string) => agreementRequest<ServerRating[]>(`${ro
 export const getSchedule = (id:string) => agreementRequest<ServerSchedule>(`${root(id)}/payment-schedule`);
 export const getDispute = (id:string) => agreementRequest<ServerDispute>(`${root(id)}/disputes`, {}, true);
 export const getSettlement = (id:string) => agreementRequest<ServerSettlement>(`${root(id)}/settlement`, {}, true);
-export function proposeChange(agreement:EmployerAgreement, terms:AgreementChangeTerms, reason:string) {
+export function proposeChange(agreement:EmployerAgreement, terms:AgreementChangeTerms, reason:string, revisedDeliverables?: string[]) {
   const active = agreement.activeVersionId;
   if(!active) throw new Error("نسخه فعال قرارداد مشخص نیست.");
   const original=agreement.serverTerms;
   // Preserve every documented non-editable term, particularly the start date.
-  const proposed:ServerTerms = {...original, deliverables:original?.deliverables??terms.deliverables.split(/\n+/).map(s=>s.trim()).filter(Boolean), amount_toman:terms.amount, delivery_deadline:terms.deliveryDate};
+  const proposed:ServerTerms = {...original, deliverables:revisedDeliverables??original?.deliverables??terms.deliverables.split(/\n+/).map(s=>s.trim()).filter(Boolean), amount_toman:terms.amount, delivery_deadline:terms.deliveryDate};
   const start = original?.start_date || normalizeAdDeadline(agreement.startDate);
   if(start) proposed.start_date=start;
   if(original?.description !== undefined) proposed.description=original.description;

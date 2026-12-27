@@ -116,6 +116,9 @@ export function clearRoleSession(role: SessionRole, expectedToken?: string) {
     if (current && clean(localStorage.getItem(seekerKey)) === current) localStorage.removeItem(seekerKey);
     localStorage.removeItem(employerKey);
     sessionStorage.removeItem(draftKey);
+    try {
+      Object.keys(sessionStorage).filter(key => key.startsWith("noghteh.posting-form.")).forEach(key => sessionStorage.removeItem(key));
+    } catch { /* Storage may be disabled. */ }
   } else if (role === "jobseeker") {
     if (current) localStorage.removeItem(seekerKey);
   } else {

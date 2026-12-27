@@ -1,7 +1,3 @@
-import { makeDraft, offer, validation } from "@/components/features/Agreement/model";
-import { saveDemoDraft, readDemoDraft, demoPath } from "@/components/features/Agreement/demoDraftStorage";
-import { internshipEnd } from "@/features/internship/adPlan";
-
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -22,6 +18,7 @@ import { WalletTopUpDialog } from "@/components/features/EmployerWallet/WalletTo
 
 import { useCreateEmployerAd } from "@/hooks/useCreateEmployerAd";
 import { useEmployerStore } from "@/store/employer/useEmployerStore";
+import { useToastStore } from "@/store/ui/useToastStore";
 
 import { adToForm, } from "@/utils/employerAdEdit";
 import { canRepublishAd } from "@/utils/employerAdStatus";
@@ -39,6 +36,7 @@ import type {
 
 import {
   draftInput,
+  postingPublicationIssue,
   loginEmployer,
   readEmployerSession,
   type EmployerType,
@@ -59,6 +57,7 @@ import {
   type PostingKind,
 } from "@/services/Employer/postingApi";
 
+import { readPostingFormDraft, removePostingFormDraft, savePostingFormDraft } from "@/services/Employer/postingFormDraft";
 import { postingToForm } from "@/services/Employer/postingForm";
 
 
@@ -164,7 +163,7 @@ export default function EmployerCreateAdPage() {
 
   return (
     <CreateForm
-      key={sourceId ?? "new"}
+      key={sourceId ?? kindHint ?? "new"}
       source={source}
       backendInitialForm={!source&&kindHint ? {...INITIAL_CREATE_AD_FORM,kind:kindHint} : undefined}
     />
@@ -376,6 +375,7 @@ function CreateForm({
   backendInitialForm?: CreateAdForm;
 }) {
   const navigate = useNavigate();
+  const showToast = useToastStore(state => state.showToast);
 
   const isRepublish = Boolean(
     source || backendSource,
@@ -393,6 +393,9 @@ function CreateForm({
     : source
       ? `/employer/ads/${source.id}`
       : "/employer/ads";
+
+  const localDraftId = backendSource ? "backend-" + backendSource.id : source?.id ?? (backendInitialForm?.kind || "new");
+  const [restoredDraft] = useState(() => readPostingFormDraft(localDraftId));
 
   // Initial form for new, local-republished and backend-republished postings
   const initialForm: CreateAdForm =
@@ -423,7 +426,7 @@ function CreateForm({
     nextStep,
     previousStep,
     goToStep,
-  } = useCreateEmployerAd(initialForm);
+  } = useCreateEmployerAd(restoredDraft ? { ...restoredDraft.fields, attachments: initialForm.attachments } : initialForm);
 
 
   /* ------------------------------------------------------------------------ */
@@ -434,7 +437,22 @@ function CreateForm({
 
   const [publishError, setPublishError] = useState("");
 
-  const [flowError, setFlowError] = useState("");
+  const [flowError, setFlowError] = useState(() => restoredDraft?.hasAttachments
+    ? "پیوست‌های پیش‌نویس را در مرحله اطلاعات آگهی دوباره بررسی و اضافه کنید."
+    : "");
+  const [draftMessage, setDraftMessage] = useState("");
+  const publicationIssue = step === 5 ? postingPublicationIssue(form) : undefined;
+
+  function saveFormDraft() {
+    try {
+      savePostingFormDraft(localDraftId, form);
+      setDraftMessage(form.attachments.length
+        ? "پیش‌نویس اطلاعات آگهی ذخیره شد. برای ادامه، پیوست‌ها را دوباره انتخاب کنید."
+        : "پیش‌نویس در همین زبانه ذخیره شد.");
+    } catch {
+      setFlowError("ذخیره پیش‌نویس ناموفق بود. دوباره تلاش کنید.");
+    }
+  }
 
   const [cancelOpen, setCancelOpen] = useState(false);
 
@@ -590,20 +608,11 @@ function CreateForm({
   /*                         CONTINUE TO PAYMENT                              */
   /* ------------------------------------------------------------------------ */
 
-  function previewAgreement(){
-    if(!validateAllSteps())return;
-    const internship=form.kind==="internship";
-    const draft=makeDraft({title:form.title,amount:internship&&!form.hasAllowance?0:Number(form.budget),start:internship?form.deliveryDate:form.startDate,end:internship?internshipEnd(form):form.deliveryDate,deliverables:form.deliverables,parentRequired:form.ageRange!=="۱۸ سال به بالا",payment:internship?(form.internshipReleaseMode==="stages"?"milestones":"end"):(form.releaseMode??"milestones")});
-    if(internship){draft.internship={unpaid:!form.hasAllowance,mode:form.collaborationMode,onsite:["حضوری","ترکیبی"].includes(form.collaborationMode)?{"نشانی محل":form.onsiteAddress??"","سرپرست":form.supervisorName??"","تماس":form.supervisorPhone??"","روزها":form.attendanceDays??"","ساعات":form.attendanceHours??"","برنامه آموزشی":form.learningProgram??""}:undefined};draft.terms.hours=Number(form.weeklyHours);}
-    const issue=validation(draft);if(issue){setFlowError(issue);return;}
-    const id="ad-preview-"+crypto.randomUUID();
-    try{saveDemoDraft("employer",offer(draft,"employer"),id);if(!readDemoDraft("employer",id))throw new Error("ذخیره پیش‌نمایش ناموفق بود.");navigate(demoPath("employer",false,id));}catch(err){setFlowError(err instanceof Error?err.message:"پیش‌نمایش آماده نشد.");}
-  }
-
   async function continueToPayment() {
     if (
       loading ||
       step !== 5 ||
+      publicationIssue ||
       !validateAllSteps()
     ) {
       return;
@@ -739,18 +748,9 @@ function CreateForm({
       const draft=savedWorkDraft.current;
       if(kind==="work"&&(!draft||draft.token!==token))throw new Error("ابتدا پیش‌نویس آگهی را ذخیره کنید و دوباره به مرحله پرداخت برگردید.");
       const publication = kind==="work"?await publishWorkDraft(draft!.id,token):await publishPosting(input,idempotency.current.key,token);
-      const attachmentWarning = "";
-      navigate(
-        `/employer/ads/${publication.id}/published?source=backend&kind=${kind}`,
-        {
-          replace: true,
-
-          state: {
-            backendPublication: true,
-            attachmentWarning,
-          },
-        },
-      );
+      removePostingFormDraft(localDraftId);
+      showToast({ tone: "success", title: "آگهی منتشر شد" });
+      navigate("/employer/ads?tab=published", { replace: true, state: { publishedId: publication.id, kind } });
 
     } catch (error) {
       if (
@@ -892,7 +892,13 @@ function CreateForm({
               }}
             />
 
-            <div className="rounded-xl border border-border-soft bg-background-page p-4 flex flex-wrap items-center justify-between gap-3"><div><strong>پیش‌نمایش مسیر قرارداد</strong><p className="text-caption">بررسی تنظیم قرارداد و همکاری با اطلاعات همین آگهی؛ بدون انتشار و پرداخت واقعی.</p></div><Button variant="secondary" disabled={loading||!authReady||!form.acceptedTerms} onClick={previewAgreement}>مشاهده پیش‌نمایش</Button></div>
+            {publicationIssue && (
+              <div className="space-y-3 rounded-xl border border-border-soft bg-background-page p-4">
+                <p className="text-label">{publicationIssue}</p>
+                <Button variant="secondary" onClick={saveFormDraft}>ذخیره پیش‌نویس</Button>
+                {draftMessage && <p role="status" className="text-caption text-success">{draftMessage}</p>}
+              </div>
+            )}
             {!authReady && (
               <div className="mt-4 flex flex-col gap-3 rounded-xl border border-border-soft bg-background-page p-4">
 
@@ -1046,7 +1052,7 @@ function CreateForm({
             loading={loading}
             disabled={
               loading ||
-              (step === 5 && !authReady) ||
+              (step === 5 && (!authReady || Boolean(publicationIssue))) ||
               (
                 step === 6 &&
                 (

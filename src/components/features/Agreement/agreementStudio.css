@@ -327,3 +327,48 @@
 .ag-internship-contract .ag-contract-facts > p,.ag-internship-contract .ag-contract-facts > b {grid-column:1/-1;}
 .ag-internship-contract .ag-content article {border-color:var(--ag-accent);background:#fff;}
 @media(max-width:600px){.ag-internship-contract .ag-content > section{padding:14px;}}
+
+/* Work contract revision controls */
+.ag-negotiation .ag-field > .ag-inline-edit {grid-column:2;min-width:0;width:100%;box-sizing:border-box;display:grid;gap:6px;}
+.ag-negotiation .ag-inline-edit > * {min-width:0;max-width:100%;box-sizing:border-box;}
+.ag-negotiation .ag-version-actions {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+.ag-negotiation .ag-revision-response {display:grid;gap:8px;margin-top:10px;white-space:normal;}
+.ag-negotiation .ag-revision-buttons {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.ag-negotiation .ag-revision-buttons .ag-btn {width:100%;min-width:0;justify-content:center;white-space:normal;padding:8px;}
+.ag-negotiation .ag-rejection-editor {padding:8px;border:1px solid var(--ag-tint);border-radius:10px;background:white;}
+@media(max-width:600px){.ag-negotiation .ag-field > .ag-inline-edit {grid-column:1;}}
+
+.ag-studio .ag-inline-editing input:not([type=checkbox],[type=file]), .ag-studio .ag-inline-editing textarea {background:#fff!important;border:1px solid var(--ag-accent)!important;box-shadow:0 0 0 3px var(--ag-soft);width:100%;box-sizing:border-box;}
+
+/* Final contract: delivery timeline and independent approvals */
+.ag-final-deliveries,.ag-final-approvals{display:grid;gap:14px;border:1px solid #e3e7e5;border-radius:16px;padding:16px;background:#fff;min-width:0}
+.ag-final-heading{display:flex;align-items:center;gap:8px;color:var(--ag-ink)}
+.ag-final-heading>svg{color:var(--ag-accent);flex-shrink:0}.ag-final-heading h4{font-size:14px;font-weight:800;flex:1}.ag-final-heading small{font-size:11px;color:#626875}
+.ag-final-track{display:grid;gap:12px}.ag-final-track-row{display:flex;align-items:stretch;gap:10px;min-width:0}.ag-final-marker{display:flex;flex-direction:column;align-items:center;flex:0 0 32px}.ag-final-marker span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ag-ink);color:#fff;font-weight:800;box-shadow:0 0 0 3px var(--ag-soft)}.ag-final-marker i{width:2px;flex:1;background:var(--ag-tint);margin-top:5px;margin-bottom:-12px}
+.ag-final-version{flex:1;min-width:0;border:1px solid #e2e6e3;border-radius:13px;padding:13px;display:grid;gap:12px}.ag-final-version>header{font-weight:800;color:var(--ag-accent);font-size:13px}.ag-final-fields{display:grid;gap:10px;margin:0}.ag-final-fields>div{border-bottom:1px solid #edf0ed;padding-bottom:8px;min-width:0}.ag-final-fields dt,.ag-final-metrics span{font-size:11px;color:#626875}.ag-final-fields dd{margin:3px 0 0;font-size:13px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}.ag-final-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.ag-final-metrics>div{display:grid;gap:5px;background:var(--ag-soft);border-radius:10px;padding:10px;min-width:0}.ag-final-metrics span{display:flex;align-items:center;gap:5px}.ag-final-metrics strong,.ag-final-metrics b{color:var(--ag-ink);font-size:13px;overflow-wrap:anywhere}.ag-final-metrics progress{width:100%;height:6px;accent-color:var(--ag-accent)}.ag-final-total{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--ag-accent);border-top:1px solid #e7ebe7;padding-top:10px}
+.ag-final-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ag-final-party{display:grid;justify-items:center;align-content:center;gap:7px;border:1px solid #eadfc9;border-radius:12px;padding:14px 6px;background:#fffaf0;color:#805b20;text-align:center}.ag-final-party.approved{background:#f4f8ef;border-color:#cfddc5;color:#526c3c}.ag-final-party-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#f3e7cd}.ag-final-party.approved .ag-final-party-icon{background:#e1ebd8}.ag-final-party strong{font-size:13px}.ag-final-party small{font-size:11px}.ag-final-status{display:flex;align-items:center;gap:7px;background:var(--ag-soft);border-radius:9px;padding:10px;color:var(--ag-ink);font-size:12px}.ag-final-status svg{flex-shrink:0}
+@media(max-width:600px){.ag-final-deliveries,.ag-final-approvals{padding:10px;gap:10px}.ag-final-track-row{gap:7px}.ag-final-marker{flex-basis:26px}.ag-final-marker span{width:26px;height:26px;font-size:12px}.ag-final-version{padding:9px}.ag-final-metrics{grid-template-columns:1fr}}
+
+/* Collaboration delivery details and compact contract download */
+.ag-delivery-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid #e8e5e1}
+.ag-delivery-heading small{font-size:12px;color:#777b83}.ag-delivery-heading h3{margin:4px 0 0;overflow-wrap:anywhere}
+.ag-delivery-status{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:6px 9px;font-size:12px;background:#f5f2eb;color:#79591e}.ag-delivery-status.approved{background:#edf4e8;color:#49683c}.ag-delivery-status.correction{background:#fff1e5;color:#925322}
+.ag-delivery-facts{margin:0;display:grid;gap:0}.ag-delivery-facts>div{display:grid;grid-template-columns:minmax(100px, 36%) minmax(0,1fr);align-items:start;gap:12px;padding:12px 0;border-bottom:1px solid #eeece9}.ag-delivery-facts>div:last-child{border-bottom:0}.ag-delivery-facts dt{color:#777b83;font-size:12px}.ag-delivery-facts dd{margin:0;text-align:end;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+.ag-delivery-review{border:1px solid #e8e5e1;border-radius:12px;padding:12px}.ag-delivery-review h4{font-size:13px;font-weight:800;margin:0 0 4px;color:var(--ag-ink)}.ag-delivery-feedback{background:#f5f5f4;border-radius:9px;padding:12px;margin-top:8px}.ag-delivery-feedback.correction{background:#fff4e8;color:#79591e}.ag-delivery-feedback strong{display:flex;align-items:center;gap:6px;font-size:12px}.ag-delivery-feedback p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
+.ag-contract-download{position:relative;padding-inline-end:54px}.ag-contract-download details{min-width:0}.ag-contract-download details[open]{margin-inline-end:-36px}.ag-contract-download-icon{position:absolute;inset-inline-end:10px;top:10px;width:34px;height:34px;display:grid;place-items:center;border:1px solid #e8e5e1;border-radius:9px;background:var(--ag-soft,#f5f5f4);color:var(--ag-accent,#243d55);cursor:pointer}.ag-contract-download-icon:hover{filter:brightness(.95)}.ag-contract-download-icon:focus-visible{outline:2px solid var(--ag-accent,#243d55);outline-offset:2px}.ag-contract-download summary{min-height:28px;padding-inline-end:34px}
+@media(max-width:480px){.ag-delivery-facts>div{grid-template-columns:minmax(90px,40%) minmax(0,1fr);gap:8px}.ag-delivery-heading{gap:8px}}
+
+/* Completed collaboration: compact, independent delivery history */
+.ag-history-header{padding:0!important;overflow:hidden}
+.ag-history-toggle{display:flex;align-items:center;gap:10px;width:100%;padding:13px 15px;text-align:start;color:var(--ag-ink);background:transparent;border:0;cursor:pointer;font-size:14px;font-weight:800}
+.ag-history-toggle>span{flex:1}.ag-history-toggle>small{font-size:11px;font-weight:500;color:#626875}.ag-history-toggle>svg:first-child{color:var(--ag-accent)}.ag-history-toggle>svg:last-child{transition:transform .2s}.ag-history-toggle[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}.ag-history-toggle:focus-visible{outline:2px solid var(--ag-accent);outline-offset:-3px}
+.ag-active-deliveries,.ag-history-compact{display:grid;gap:12px;min-width:0}.ag-history-compact{gap:8px}.ag-history-compact .ag-version-nav{padding:10px 12px 6px;border-radius:12px}.ag-history-compact .ag-carousel{margin:8px 0 4px;gap:6px}.ag-history-compact .ag-nav-circle{width:32px;height:32px;margin:5px 0;font-size:13px}.ag-history-compact .ag-nav-node.active .ag-nav-circle{width:42px;height:42px;margin:0;box-shadow:0 0 0 3px var(--ag-tint)}.ag-history-compact .ag-nav-line{top:21px}.ag-history-compact .ag-nav-caption{min-height:26px;padding-top:5px;font-size:12px}.ag-history-compact .ag-delivery{padding:12px;border-radius:12px;gap:8px;font-size:13px}.ag-history-compact .ag-delivery-heading h3{font-size:14px}.ag-history-compact .ag-delivery-facts>div{padding-block:6px}.ag-history-compact .ag-delivery-review{padding:9px}.ag-history-compact .ag-delivery-feedback{padding:8px}
+
+/* Internship negotiation uses the same compact work agreement surfaces. */
+.ag-internship-contract .ag-content > section{padding:10px 12px;border-radius:12px;box-shadow:none;border:1px solid #e8e5e1;background:#fff}
+.ag-internship-contract .ag-content > section > :first-child{margin-bottom:8px}
+.ag-internship-contract .ag-contract-facts > div{flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px}
+.ag-internship-contract .ag-contract-facts{grid-template-columns:1fr;gap:8px}
+.ag-internship-contract .ag-summary .ag-management-card{margin-top:4px}
+.ag-internship-contract .ag-management-form .ag-btn{width:100%;justify-content:center}
+.ag-internship-contract .ag-content .ag-actions{justify-content:flex-end}

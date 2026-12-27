@@ -1,3 +1,4 @@
+import { ContractDeliveryCards, ContractApprovalCards } from "./ContractFinalCards";
 import { AgreementNegotiationStepper } from "./AgreementNegotiationStepper";
 import { ValueDropdown } from "@/components/ui/ValueDropdown";
 import { internshipDropdownColors, internshipDatePickerColors } from "@/features/internship/palette";
@@ -107,8 +108,8 @@ function Studio({role, collaboration=false,draftId,seed,initialDraft,onDraftChan
     <div className="ag-contract-top"><ShieldCheck size={28}/><h3>{draft.title}</h3></div>
     <dl className="ag-contract-facts">{paid&&<div><dt>{internship?"کل کمک‌هزینه":"مبلغ کل"}</dt><dd>{money(draft.terms.amount)}</dd></div>}<div><dt>{internship?"شروع دوره":"شروع همکاری"}</dt><dd>{date(draft.terms.start)}</dd></div><div><dt>مهلت نهایی</dt><dd>{date(collaboration?effectiveDeadline(draft,"project"):draft.terms.end)}</dd></div>{paid&&<div><dt>آزادسازی وجه</dt><dd>{paymentLabels[draft.terms.payment]}</dd></div>}</dl>
     {draft.generalOutput&&<p><b>خروجی کلی:</b> {draft.generalOutput}</p>}
-    <h4>{draft.versioned?"برنامه تحویل مورد توافق":"خروجی نهایی"}</h4>
-    <ol className="ag-contract-versions">{draft.milestones.map((m,i)=><li key={m.id}><b>{m.title}</b><p>{m.output}</p>{m.criteria&&<p>معیار تأیید: {m.criteria}</p>}<small>{date(m.deadline)} {draft.versioned&&shares&&` · ${fa(m.percent)}٪ · ${money(milestoneAmount(draft,i))}`}</small></li>)}</ol>
+    <ContractDeliveryCards versioned={draft.versioned} items={draft.milestones.map((m,i)=>({id:m.id,title:m.title,output:m.output,criteria:m.criteria,deadline:date(m.deadline),percent:draft.versioned&&shares?m.percent:undefined,amount:draft.versioned&&shares?money(milestoneAmount(draft,i)):undefined}))}/>
+    <ContractApprovalCards employer={draft.signed.employer} seeker={draft.signed.seeker}/>
     {draft.internship?.onsite&&<dl className="ag-contract-facts">{Object.entries(draft.internship.onsite).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     {internship&&<p>ساعت کار در هفته: {fa(draft.terms.hours??0)}</p>}<h4>تعهدات طرفین</h4><ol>{contractClauses.map(c=><li key={c}>{c}</li>)}</ol>
   </div>;

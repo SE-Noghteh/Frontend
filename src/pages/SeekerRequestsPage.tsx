@@ -4,6 +4,7 @@ import { useState } from "react";
 
 
 import { RequestListItem } from "@/components/features/SeekerRequests/RequestListItem";
+import { RequestsHero } from "@/components/features/SeekerRequests/RequestsHero";
 import { RequestsEmptyState } from "@/components/features/SeekerRequests/RequestsEmptyState";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
@@ -57,7 +58,8 @@ export default function SeekerRequestsPage() {
         }
       />
 
-      <SectionCard><p className="text-label leading-7 text-text-secondary">تاریخچه درخواست‌ها و نتیجه بررسی کارفرما در این بخش باقی می‌ماند. پس از پذیرش، شرایط را در بخش <ButtonLink to="/seeker/agreements" variant="text" size="sm">تنظیم قراردادها</ButtonLink> بررسی کنید و پس از تأیید، اجرای قرارداد را از صفحه مربوط به همکاری یا کارآموزی پیگیری کنید.</p></SectionCard>
+      <RequestsHero role="seeker" />
+
       <TabPills tabs={TABS} value={tab} onChange={setTab} ariaLabel="وضعیت درخواست‌ها" />
 
       {isError && <SectionCard><p className="text-error">دریافت وضعیت درخواست‌ها ناموفق بود.</p><Button variant="secondary" onClick={()=>void refetch()}>تلاش مجدد</Button></SectionCard>}

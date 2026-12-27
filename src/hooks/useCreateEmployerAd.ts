@@ -63,6 +63,9 @@ export function useCreateEmployerAd(
       nextForm.attachments = [];
     }
     if (nextForm.kind === "internship" && key === "hasAllowance" && !nextForm.hasAllowance && hasDeliveryPlan(nextForm.deliverables)) nextForm.deliverables=encodePlan(decodePlan(nextForm.deliverables).map(s=>({...s,percent:0})),generalOutput(nextForm.deliverables));
+    if (key === "deliverables" && !hasDeliveryPlan(nextForm.deliverables)) {
+      nextForm.internshipReleaseMode = "end";
+    }
     if (key !== "acceptedTerms") nextForm.acceptedTerms = false;
     setForm(nextForm);
 

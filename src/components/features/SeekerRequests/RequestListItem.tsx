@@ -11,8 +11,12 @@ interface RequestListItemProps { request: SeekerApplicationView }
 export function RequestListItem({ request }: RequestListItemProps) {
   const opportunity = useOpportunity(request.sourceOpportunityId);
   const employerName = opportunity.data?.employerName;
-  const internship = opportunity.data?.type === "internship";
+  const internship = opportunity.data?.type === "internship" || request.opportunityType === "internship";
   const presentation = presentRequest(request, internship);
+  const internshipExecutionStatuses = ["awaiting_employer_payment", "awaiting_work_funding", "scheduled", "in_progress", "completed"];
+  const detailPath = internship && request.collabId && internshipExecutionStatuses.includes(request.contractStatus ?? "")
+    ? `/seeker/internships/${encodeURIComponent(request.sourceOpportunityId)}/${encodeURIComponent(request.collabId)}`
+    : `/seeker/requests/${request.id}`;
   return (
     <article className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border-soft bg-white p-4 shadow-[0_2px_10px_rgba(38,35,33,0.04)] md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -26,7 +30,9 @@ export function RequestListItem({ request }: RequestListItemProps) {
       </div>
       <RequestNextStep presentation={presentation} compact />
       <div className="flex justify-end border-t border-border-soft pt-3">
-        <ButtonLink to={`/seeker/requests/${request.id}`} variant="secondary" size="sm">مشاهده جزئیات درخواست</ButtonLink>
+        <ButtonLink to={detailPath} variant="secondary" size="sm">
+          {detailPath.startsWith("/seeker/internships/") ? "پیگیری کارآموزی" : "مشاهده جزئیات درخواست"}
+        </ButtonLink>
       </div>
     </article>
   );

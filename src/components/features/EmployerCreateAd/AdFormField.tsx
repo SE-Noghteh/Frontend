@@ -112,7 +112,7 @@ export function AdFormField({
 
         <JalaliDatePicker
           id={id}
-          className={compact ? "!py-1.5 !text-caption" : undefined}
+          className={compact ? "!h-11 !gap-1 !px-2.5 !py-1.5 !text-caption [&_.dd-icon]:size-4" : undefined}
           value={value}
           onChange={onChange}
           placeholder={placeholder || "انتخاب تاریخ"}
@@ -140,7 +140,7 @@ export function AdFormField({
           }
           placeholder={placeholder}
           aria-invalid={Boolean(error)}
-          className={fieldClass}
+          className={cn(fieldClass, compact && "h-11")}
         />
 
       )}

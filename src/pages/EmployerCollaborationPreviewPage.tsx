@@ -7,6 +7,7 @@ import { makeInternshipPlan, internshipModes, internshipInstallments, shiftMonth
 import { normalizeAdDeadline } from "@/utils/employerAdStatus";
 import { parentPaymentAllowed, parentPaymentError } from "@/utils/contractParentApproval";
 import { Notice } from "@/components/ui/Notice";
+import { internshipAgreementUrl, internshipInWorkspace, internshipWorkspaceUrl, isUnpaidInternship } from "@/features/internship/workspaceRoute";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -137,11 +138,13 @@ export function BackendAgreement({ adId, contractId, agreementRoute, embedded=fa
     } catch (e) { showToast({tone:"error",title:e instanceof Error ? e.message : "لغو توافق ناموفق بود."}); await refresh().catch(() => undefined); }
     finally { lock.current = false; setBusy(null); }
   };
-  if(!busy&&!agreementRoute&&isNegotiating(agreement.status))return <Navigate replace to={`/employer/agreements/${encodeURIComponent(adId)}?source=backend&kind=internship&contractId=${encodeURIComponent(agreement.id)}`}/>;
-  if(agreementRoute&&["awaiting_employer_payment","scheduled","in_progress","completed","awaiting_work_funding"].includes(agreement.status)&&!busy)return <Navigate replace to={`/employer/internships/${encodeURIComponent(adId)}/${encodeURIComponent(agreement.id)}`}/>;
-  const internshipNegotiation=agreement.opportunityType==="internship"&&isNegotiating(agreement.status);
-  return <main dir="rtl" className={internshipNegotiation?"ag-studio ag-employer ag-negotiation ag-internship-contract":"ag-studio ag-employer ag-workspace ag-internship"}>
-    {internshipNegotiation?<InternshipAgreementHero title={agreement.title} role="employer"/>:<ExecutionHero title={agreement.title} role="employer" internship back={embedded?`/employer/internships/${adId}`:undefined}/>}
+  const unpaid = isUnpaidInternship(agreement.paymentMode, agreement.amount);
+  const internshipWorkspace = internshipInWorkspace(agreement.status, unpaid);
+  if (!busy && !agreementRoute && !internshipWorkspace && isNegotiating(agreement.status)) return <Navigate replace to={internshipAgreementUrl("employer", adId, agreement.id)} />;
+  if (!busy && !embedded && internshipWorkspace) return <Navigate replace to={internshipWorkspaceUrl("employer", adId, agreement.id)} />;
+  const internshipNegotiation = !unpaid && isNegotiating(agreement.status);
+  return <main dir="rtl" className={internshipNegotiation?"ag-studio ag-employer ag-negotiation":"ag-studio ag-employer ag-workspace"}>
+    {internshipNegotiation?<InternshipAgreementHero title={agreement.title} role="employer"/>:!embedded&&<ExecutionHero title={agreement.title} role="employer" internship/>}
 
     {query.isError && <Notice tone="error">ارتباط برقرار نشد. لطفاً چند لحظه صبر کنید.</Notice>}
     <EmployerAgreementDetail key={`${agreement.employerId ?? "owner"}:${agreement.id}`} agreement={displayAgreement} onRefresh={refresh} onPay={() => void handlePay()} onCancel={() => void handleCancel()} cancelBusy={busy === "cancel"} payment={{mode:"checkout", walletBalance:quote.isError ? undefined : quote.data?.wallet_balance_toman, walletLoading:quote.isPending, busy:busy === "pay", disabled:paymentBlocked || query.isError || !!busy, notice, noticeTone}} />

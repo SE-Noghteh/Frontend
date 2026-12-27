@@ -1,6 +1,6 @@
 import { DeliveryPlanSummary } from "@/components/features/Agreement/DeliveryPlanSummary";
 import { internshipPerStage } from "@/features/internship/adPlan";
-import { generalOutput } from "@/components/features/Agreement/deliveryPlan";
+import { generalOutput, hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
 
 import { SKILL_LEVEL_LABELS, formatWeeklyHours } from "@/utils/employerAdFields";
 import { normalizeDigits } from "@/utils/normalizeDigits";
@@ -99,8 +99,8 @@ export function AdReviewStep({
       form.ageRange,
     ],
     
-    ...(isInternship && form.hasAllowance ? [["روش پرداخت کمک‌هزینه",form.internshipReleaseMode==="stages"?"به ازای هر مرحله":"پایان دوره"]] : []),
-    ...(!isInternship?[["روش آزادسازی",form.releaseMode==="end"?"کامل در پایان":"مرحله‌ای"]]:[]),
+    ...(isInternship && form.hasAllowance ? [["روش پرداخت کمک‌هزینه",hasDeliveryPlan(form.deliverables)&&form.internshipReleaseMode==="stages"?"به ازای هر مرحله":"پایان دوره"]] : []),
+    ...(!isInternship?[["روش آزادسازی",!hasDeliveryPlan(form.deliverables)||form.releaseMode==="end"?"کامل در پایان":"مرحله‌ای"]]:[]),
     ...(isInternship
       ? [
           ["ظرفیت پذیرش",form.internshipCapacity??"1"],

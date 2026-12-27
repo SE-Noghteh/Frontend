@@ -29,6 +29,8 @@ export interface EmployerAd {
   collaborationMode?: string;
   ageRange?: string;
   internshipDuration?: string;
+  internshipCapacity?: number;
+  internshipReleaseMode?: "end" | "stages";
   weeklyHours?: string;
   hasAllowance?: boolean;
   internshipPaymentMode?: ServerPaymentMode;

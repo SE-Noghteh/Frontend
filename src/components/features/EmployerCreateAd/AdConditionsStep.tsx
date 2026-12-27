@@ -1,5 +1,6 @@
 
 
+import { internshipAttendanceFields } from "@/utils/validateEmployerAd";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { AdFormField } from "./AdFormField";
 
@@ -184,7 +185,24 @@ export function AdConditionsStep({
 
       
 
-      {isInternship && ["حضوری","ترکیبی"].includes(form.collaborationMode) && <section className="rounded-xl border border-border-soft bg-background-page p-4 space-y-3"><h3 className="font-bold">اطلاعات حضور و سرپرست دوره</h3><div className="grid gap-3 md:grid-cols-2">{([["supervisorName","نام و نام خانوادگی سرپرست"],["supervisorPhone","شماره تماس سرپرست"],["attendanceDays","روزهای حضور"],["attendanceHours","ساعات حضور"],["onsiteAddress","نشانی دقیق محل فعالیت"],["learningProgram","برنامه آموزشی و نظارت"]] as const).map(([key,label])=><AdFormField key={key} label={label} type={key==="onsiteAddress"||key==="learningProgram"?"textarea":"text"} value={form[key]??""} onChange={v=>updateField(key,v)} error={errors[key]}/>)}</div><p className="text-caption">پذیرش نهایی کارآموز زیر ۱۸ سال نیازمند رضایت والد و تأیید کارفرماست.</p></section>}
+      {isInternship && ["حضوری", "ترکیبی"].includes(form.collaborationMode) && (
+        <section className="rounded-xl border border-border-soft bg-background-page p-4 space-y-3">
+          <h3 className="font-bold">اطلاعات حضور و سرپرست دوره</h3>
+          {internshipAttendanceFields.some(([key]) => Boolean(errors[key])) && (
+            <p role="alert" className="text-caption text-error">
+              لطفاً اطلاعات حضور و سرپرست دوره را به‌طور کامل و صحیح وارد کنید.
+            </p>
+          )}
+          <div className="grid gap-3 md:grid-cols-2">
+            {internshipAttendanceFields.map(([key, label]) => (
+              <AdFormField key={key} label={label}
+                type={key === "onsiteAddress" || key === "learningProgram" ? "textarea" : "text"}
+                value={form[key] ?? ""} onChange={v => updateField(key, v)} error={errors[key]} />
+            ))}
+          </div>
+          <p className="text-caption">پذیرش نهایی کارآموز زیر ۱۸ سال نیازمند رضایت والد و تأیید کارفرماست.</p>
+        </section>
+      )}
       {isInternship && <div className="flex flex-col gap-2">
         <Checkbox label="ارائه گواهی پایان دوره" checked={form.issuesCertificate} onChange={event => updateField("issuesCertificate", event.target.checked)} />
         {errors.issuesCertificate && <p role="alert" className="text-caption text-error">{errors.issuesCertificate}</p>}

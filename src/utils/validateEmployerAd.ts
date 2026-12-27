@@ -43,6 +43,15 @@ export function validateEmployerAdDates(form: CreateAdForm, original?: CreateAdF
   return { ...errors, startDate: undefined };
 }
 
+export const internshipAttendanceFields = [
+  ["supervisorName", "نام و نام خانوادگی سرپرست"],
+  ["supervisorPhone", "شماره تماس سرپرست"],
+  ["attendanceDays", "روزهای حضور"],
+  ["attendanceHours", "ساعات حضور"],
+  ["onsiteAddress", "نشانی دقیق محل فعالیت"],
+  ["learningProgram", "برنامه آموزشی و نظارت"],
+] as const;
+
 export const adValidationSteps = [1, 2, 3, 4, 5] as const;
 
 export function validateEmployerAdStep(
@@ -74,7 +83,11 @@ export function validateEmployerAdStep(
     if (form.kind === "internship" && !generalOutput(form.deliverables).trim()) {
       errors.deliverables = "اهداف یادگیری را وارد کنید";
     }
-    if (form.kind === "work" && !form.deliverables.trim()) errors.deliverables = "خروجی مورد انتظار را وارد کنید.";
+    if (form.kind === "work") {
+      const output = generalOutput(form.deliverables).trim();
+      if (!output) errors.deliverables = "خروجی مورد انتظار را وارد کنید.";
+      else if ([...output].length > 5000) errors.deliverables = "خروجی مورد انتظار حداکثر ۵٬۰۰۰ نویسه است.";
+    }
     if (form.kind === "work") errors.attachments = validateAttachments(form.attachments);
   }
   if (step === 3) {
@@ -98,9 +111,18 @@ export function validateEmployerAdStep(
       if (!["دورکاری", "حضوری", "آنلاین", "ترکیبی"].includes(form.collaborationMode)) errors.collaborationMode = "نحوه برگزاری را انتخاب کنید";
       const capacity=Number(normalizeDigits(form.internshipCapacity??"1"));
       if(!Number.isSafeInteger(capacity)||capacity<1)errors.internshipCapacity="ظرفیت باید عدد صحیح مثبت باشد.";
-      if(["حضوری","ترکیبی"].includes(form.collaborationMode)){
-        for(const key of ["onsiteAddress","supervisorName","supervisorPhone","attendanceDays","attendanceHours","learningProgram"] as const)if(!form[key]?.trim())errors[key]="این اطلاعات برای دوره حضوری الزامی است.";
-        if(form.supervisorPhone&&!/^\+?[0-9]{8,15}$/.test(normalizeDigits(form.supervisorPhone).replace(/[\s-]/g,"")))errors.supervisorPhone="شماره تماس معتبر وارد کنید.";
+      if (form.hasAllowance && !errors.budget && !errors.internshipDuration &&
+        Number(normalizeDigits(form.budget)) % Number(duration) !== 0) {
+        errors.budget = "کل کمک‌هزینه باید بر تعداد ماه‌های دوره بخش‌پذیر باشد.";
+      }
+      if (["حضوری", "ترکیبی"].includes(form.collaborationMode)) {
+        for (const [key, label] of internshipAttendanceFields) {
+          if (!form[key]?.trim()) errors[key] = `${label} را وارد کنید.`;
+        }
+      }
+      if (["حضوری", "ترکیبی"].includes(form.collaborationMode) && form.supervisorPhone?.trim() &&
+        !/^\+?[0-9]{8,15}$/.test(normalizeDigits(form.supervisorPhone).replace(/[\s-]/g, ""))) {
+        errors.supervisorPhone = "شماره تماس معتبر وارد کنید.";
       }
       if (!validWeeklyHours(form.weeklyHours)) {
         errors.weeklyHours = "ساعت کار هفتگی باید عدد صحیح بین ۱ تا ۱۶۸ باشد";

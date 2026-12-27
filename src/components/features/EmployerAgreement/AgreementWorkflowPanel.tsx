@@ -17,25 +17,27 @@ import type { EmployerAgreement } from "@/types/Agreement/agreement";
 export type WorkflowDispatch = (action: WorkflowAction) => boolean;
 const persian = (n: number) => n.toLocaleString("fa-IR");
 function tehranToday() { return new Date(Date.now()+3.5*3600000).toISOString().slice(0,10); }
-export function AgreementDeadlineNotice({ agreement, flow }: { agreement: EmployerAgreement; flow?: AgreementWorkflow }) {
+export function AgreementDeadlineNotice({ agreement, flow, status }: { agreement: EmployerAgreement; flow?: AgreementWorkflow; status?: { label: string; message?: string | null } }) {
   const [now,setNow] = useState(Date.now);
   useEffect(()=>{ const timer=window.setInterval(()=>setNow(Date.now()),30000); return ()=>window.clearInterval(timer); },[]);
   const phase = flow?.phase ?? (agreement.status === "awaiting_job_seeker_approval" ? "agreement" : agreement.status === "awaiting_parent_approval" ? "parent" : agreement.status === "awaiting_employer_payment" ? "payment" : agreement.status === "in_progress" ? "work" : agreement.status === "scheduled" ? "scheduled" : undefined);
-  if (phase === "scheduled") return <Notice tone="info"><div className="flex flex-col gap-1"><strong>شروع همکاری: {formatJalaliDate(agreement.startDate??"—")}</strong><span>همکاری هنوز آغاز نشده است. تا تاریخ شروع، شرایط توافق برقرار است.</span></div></Notice>;
+  const statusHeading = status && <strong>{status.label}</strong>;
+  const statusOnly = status && <Notice tone="info"><div className="flex flex-col gap-1">{statusHeading}{status.message && <span>{status.message}</span>}</div></Notice>;
+  if (phase === "scheduled") return <Notice tone="info"><div className="flex flex-col gap-1">{statusHeading}<strong>شروع همکاری: {formatJalaliDate(agreement.startDate??"—")}</strong><span>همکاری هنوز آغاز نشده است. تا تاریخ شروع، شرایط توافق برقرار است.</span></div></Notice>;
   if (phase === "work" || phase === "revision") {
     const deadline = phase === "revision" ? flow?.versions.at(-1)?.review?.deadline : agreement.deliveryDate;
     const iso = normalizeAdDeadline(deadline);
-    if(!iso) return null;
+    if(!iso) return statusOnly ?? null;
     const late = iso < tehranToday();
-    return <Notice tone={late?"warning":"info"}><div className="flex flex-col gap-1"><strong>{phase === "revision" ? "مهلت ارسال اصلاحات" : "مهلت تحویل پروژه"}: {formatJalaliDate(iso)}</strong><span>{late ? "مهلت تحویل گذشته است. می‌توانید موضوع را پیگیری کنید." : phase==="revision"?"کارجو در حال انجام اصلاحات است و نسخه جدید را برای بررسی ارسال خواهد کرد.":"کارجو در حال انجام همکاری است و می‌تواند پیش از پایان مهلت، خروجی‌ها را ارسال کند."}</span></div></Notice>;
+    return <Notice tone={late?"warning":"info"}><div className="flex flex-col gap-1">{statusHeading}<strong>{phase === "revision" ? "مهلت ارسال اصلاحات" : "مهلت تحویل پروژه"}: {formatJalaliDate(iso)}</strong><span>{late ? "مهلت تحویل گذشته است. می‌توانید موضوع را پیگیری کنید." : phase==="revision"?"کارجو در حال انجام اصلاحات است و نسخه جدید را برای بررسی ارسال خواهد کرد.":"کارجو در حال انجام همکاری است و می‌تواند پیش از پایان مهلت، خروجی‌ها را ارسال کند."}</span></div></Notice>;
   }
-  if (phase!=="agreement" && phase!=="parent" && phase!=="payment") return null;
+  if (phase!=="agreement" && phase!=="parent" && phase!=="payment") return statusOnly ?? null;
   const from = flow?.enteredAt ?? (phase === "agreement" ? agreement.createdAt : agreement.updatedAt);
-  const deadline = flow ? responseDeadline(from) : phase === "agreement" ? agreement.seekerDecisionDeadline : phase === "parent" ? agreement.parentDecisionDeadline : agreement.paymentDeadline; if(!deadline || !Number.isFinite(Date.parse(deadline))) return null;
+  const deadline = flow ? responseDeadline(from) : phase === "agreement" ? agreement.seekerDecisionDeadline : phase === "parent" ? agreement.parentDecisionDeadline : agreement.paymentDeadline; if(!deadline || !Number.isFinite(Date.parse(deadline))) return statusOnly ?? null;
   const remaining = Date.parse(deadline)-now;
   const due = new Intl.DateTimeFormat("fa-IR-u-ca-persian",{timeZone:"Asia/Tehran",year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(deadline));
   const subject = phase === "agreement" ? "تأیید کارجو" : phase === "parent" ? "تأیید والد" : "پرداخت توافق";
-  return <Notice tone={remaining<=0?"warning":"info"}><div className="flex flex-col gap-1"><strong>مهلت {subject}: {due}</strong><span>{remaining>0?`${persian(Math.ceil(remaining/3600000))} ساعت باقی مانده است.`:"مهلت به پایان رسیده است."} {phase === "agreement" ? "تا پیش از پاسخ کارجو می‌توانید توافق را لغو و متقاضی دیگری انتخاب کنید." : phase === "payment" ? flow ? "پس از پایان مهلت، کارجو می‌تواند همکاری را لغو کند." : "در صورت تأخیر در پرداخت، وضعیت همکاری را پیگیری کنید." : flow?.internship && ["unpaid","end"].includes(flow.internship.mode)?"پس از تأیید والد، همکاری طبق برنامه آغاز می‌شود.":"توافق پس از تأیید والد وارد مرحله پرداخت می‌شود."}</span></div></Notice>;
+  return <Notice tone={remaining<=0?"warning":"info"}><div className="flex flex-col gap-1">{statusHeading}<strong>مهلت {subject}: {due}</strong><span>{remaining>0?`${persian(Math.ceil(remaining/3600000))} ساعت باقی مانده است.`:"مهلت به پایان رسیده است."} {phase === "agreement" ? "تا پیش از پاسخ کارجو می‌توانید توافق را لغو و متقاضی دیگری انتخاب کنید." : phase === "payment" ? flow ? "پس از پایان مهلت، کارجو می‌تواند همکاری را لغو کند." : "در صورت تأخیر در پرداخت، وضعیت همکاری را پیگیری کنید." : flow?.internship && ["unpaid","end"].includes(flow.internship.mode)?"پس از تأیید والد، همکاری طبق برنامه آغاز می‌شود.":"توافق پس از تأیید والد وارد مرحله پرداخت می‌شود."}</span></div></Notice>;
 }
 
 function VersionCard({ version, latest }: {version: DeliveryVersion; latest: boolean}) {

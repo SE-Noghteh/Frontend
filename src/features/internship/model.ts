@@ -27,7 +27,7 @@ export function validateTerms(t:Terms):string {
   if(t.payment==="stages"&&!t.versioned)return "پرداخت مرحله‌ای به نسخه‌بندی نیاز دارد.";
   if(t.versioned&&!t.stages.length)return "حداقل یک مرحله را وارد کنید.";
   for(const [i,s] of t.stages.entries()) {
-    if(!s.title.trim()||!validDate(s.deadline)||(t.payment!=="unpaid"&&(!s.output.trim()||!s.criteria.trim())))return "اطلاعات مرحله "+(i+1).toLocaleString("fa")+" ناقص است.";
+    if(!s.title.trim()||!validDate(s.deadline)||!s.output.trim()||!s.criteria.trim())return "اطلاعات مرحله "+(i+1).toLocaleString("fa")+" ناقص است.";
     if(s.deadline<t.start||s.deadline>t.end||(i>0&&s.deadline<t.stages[i-1].deadline))return "مهلت مرحله "+(i+1).toLocaleString("fa")+" خارج از ترتیب یا بازه دوره است.";
     if(t.payment!=="unpaid"&&(!Number.isInteger(s.percent)||s.percent<1||s.percent>100))return "سهم هر مرحله باید بین ۱ تا ۱۰۰ باشد.";
   }

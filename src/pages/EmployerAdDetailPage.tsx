@@ -1,9 +1,10 @@
-import { acceptInternshipApplicant, courseFromAd } from "@/features/internship/courseFactory";
-import { readCourses, saveCourses } from "@/features/internship/storage";
-import { internshipRoute } from "@/features/internship/model";
-import { isNegotiating } from "@/components/features/Agreement/model";
 import { settlementPreview } from "@/services/Collaboration/settlementPreview";
 import { getEmployerAgreements } from "@/services/Employer/agreementApi";
+import { acceptInternshipApplicant, courseFromAd } from "@/features/internship/courseFactory";
+import { readCourses, saveCourses } from "@/features/internship/storage";
+import { internshipAgreementUrl, internshipWorkspaceUrl } from "@/features/internship/workspaceRoute";
+import { internshipRoute } from "@/features/internship/model";
+import { isNegotiating } from "@/components/features/Agreement/model";
 import { readWorkflow, activePhase, workflowFunded } from "@/services/Employer/agreementWorkflow";
 import { useLocalWorkflowRevision } from "@/hooks/useLocalAgreementWorkflow";
 import { Notice } from "@/components/ui/Notice";
@@ -17,6 +18,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { AdDetailHeader, type AdDetailTab } from "@/components/features/EmployerAdDetail/AdDetailHeader";
 import { AdOverview } from "@/components/features/EmployerAdDetail/AdOverview";
 import { AdApplicants, type AdApplicant } from "@/components/features/EmployerAdDetail/AdApplicants";
+import { RequestsHero } from "@/components/features/SeekerRequests/RequestsHero";
 import { useEmployerStore } from "@/store/employer/useEmployerStore";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { useAdClock } from "@/hooks/useAdClock";
@@ -100,9 +102,9 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
   });
 
   const contracts = useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:isBackend&&!!token,retry:false,refetchInterval:8000});
-  const previewIds=new Set((contracts.data??[]).filter(a=>!!settlementPreview(a)).map(a=>a.id));
+  const previewIds=new Set((contracts.data??[]).filter(a=>!!settlementPreview(a)).map(a=>a.id));
   const activeContract = applicationsQuery.data?.find(item => item.contract_id && !previewIds.has(String(item.contract_id)) && item.contract_status && (isNegotiating(item.contract_status)||["awaiting_work_funding","awaiting_employer_payment", "scheduled", "in_progress"].includes(item.contract_status)));
-  const collaborationUrl = (id: string, negotiation = isNegotiating(applicationsQuery.data?.find(a=>String(a.contract_id)===id)?.contract_status)) => ad.kind==="work" ? `/employer/${negotiation?"agreements":"collabs"}/work/${encodeURIComponent(id)}` : negotiation ? `/employer/agreements/${encodeURIComponent(ad.id)}?source=backend&kind=internship&contractId=${encodeURIComponent(id)}` : `/employer/internships/${encodeURIComponent(ad.id)}/${encodeURIComponent(id)}`;
+  const collaborationUrl = (id: string, negotiation = isNegotiating(applicationsQuery.data?.find(a=>String(a.contract_id)===id)?.contract_status)) => ad.kind==="work" ? `/employer/${negotiation?"agreements":"collabs"}/work/${encodeURIComponent(id)}` : negotiation && ad.hasAllowance !== false ? internshipAgreementUrl("employer", ad.id, id) : internshipWorkspaceUrl("employer", ad.id, id);
   const setApplicantStatus = useEmployerStore(state => state.setApplicantStatus);
   const showToast = useToastStore(state => state.showToast);
   const publicationToastKey = useRef<string | null>(null);
@@ -114,11 +116,12 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
   }, [isBackend, location.key, location.state?.publicationSucceeded, showToast]);
   const today = useAdClock();
   const completedContract = applicationsQuery.data?.find(item=>item.contract_id && (item.contract_status==="completed"||previewIds.has(String(item.contract_id))));
-  const backendFunded = ad.kind==="internship" ? ["closed","collaboration"].includes(ad.status) : !!completedContract || activeContract?.contract_status === "scheduled" || activeContract?.contract_status === "in_progress";
+  const backendFunded = ad.kind==="work" && (!!completedContract || activeContract?.contract_status === "scheduled" || activeContract?.contract_status === "in_progress");
   const hasActiveAgreement = isBackend ? !!(activeContract || completedContract && previewIds.has(String(completedContract.contract_id))) : localLock || (!localFlow && localApplicants.some(item=>item.status==="accepted"));
   const status = backendFunded || localFunded ? "closed" : getEffectiveAdStatus(ad, today);
   const isOpen = status === "published";
   const internshipOpen=ad.kind==="internship"&&["published","collaboration"].includes(ad.status)&&hasOpenDeadline(ad.deadline,today);
+  const canDecideApplicants = ad.kind === "internship" ? internshipOpen : isOpen && !hasActiveAgreement;
   const currentAd = { ...ad, status };
   const moveManagementActions = activeTab === "overview" && isOpen && !hasActiveAgreement;
   const query = isBackend ? `?source=backend&kind=${ad.kind}` : "";
@@ -181,10 +184,11 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
         <button type="button" onClick={openDelete} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border-soft px-3 py-3 text-label font-medium text-error transition hover:bg-error-soft"><Trash2 size={17}/>حذف آگهی<ArrowLeft size={15} className="ms-auto"/></button>
       </div> : undefined} />}
     {activeTab === "applicants" && <>
-      {ad.kind==="internship"&&<Notice tone="info">انتخاب متقاضی کارآموزی، مراحل تنظیم قرارداد او را آغاز می‌کند. پس از تأیید نهایی، فرد در فهرست کارآموزان دوره قرار می‌گیرد.</Notice>}
+      <RequestsHero role="employer" />
+      {ad.kind==="internship"&&<Notice tone="info">{ad.hasAllowance?"برای هر کارآموز منتخب یک قرارداد جداگانه تنظیم می‌شود.":"کارآموز منتخب می‌تواند شروع دوره را در بخش کارآموزی‌ها پیگیری کند."}</Notice>}
       {ad.kind!=="internship" && hasActiveAgreement && isOpen && <Notice tone="info">آگهی برای دریافت درخواست باز است. تا تعیین تکلیف توافق فعلی، انتخاب متقاضی دیگری امکان‌پذیر نیست.</Notice>}
       {ad.kind!=="internship" && (localFunded || backendFunded) && <Notice tone="info">پذیرش درخواست برای این آگهی بسته شده است.</Notice>}
-      {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} serverSort={isBackend?applicantSort:undefined} onSortChange={isBackend?setApplicantSort:undefined} readOnly={(ad.kind==="internship"&&!isBackend? !internshipOpen : hasActiveAgreement || !isOpen) || (isBackend && (postingRefreshing || applicationsQuery.isFetching))}
+      {isBackend && applicationsQuery.isPending ? <div role="status" className="rounded-xl bg-white p-5 text-center text-label">در حال دریافت متقاضیان...</div> : isBackend && applicationsQuery.isError ? <div role="alert" className="flex flex-col gap-3 rounded-xl bg-white p-5"><p className="text-error">{applicationsQuery.error.message}</p><Button variant="secondary" onClick={() => void applicationsQuery.refetch()}>تلاش مجدد</Button></div> : <AdApplicants key={ad.id} applicants={applicants} serverSort={isBackend?applicantSort:undefined} onSortChange={isBackend?setApplicantSort:undefined} readOnly={!canDecideApplicants || (isBackend && (postingRefreshing || applicationsQuery.isFetching))}
         onViewAgreement={ad.kind==="internship" ? id=>{
           const en=internshipCourse?.enrollments.find(e=>"internship:"+e.id===id);
           if(en&&internshipCourse)navigate(internshipRoute("employer",internshipCourse.id,en));
@@ -211,7 +215,7 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
               }return false;
             }catch(err){showToast({tone:"error",title:"عملیات انجام نشد",description:err instanceof Error?err.message:"خطای پیش‌نمایش"});return false;}
           }
-          if (hasActiveAgreement || !isOpen || (isBackend && postingRefreshing)) return false;
+          if (!canDecideApplicants || (isBackend && postingRefreshing)) return false;
           if (isBackend) {
             if (nextStatus !== "accepted" && nextStatus !== "rejected") return false;
             try {
@@ -224,7 +228,7 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
               void queryClient.invalidateQueries({ queryKey: ["employer-agreements", token] });
               void queryClient.invalidateQueries({ queryKey: ["work"] });
               showToast({tone:"success",title:nextStatus === "accepted" ? "متقاضی انتخاب شد" : "متقاضی کنار گذاشته شد"});
-              if (nextStatus === "accepted" && result.contract_id && result.contract_id > 0) navigate(collaborationUrl(String(result.contract_id),true));
+              if (nextStatus === "accepted" && result.contract_id && result.contract_id > 0) navigate(collaborationUrl(String(result.contract_id), !result.contract_status || isNegotiating(result.contract_status)));
               return true;
             } catch (reason) {
               showToast({tone:"error",title:"عملیات انجام نشد",description:reason instanceof Error ? reason.message : "ارتباط با سرور ناموفق بود."});
