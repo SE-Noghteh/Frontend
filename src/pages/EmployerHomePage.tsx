@@ -11,7 +11,7 @@ import { loginDestination } from "@/services/api/session";
 import type { EmployerAgreement } from "@/types/Agreement/agreement";
 import { HomeHero, HomeStats, HomeActions, HomePanel, HomeList, HomeDeadlines, HomeLoadNotice, countText, numberText, type HomeItem, type HomeDeadline } from "@/components/features/DashboardHome/DashboardHome";
 
-const activeStatuses=["awaiting_job_seeker_approval","awaiting_parent_approval","awaiting_employer_payment","scheduled","in_progress"];
+const activeStatuses=["awaiting_job_seeker_approval","awaiting_parent_approval","awaiting_employer_payment","awaiting_work_terms","awaiting_work_terms_approval","awaiting_work_delivery_plan","awaiting_work_delivery_plan_review","awaiting_work_final_approval","awaiting_work_funding","scheduled","in_progress"];
 const agreementUrl=(a:EmployerAgreement)=>a.adId?`/employer/ads/${encodeURIComponent(a.adId)}/collaboration?source=backend&kind=${a.opportunityType??"work"}&contractId=${encodeURIComponent(a.id)}`:"/employer/collabs";
 const postingUrl=(id:number,kind?:string,tab?:string)=>{const params=new URLSearchParams();if(kind)params.set("kind",kind);if(tab)params.set("tab",tab);return `/employer/ads/${id}${params.size?`?${params}`:""}`;};
 export default function EmployerHomePage(){

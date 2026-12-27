@@ -24,6 +24,8 @@ export function protectedApiRole(url = "", method = "get", trackingCode = false)
 }
 export function attachSessionInterceptors(client: AxiosInstance, allowed: SessionRole) {
   const resolveRole = (url = "", method = "get", trackingCode = false) => {
+    // Shared ticket endpoints must use the token of the explicitly scoped dashboard.
+    if ((allowed === "jobseeker" || allowed === "employer") && /^\/tickets(?:\/|$)/.test(url.split(/[?#]/)[0])) return allowed;
     // Shared contract endpoints are role-authenticated. This client is explicitly seeker-scoped.
     if (allowed === "jobseeker" && /^\/contracts\/[1-9]\d*(?:\/|$)/.test(url.split(/[?#]/)[0])) return allowed;
     return protectedApiRole(url, method, trackingCode);

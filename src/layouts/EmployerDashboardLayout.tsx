@@ -15,8 +15,9 @@ import { employerReviewOptions } from "@/services/Auth/accountReviewQueries";
 import { getRoleToken } from "@/services/api/session";
 import "@/styles/employerDashboard.css";
 
-const employerRoutes: Record<string, string> = { home: "/employer", profile: "/employer/profile", ads: "/employer/ads", agreements: "/employer/agreements", collabs: "/employer/collabs", chat: "/employer/chat", calendar: "/employer/calendar", wallet: "/employer/wallet", support: "/support" };
+const employerRoutes: Record<string, string> = { home: "/employer", profile: "/employer/profile", ads: "/employer/ads", agreements: "/employer/agreements", collabs: "/employer/collabs", chat: "/employer/chat", calendar: "/employer/calendar", wallet: "/employer/wallet", support: "/employer/support" };
 function getActiveKey(pathname: string): string {
+  if (pathname.startsWith("/employer/support")) return "support";
   if (pathname.startsWith("/employer/agreements")) return "agreements";
   if (pathname.startsWith("/employer/profile")) return "profile";
   // Collaboration detail URLs remain compatible with links from the ads page.
