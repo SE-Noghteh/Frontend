@@ -3,6 +3,7 @@ export type Destination = {
   type: "card" | "iban";
   label: string;
   last4: string;
+  holder?: string;
 };
 
 export type Transaction = {

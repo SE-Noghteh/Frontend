@@ -61,9 +61,10 @@ export function WithdrawDialog({ balance, destinations, selected, raw, busy, onS
   );
 }
 
-export function AddDestinationDialog({ destinations, holderName, onSave, onClose }: {
+export function AddDestinationDialog({ destinations, holderName, holderHint = "باید با نام خودت یا والدت یکی باشد.", onSave, onClose }: {
   destinations: Destination[];
   holderName: string;
+  holderHint?: string;
   onSave: (destination: Destination) => void;
   onClose: () => void;
 }) {
@@ -78,10 +79,10 @@ export function AddDestinationDialog({ destinations, holderName, onSave, onClose
         const parsed = parseDestination(asciiDigits(number));
         if (!parsed) { setError("شماره کارت ۱۶ رقمی یا شبای ۲۴ رقمی معتبر وارد کنید."); return; }
         if (destinations.some(d => d.type === parsed.type && d.last4 === parsed.last4)) { setError("این مقصد یا مقصدی با چهار رقم پایانی یکسان قبلاً اضافه شده است."); return; }
-        onSave({ ...parsed, id: crypto.randomUUID(), label: parsed.type === "card" ? "کارت بانکی" : "شماره شبا" });
+        onSave({ ...parsed, id: crypto.randomUUID(), label: parsed.type === "card" ? "کارت بانکی" : "شماره شبا", holder: holder.trim() });
       }}>
         <Input label="نام صاحب حساب" aria-label="نام صاحب حساب" value={holder} onChange={event => { setHolder(event.target.value); setError(""); }}
-          helperText="باید با نام خودت یا والدت یکی باشد." className="min-h-11" autoComplete="off" />
+          helperText={holderHint} className="min-h-11" autoComplete="off" />
         <Input label="شماره کارت یا شبا" aria-label="شماره کارت یا شبا" value={number} dir="ltr" autoComplete="off" maxLength={35}
           onChange={event => { setNumber(event.target.value); setError(""); }} className="min-h-11" />
         <p className="text-caption text-text-secondary">فقط اطلاعات نمونه وارد کنید؛ در نسخه آزمایشی صرفاً چهار رقم آخر نگه داشته می‌شود و مالکیت حساب بررسی نمی‌شود.</p>

@@ -1,0 +1,21 @@
+.finance-page {
+  --finance-navy: #1c3252;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 20px;
+  padding-block-end: 24px;
+}
+
+.finance-support { align-self: flex-start; color: var(--finance-navy); font-weight: 700; }
+
+.finance-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: #eaf1f7;
+  font-size: .875rem;
+}
