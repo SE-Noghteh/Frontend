@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Notice } from "@/components/ui/Notice";
 import { useToastStore } from "@/store/ui/useToastStore";
+import { useParentAuthStore } from "@/store/auth/useParentAuthStore";
 import { TicketList } from "./TicketList";
 import { TicketForm } from "./TicketForm";
 import { TicketThread } from "./TicketThread";
@@ -21,6 +22,7 @@ export function ParentTicketWorkspace({ references }: { references: PreviewOptio
   const counter = useRef(0);
   const nextId = () => ++counter.current;
   const toast = useToastStore(state => state.showToast);
+  const parentId = useParentAuthStore(state => state.parent?.id);
   const go = (view?: string) => setParams(view ? { tab: "support", ticket: view } : { tab: "support" });
   const selected = threads.find(thread => thread.ticket.id === Number(params.get("ticket")));
   const makeAttachments = (incoming: File[]): TicketAttachment[] => incoming.map(file => {
@@ -35,9 +37,12 @@ export function ParentTicketWorkspace({ references }: { references: PreviewOptio
     <Notice>نسخه آزمایشی پشتیبانی والد: ثبت و پیام‌ها فقط در این پیش‌نمایش نمایش داده می‌شوند، به سرور ارسال نمی‌شوند و با خروج از این بخش پاک می‌شوند.</Notice>
     {params.get("ticket") === "new" ? <TicketForm role="parent" base={base} categories={PREVIEW_CATEGORIES} previewOptions={previewOptions} onCancel={() => go()}
       onSubmit={async input => {
+        if (typeof parentId !== "number" || !Number.isSafeInteger(parentId) || parentId < 1) {
+          throw new Error("اطلاعات حساب والد در دسترس نیست. لطفاً دوباره وارد شوید.");
+        }
         const id = nextId();
         const message = makeMessage(input.message, input.attachments);
-        const ticket: Ticket = { id, category: input.category, subject: input.message.slice(0, 70), status: "open", reference: input.reference, created_at: message.created_at, updated_at: message.created_at };
+        const ticket: Ticket = { id, owner_id: parentId, owner_role: "parent", category: input.category, subject: input.message.slice(0, 70), status: "open", reference: input.reference ?? null, created_at: message.created_at, updated_at: message.created_at };
         setThreads(old => [{ ticket, messages: [message] }, ...old]);
         toast({ tone: "info", title: "تیکت در پیش‌نمایش ایجاد شد", description: "این تیکت به سرور ارسال نشده است." });
         go();
