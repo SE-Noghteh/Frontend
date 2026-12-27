@@ -223,6 +223,7 @@ function MockAgreement({agreementRoute}:{agreementRoute:boolean}) {
   const handlePay = () => { if (balance >= agreement.amount && dispatch({type:"fund"})) setDemoBalance(balance-agreement.amount); };
   return <main dir="rtl" className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-6">
     <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:`/employer/ads/${adId}`},{label:"توافق"}]} title={agreement.title} eyebrow={<StatusChip tone="employer">{kind === "internship" ? <GraduationCap size={13} /> : <BriefcaseBusiness size={13} />}{kind === "internship" ? "کارآموزی" : "کاری"}</StatusChip>} />
+    {isNegotiating(agreement.status)&&<PreviewLaunch role="employer" agreement={agreement}/> }
     <EmployerAgreementDetail agreement={agreement} workflow={flow} onWorkflowAction={dispatch} payment={{mode:"mock",walletBalance:balance,onMockTopUp:() => {setDemoBalance(agreement.amount + 100_000); setParams(old=>{const next=new URLSearchParams(old);next.set("scenario","payment");next.set("flow","1");return next;});}}} onPay={handlePay} onCancel={() => {if(dispatch({type:"cancelAgreement"})) navigate(`/employer/ads/${adId}`);}} />
   </main>;
 }

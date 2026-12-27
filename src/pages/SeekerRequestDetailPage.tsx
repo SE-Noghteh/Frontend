@@ -1,4 +1,5 @@
-import { useParams } from "react-router-dom";
+import { isNegotiating } from "@/components/features/Agreement/model";
+import { Navigate, useParams } from "react-router-dom";
 import { MyMessageCard } from "@/components/features/SeekerRequestDetail/MyMessageCard";
 import { RequestAdCard } from "@/components/features/SeekerRequestDetail/RequestAdCard";
 import { RequestTimelineCard } from "@/components/features/SeekerRequestDetail/RequestTimelineCard";

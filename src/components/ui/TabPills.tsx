@@ -11,9 +11,10 @@ interface TabPillsProps<T extends string> {
   variant?: "pill" | "underline" | "filter";
   disabled?: boolean;
   filterColor?: "green" | "peach";
+  pillColor?: "blue" | "green";
 }
 
-export function TabPills<T extends string>({ tabs, value, onChange, ariaLabel, variant = "pill", disabled = false, filterColor = "green" }: TabPillsProps<T>) {
+export function TabPills<T extends string>({ tabs, value, onChange, ariaLabel, variant = "pill", disabled = false, filterColor = "green", pillColor = "blue" }: TabPillsProps<T>) {
   if (variant === "filter") {
     const filterClasses = filterColor === "peach"
       ? {
@@ -86,7 +87,7 @@ export function TabPills<T extends string>({ tabs, value, onChange, ariaLabel, v
             className={cn(
               "shrink-0 rounded-xl border px-4 py-2 text-label font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
               isActive
-                ? "border-blue bg-blue text-white"
+                ? (pillColor === "green" ? "border-green-2 bg-green-2 text-white" : "border-blue bg-blue text-white")
                 : "border-border-soft bg-white text-text-secondary hover:border-ocean-6 hover:text-text-primary",
             )}
           >

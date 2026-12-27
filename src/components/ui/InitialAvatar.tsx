@@ -1,16 +1,15 @@
 import { useState } from "react";
-import { ROLE_STYLES } from "@/constants/roles";
-import type { UserRole } from "@/types/Landing/landing";
+import { ACCOUNT_ROLE_STYLES } from "@/constants/roles";
+import type { AccountRole } from "@/constants/roles";
 import { optionalText } from "@/utils/optionalText";
 
 interface InitialAvatarProps {
   name?: string | null;
   src?: string | null;
-  role?: UserRole;
+  role?: AccountRole;
   className?: string;
 }
 
-/** Round avatar showing the first letter of the name, tinted by role. */
 export function InitialAvatar({
   name,
   src,
@@ -18,7 +17,7 @@ export function InitialAvatar({
   className = "size-9 text-label",
 }: InitialAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const style = ROLE_STYLES[role];
+  const style = ACCOUNT_ROLE_STYLES[role];
 
   return (
     <span

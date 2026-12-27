@@ -32,8 +32,8 @@ export default function ParentDashboardPage() {
     data: parent,
     isPending,
     isFetching,
-    isError,
     isFetchedAfterMount,
+    isError,
     refetch,
   } = useParentProfile({ freshOnMount: true });
 
@@ -49,10 +49,10 @@ export default function ParentDashboardPage() {
     useState(false);
 
   useEffect(() => {
-    if (parent && isFetchedAfterMount && !isError) {
+    if (parent && !isError) {
       setParent(parent);
     }
-  }, [parent, setParent, isFetchedAfterMount, isError]);
+  }, [parent, setParent, isError]);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;

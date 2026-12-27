@@ -2,6 +2,8 @@ import { acceptInternshipApplicant, courseFromAd } from "@/features/internship/c
 import { readCourses, saveCourses } from "@/features/internship/storage";
 import { internshipRoute } from "@/features/internship/model";
 import { isNegotiating } from "@/components/features/Agreement/model";
+import { settlementPreview } from "@/services/Collaboration/settlementPreview";
+import { getEmployerAgreements } from "@/services/Employer/agreementApi";
 import { readWorkflow, activePhase, workflowFunded } from "@/services/Employer/agreementWorkflow";
 import { useLocalWorkflowRevision } from "@/hooks/useLocalAgreementWorkflow";
 import { Notice } from "@/components/ui/Notice";
@@ -97,7 +99,8 @@ function AdDetailView({ad, remoteAttachments = [], postingRefreshing = false}: {
     return a;
   });
 
-  const previewIds=new Set<string>();
+  const contracts = useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:isBackend&&!!token,retry:false,refetchInterval:8000});
+  const previewIds=new Set((contracts.data??[]).filter(a=>!!settlementPreview(a)).map(a=>a.id));
   const activeContract = applicationsQuery.data?.find(item => item.contract_id && !previewIds.has(String(item.contract_id)) && item.contract_status && (isNegotiating(item.contract_status)||["awaiting_work_funding","awaiting_employer_payment", "scheduled", "in_progress"].includes(item.contract_status)));
   const collaborationUrl = (id: string, negotiation = isNegotiating(applicationsQuery.data?.find(a=>String(a.contract_id)===id)?.contract_status)) => ad.kind==="work" ? `/employer/${negotiation?"agreements":"collabs"}/work/${encodeURIComponent(id)}` : negotiation ? `/employer/agreements/${encodeURIComponent(ad.id)}?source=backend&kind=internship&contractId=${encodeURIComponent(id)}` : `/employer/internships/${encodeURIComponent(ad.id)}/${encodeURIComponent(id)}`;
   const setApplicantStatus = useEmployerStore(state => state.setApplicantStatus);

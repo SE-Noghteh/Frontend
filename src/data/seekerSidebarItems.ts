@@ -38,4 +38,5 @@ export const seekerRoutes: Record<string, string> = {
   passport: "/seeker/passport",
   calendar: "/seeker/calendar",
   wallet: "/seeker/wallet",
+  support: "/seeker/support",
 };
