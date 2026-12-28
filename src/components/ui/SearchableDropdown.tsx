@@ -13,6 +13,8 @@ interface SearchableDropdownProps {
   id?: string;
   value: string;
   options: string[];
+  /** Map stable option values to visible labels; defaults to the value itself. */
+  getOptionLabel?: (value: string) => string;
   onChange: (value: string) => void;
   placeholder?: string;
   searchPlaceholder?: string;
@@ -28,6 +30,7 @@ export function SearchableDropdown({
   id,
   value,
   options,
+  getOptionLabel = option => option,
   onChange,
   placeholder = "انتخاب کنید",
   searchPlaceholder,
@@ -40,7 +43,8 @@ export function SearchableDropdown({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
-  const filteredOptions = options.filter((option) => matchesSearch(option, query));
+  const filteredOptions = options.filter((option) => matchesSearch(getOptionLabel(option), query));
+  const selectedLabel = value ? getOptionLabel(value) : "";
   const style = getDropdownStyle(colors);
 
   function handleOpenChange(nextOpen: boolean) {
@@ -77,8 +81,8 @@ export function SearchableDropdown({
             className,
           )}
         >
-          <span className={cn("min-w-0 flex-1 truncate text-start", !value && "dd-placeholder")}>
-            {value || placeholder}
+          <span className={cn("min-w-0 flex-1 truncate text-start", !selectedLabel && "dd-placeholder")}>
+            {selectedLabel || placeholder}
           </span>
 
           <ChevronDown
@@ -114,7 +118,7 @@ export function SearchableDropdown({
               filteredOptions.map((option) => (
                 <DropdownOption
                   key={option}
-                  label={option}
+                  label={getOptionLabel(option)}
                   selected={option === value}
                   onSelect={() => selectOption(option)}
                 />

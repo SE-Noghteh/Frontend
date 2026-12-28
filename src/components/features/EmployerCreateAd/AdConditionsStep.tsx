@@ -61,6 +61,9 @@ export function AdConditionsStep({
 
         </div>
       )}
+      {isInternship && errors.hasAllowance && (
+        <p role="alert" className="text-caption text-error">{errors.hasAllowance}</p>
+      )}
 
       <div className={isInternship ? "grid gap-4 md:grid-cols-2" : "grid grid-cols-2 gap-4"}>
         <AdFormField

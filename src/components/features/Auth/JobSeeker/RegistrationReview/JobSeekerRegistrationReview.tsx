@@ -9,7 +9,7 @@ import { Toast } from "@/components/ui/Toast";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 export function JobSeekerRegistrationReview() {
-  const { data, isLoading, isError } = useSignupReview();
+  const { data, isLoading, isError, refetch, isFetching } = useSignupReview();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const approvedTarget = approvedDashboardTarget("jobseeker", params.get("returnTo"));
@@ -32,8 +32,8 @@ export function JobSeekerRegistrationReview() {
     }
   }, [data]);
 
-  if (isLoading) return <div className="text-center p-10">در حال دریافت وضعیت...</div>;
-  if (isError || !data) return <div className="text-center p-10 text-status-error">خطا در دریافت اطلاعات.</div>;
+  if (isLoading) return <div aria-busy="true" />;
+  if (isError || !data) return <div className="text-center p-10 text-status-error" role="alert">خطا در دریافت اطلاعات. <button className="underline" onClick={()=>void refetch()}>تلاش دوباره</button></div>;
 
   if (data.status === "approved") return <Navigate to={approvedTarget} replace />;
 
@@ -55,7 +55,7 @@ export function JobSeekerRegistrationReview() {
       <div className="w-full flex flex-col gap-6 pb-12">
         <RegistrationReviewStatusCard data={data} parentApprovalData={parentData} />
         {isErrorState && <RegistrationReviewCorrectionList data={data} />}
-        <RegistrationReviewActions status={status} onEdit={() => setIsEditing(true)} onApproved={() => navigate(approvedTarget, { replace: true })} />
+        <RegistrationReviewActions status={status} onRefresh={() => void refetch()} refreshing={isFetching} onEdit={() => setIsEditing(true)} onApproved={() => navigate(approvedTarget, { replace: true })} />
       </div>
       {showCancelledToast && <Toast title="لغو شد" description="فرصت‌های اصلاح تمام شد." variantClass="bg-surface-error border-status-error text-status-error" onClose={() => setShowCancelledToast(false)} />}
     </>

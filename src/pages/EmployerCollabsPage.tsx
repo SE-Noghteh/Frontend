@@ -1,3 +1,5 @@
+import DemoCollaborationLink from "@/components/features/Agreement/DemoCollaborationLink";
+import { isNegotiating } from "@/components/features/Agreement/model";
 import { settlementPreview, previewLabel } from "@/services/Collaboration/settlementPreview";
 import { useLocalWorkflowRevision } from "@/hooks/useLocalAgreementWorkflow";
 import { readWorkflow, workflowScenario } from "@/services/Employer/agreementWorkflow";
@@ -14,6 +16,12 @@ import { formatToman, formatJalaliDate } from "@/utils/formatToman";
 import type { AgreementStatus, EmployerAgreement } from "@/types/Agreement/agreement";
 
 const labels: Record<AgreementStatus, string> = {
+  awaiting_work_terms: "در انتظار تعیین شرایط همکاری",
+  awaiting_work_terms_approval: "در انتظار تأیید شرایط",
+  awaiting_work_delivery_plan: "در انتظار برنامه تحویل",
+  awaiting_work_delivery_plan_review: "در انتظار بررسی برنامه تحویل",
+  awaiting_work_final_approval: "در انتظار تأیید نهایی",
+  awaiting_work_funding: "در انتظار تأمین مبلغ",
   awaiting_job_seeker_approval: "منتظر تأیید کارجو", awaiting_parent_approval: "منتظر تأیید والد", awaiting_employer_payment: "منتظر پرداخت", scheduled: "منتظر شروع", in_progress: "در حال انجام", job_seeker_rejected: "رد توسط کارجو", parent_rejected: "رد توسط والد", cancelled_by_employer: "لغو توسط کارفرما", cancelled_by_job_seeker: "لغو توسط کارجو", expired: "منقضی شده", completed: "تمام‌شده", cancelled: "لغو شده",
 };
 function AgreementCard({ agreement }: { agreement: EmployerAgreement }) {
@@ -29,8 +37,9 @@ export default function EmployerCollabsPage() {
   const localAgreements = ads.filter(ad=>ad.id.startsWith("mock-")).flatMap(ad=>{const flow=readWorkflow(ad.id); if(!flow)return [];const agreement=mockEmployerAgreement(workflowScenario(flow,"awaiting-jobseeker"));return [{...agreement,id:`mock-agreement-${ad.id}`,adId:ad.id,opportunityType:ad.kind,title:ad.title,applicantName:flow.applicant?.name??agreement.applicantName,amount:flow.internship?.total??ad.budget??agreement.amount,deliveryDate:flow.internship?.endDate??ad.deliveryDate??agreement.deliveryDate,startDate:flow.internship?.startDate??flow.startDate??ad.startDate}];});
   const token = getEmployerAccessToken();
   const query = useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:!!token,retry:false,refetchOnMount:"always",refetchOnWindowFocus:"always",refetchInterval:8000});
-  return <main dir="rtl" className="flex min-w-0 flex-col gap-5"><PageHeader breadcrumb={[{label:"همکاری‌ها"}]} title="همکاری‌ها" subtitle="توافق‌ها، پرداخت‌ها و پیشرفت همکاری‌ها را در یک‌جا پیگیری کنید." />
+  return <main dir="rtl" className="flex min-w-0 flex-col gap-5"><PageHeader breadcrumb={[{label:"همکاری‌ها"}]} title="همکاری‌ها" subtitle="پرداخت‌ها و پیشرفت همکاری‌های تأییدشده را پیگیری کنید." />
+    <DemoCollaborationLink role="employer"/>
     {!token ? <p className="text-caption text-text-secondary">برای مشاهده همکاری‌ها وارد حساب کارفرما شوید.</p> : query.isPending ? <p role="status">در حال دریافت توافق‌ها...</p> : query.isError ? <p role="alert" className="text-error text-label">{query.error.message}</p> : !query.data?.length && !localAgreements.length ? <p className="text-caption text-text-secondary">هنوز توافقی ثبت نشده است.</p> : null}
-    <div className="grid gap-4 lg:grid-cols-2">{[...(query.data??[]),...localAgreements].map(agreement => <AgreementCard key={agreement.id} agreement={agreement} />)}</div>
+    <div className="grid gap-4 lg:grid-cols-2">{[...(query.data??[]),...localAgreements].filter(a=>!isNegotiating(a.status)).map(agreement => <AgreementCard key={agreement.id} agreement={agreement} />)}</div>
   </main>;
 }

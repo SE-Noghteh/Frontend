@@ -22,7 +22,7 @@ export function AuthPhoneInput({ label, helperText, error, isRequired, onSendCod
             value={value ?? ""} disabled={isCodeSent || props.disabled} locked={isCodeSent}
             error={isCodeSent ? undefined : error} />
         </div>
-        {!isCodeSent && <Button type="button" variant="secondary" onClick={onSendCode}
+        {!isCodeSent && onSendCode && <Button type="button" variant="secondary" onClick={onSendCode}
           disabled={invalid || isSendCodeDisabled || isSendingCode} loading={isSendingCode} className="h-11 whitespace-nowrap">ارسال کد</Button>}
       </div>
       {isCodeSent ? <p className="text-caption text-success">شماره همراه تأیید شد.</p>

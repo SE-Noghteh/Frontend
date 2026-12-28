@@ -1,3 +1,5 @@
+import PreviewLaunch from "@/components/features/Agreement/PreviewLaunch";
+import { isNegotiating } from "@/components/features/Agreement/model";
 import { settlementPreviewFromApi } from "@/services/Collaboration/settlementPreview";
 import { PreviewRatingCard } from "@/components/features/Collaboration/PreviewRatingCard";
 import { parentConsent, parentConsentLabels, afterSeekerApproval } from "@/utils/contractParentApproval";
@@ -166,12 +168,13 @@ export default function SeekerCollabDetailPage({contractId,requestContext}:{cont
     },()=>setDialog(null));
     if(ok&&d.kind==="decision"&&d.decision==="approve"){
       // Do not move on a failed request or assume a successful response changed the stage.
-      try{const confirmed=await api.getSeekerAgreement(id);if(!isRequestPhase(confirmed.status)){toast({tone:"success",title:"شرایط را تأیید کردید",description:"ادامه فرایند از بخش همکاری‌ها قابل پیگیری است."});navigate(`/seeker/collabs/${id}`,{replace:true});}else{toast({tone:"info",title:"تصمیم ثبت شد",description:"منتظر به‌روزرسانی وضعیت قرارداد از سرور باشید."});}}catch{toast({tone:"info",title:"تصمیم ثبت شد",description:"برای مشاهده وضعیت جدید، صفحه را به‌روز کنید."});}
+      try{const confirmed=await api.getSeekerAgreement(id);if(!isRequestPhase(confirmed.status)&&!isNegotiating(confirmed.status)){toast({tone:"success",title:"شرایط را تأیید کردید",description:"ادامه فرایند از بخش همکاری‌ها قابل پیگیری است."});navigate(`/seeker/collabs/${id}`,{replace:true});}else{toast({tone:"info",title:"تصمیم ثبت شد",description:"منتظر به‌روزرسانی وضعیت قرارداد از سرور باشید."});}}catch{toast({tone:"info",title:"تصمیم ثبت شد",description:"برای مشاهده وضعیت جدید، صفحه را به‌روز کنید."});}
     }
   }
   const dialogTitle=dialog?.kind==="decision"?(dialog.decision==="approve"?"تأیید شرایط قرارداد":"رد شرایط قرارداد"):dialog?.kind==="change"?(dialog.decision==="approve"?"تأیید تغییر شرایط":"رد تغییر شرایط"):dialog?.kind==="delivery"?"ثبت تحویل":dialog?.kind==="report"?"گزارش مشکل":dialog?.kind==="dispute"?"ثبت اختلاف":"لغو همکاری";
   return <div className="flex flex-col gap-4 lg:gap-5">
-    <PageHeader breadcrumb={requestContext?[{label:"درخواست‌های من",to:"/seeker/requests"},{label:"جزئیات درخواست"}]:[{label:"همکاری‌ها",to:"/seeker/collabs"},{label:"جزئیات همکاری"}]} title={a.title} subtitle={card?.employer_name??opportunity.data?.employerName??`شناسه کارفرما: ${raw.employer_id??"—"}`} eyebrow={<><AdKindTag kind={a.opportunityType==="internship"?"internship":"work"}/><StatusChip tone={view.tone}>{requestContext&&raw.status==="awaiting_job_seeker_approval"&&!parentWaiting?"پذیرفته‌شده؛ نیازمند تأیید شما":view.label}</StatusChip></>} />
+    <PageHeader breadcrumb={requestContext?[{label:"درخواست‌های من",to:"/seeker/requests"},{label:"جزئیات درخواست"}]:[{label:isNegotiating(raw.status)?"تنظیم قراردادها":"همکاری‌ها",to:isNegotiating(raw.status)?"/seeker/agreements":"/seeker/collabs"},{label:isNegotiating(raw.status)?"جزئیات قرارداد":"جزئیات همکاری"}]} title={a.title} subtitle={card?.employer_name??opportunity.data?.employerName??`شناسه کارفرما: ${raw.employer_id??"—"}`} eyebrow={<><AdKindTag kind={a.opportunityType==="internship"?"internship":"work"}/><StatusChip tone={view.tone}>{requestContext&&raw.status==="awaiting_job_seeker_approval"&&!parentWaiting?"پذیرفته‌شده؛ نیازمند تأیید شما":view.label}</StatusChip></>} />
+    {isNegotiating(raw.status)&&<PreviewLaunch role="seeker" agreement={a}/> }
     <CollabStepper steps={steps} requiresParent={showParentStep}/>
     {requestContext&&raw.status==="awaiting_job_seeker_approval"&&!parentWaiting&&<Notice tone="warning">کارفرما درخواست شما را پذیرفته است. شرایط قرارداد را بررسی کنید و در صورت موافقت، آن را تأیید کنید. بعد از تأیید، ادامه مراحل در بخش همکاری‌ها نمایش داده می‌شود.</Notice>}
     {!requestContext&&!parentWaiting&&raw.status==="awaiting_employer_payment"&&!parentUnverified&&<Notice tone="info">تأییدهای لازم انجام شده است. اکنون نوبت پرداخت کارفرماست؛ فعلاً نیازی به اقدام شما نیست.</Notice>}

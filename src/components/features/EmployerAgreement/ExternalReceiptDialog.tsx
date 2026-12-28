@@ -18,7 +18,7 @@ export function ExternalReceiptDialog({ onsite, startDate, onClose, onSubmit }: 
   const [busy,setBusy]=useState(false);
   const lock=useRef(false);
   const [submitted, setSubmitted] = useState(false);
-  const errors = submitted ? receiptErrors(receivedOn, description, tehranDay(), startDate) : {};
+  const errors: Partial<ReturnType<typeof receiptErrors>> = submitted ? receiptErrors(receivedOn, description, tehranDay(), startDate) : {};
   return (
     <Dialog showCloseButton={false} isOpen title="ثبت دریافت خروجی" onClose={onClose} isDismissible={!busy}>
       <form noValidate className="flex flex-col gap-4" onSubmit={async e => {

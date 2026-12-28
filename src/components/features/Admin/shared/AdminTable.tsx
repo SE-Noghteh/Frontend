@@ -25,11 +25,11 @@ export function AdminTable<T>({
       <div className="w-full overflow-x-auto">
         <table className="w-full min-w-[760px] border-collapse text-right">
           <thead>
-            <tr className="border-b border-border-decorative bg-brand-peach-pale">
+            <tr className="border-b border-border-decorative bg-gradient-to-l from-brand-peach-soft to-brand-peach-pale">
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className={`whitespace-nowrap px-6 py-5 text-label font-bold text-ocean-3 ${column.className ?? ""}`}
+                  className={`whitespace-nowrap px-4 py-3.5 text-label font-bold text-ocean-3 ${column.className ?? ""}`}
                 >
                   {column.header}
                 </th>
@@ -46,7 +46,7 @@ export function AdminTable<T>({
                   border-b border-border-decorative last:border-b-0
                   transition-colors duration-200
                   ${onRowClick
-                    ? "cursor-pointer hover:bg-brand-peach-pale/60"
+                    ? "cursor-pointer hover:bg-brand-peach-pale/70"
                     : "hover:bg-off-white"
                   }
                 `}
@@ -54,7 +54,7 @@ export function AdminTable<T>({
                 {columns.map((column) => (
                   <td
                     key={column.key}
-                    className={`px-6 py-5 text-body leading-7 text-text-primary ${column.className ?? ""}`}
+                    className={`px-4 py-3.5 text-label leading-6 text-text-primary ${column.className ?? ""}`}
                   >
                     {column.render(row)}
                   </td>

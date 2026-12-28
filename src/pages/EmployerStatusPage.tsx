@@ -1,13 +1,17 @@
+import { employerReviewOptions, APPROVAL_STALE_TIME } from "@/services/Auth/accountReviewQueries";
 import { approvedDashboardTarget } from "@/utils/approvedDashboardTarget";
-import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { getRoleToken, loginDestination } from "@/services/api/session";
+import { useQuery } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { clearRoleSession, getEmployerLoginType, getRoleToken, loginDestination } from "@/services/api/session";
 import { Button } from "@/components/ui/Button";
-import { AuthLayout } from "@/components/features/Auth/EmployerAuthLayout";
+import { SharedAuthLayout } from "@/components/features/Auth/Shared/SharedAuthLayout";
 import {
   getSignupStatus,
+  getEmployerSessionReview,
+  getEmployerSignupTracking,
+  clearEmployerSignupTracking,
   translateFieldIssueMessage,
-  type SignupStatusResponse,
   type SignupStatus,
 } from "@/services/Auth/employerAuthService";
 
@@ -61,90 +65,65 @@ export function EmployerStatusPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const approvedTarget = approvedDashboardTarget("employer", params.get("returnTo"));
-  const accountType = (localStorage.getItem("employerAccountType") === "legal" ? "legal" : "real") as "real" | "legal";
+  const token = getRoleToken("employer");
+  const tracking = token ? null : getEmployerSignupTracking();
+  const review = useQuery<import("@/services/Auth/employerAuthService").SignupStatusResponse>({
+    retry: false,
+    staleTime: APPROVAL_STALE_TIME,
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
+    queryKey: token ? employerReviewOptions(token).queryKey : ["employer-signup-status", tracking],
+    queryFn: ({ signal }) => {
+      if (token) return getEmployerSessionReview(token, signal);
+      if (tracking) return getSignupStatus(tracking.accountType, { trackingCode: tracking.code, signal });
+      throw new Error("اطلاعات پیگیری پرونده در دسترس نیست.");
+    },
+    enabled: Boolean(token || tracking),
+    refetchInterval: (query) => query.state.data?.status === "pending" ? 15_000 : false,
+  });
+  const statusData = review.data;
+  const loginForDashboard = `/employerlogin?${new URLSearchParams({ returnTo: approvedTarget })}`;
 
-  const [statusData, setStatusData] = useState<SignupStatusResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    if (!getRoleToken("employer")) {
-      navigate(loginDestination("employer"), { replace: true });
-      return;
-    }
-    const fetchStatus = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await getSignupStatus(accountType);
-        if (!active) return;
-        if (data.status === "approved") {
-          navigate(approvedTarget, { replace: true });
-          return;
-        }
-        setStatusData(data);
-      } catch (err: any) {
-        if (!active) return;
-        if (err.response?.status === 401) {
-          localStorage.removeItem("employerAccessToken");
-          navigate("/employerlogin");
-        } else if (err.response?.status === 404) {
-          setError("پرونده‌ای برای این حساب پیدا نشد.");
-        } else {
-          setError("خطا در دریافت اطلاعات پرونده. لطفاً دوباره تلاش کنید.");
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    fetchStatus();
-    return () => { active = false; };
-  }, [accountType, navigate, approvedTarget]);
+  if (!token && !tracking) return <Navigate to={loginDestination("employer")} replace />;
+  if (token && review.isSuccess && statusData?.status === "approved") {
+    return <Navigate to={approvedTarget} replace />;
+  }
 
   const handleEditInfo = () => {
-    navigate("/employer/edit-info");
-  };
-
-  const handleGoToDashboard = () => {
-    navigate(approvedTarget, { replace: true });
+    navigate(token ? "/employer/edit-info" : loginForDashboard);
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("employerAccessToken");
-    localStorage.removeItem("accessToken");
+    clearRoleSession("employer");
+    clearEmployerSignupTracking();
     localStorage.removeItem("employerAccountType");
     navigate("/employerlogin");
   };
 
-  if (loading) {
-    return (
-      <AuthLayout activeTab="login" onTabChange={() => {}} userType="employer">
-        <div className="w-full flex flex-col items-center justify-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-action-primary mb-4"></div>
-          <p className="text-text-secondary">در حال دریافت وضعیت پرونده...</p>
-        </div>
-      </AuthLayout>
-    );
-  }
+  if (review.isPending) return <div aria-busy="true" className="min-h-svh bg-background-page" />;
 
-  if (error || !statusData) {
+  if (!statusData) {
+    const error = isAxiosError(review.error) && review.error.response?.status === 404
+      ? "پرونده‌ای برای این حساب پیدا نشد."
+      : "خطا در دریافت اطلاعات پرونده. لطفاً دوباره تلاش کنید.";
     return (
-      <AuthLayout activeTab="login" onTabChange={() => {}} userType="employer">
+      <SharedAuthLayout role="employer" hideTabs>
         <div className="w-full flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-status-error font-bold mb-4">{error || "خطای ناشناخته"}</p>
-          <Button onClick={() => window.location.reload()}>تلاش دوباره</Button>
+          <p className="text-status-error font-bold mb-4">{error}</p>
+          <Button onClick={() => void review.refetch()} disabled={review.isFetching}>تلاش دوباره</Button>
           <Button variant="secondary" onClick={handleLogout} className="mt-2">
             خروج از حساب
           </Button>
         </div>
-      </AuthLayout>
+      </SharedAuthLayout>
     );
   }
 
   const status = statusData.status;
   const fieldIssues = Array.isArray(statusData.field_issues) ? statusData.field_issues : [];
-  const isLegal = accountType === "legal";
+  const isLegal = (
+    tracking?.accountType ?? (token ? getEmployerLoginType(token) : null) ?? localStorage.getItem("employerAccountType")
+  ) === "legal";
 
   const hasIdentityIssue = fieldIssues.some(issue => 
     ["first_name", "last_name", "national_code", "phone", "father_name", "birth_date", "representative_first_name", "representative_last_name", "representative_national_code"].includes(issue.field)
@@ -211,7 +190,7 @@ export function EmployerStatusPage() {
   };
 
   return (
-    <AuthLayout activeTab="login" onTabChange={() => {}} userType="employer">
+    <SharedAuthLayout role="employer" hideTabs>
       <div className="w-full text-right font-vazirmatn pb-12" dir="rtl">
         {/* Header */}
         <div className="flex justify-between items-start mb-6 mt-4">
@@ -414,8 +393,8 @@ export function EmployerStatusPage() {
         <div className="flex flex-col gap-2">
           {status === "pending" && (
             <>
-              <Button fullWidth variant="secondary" disabled className="text-gray-400">
-                ویرایش در حال بررسی
+              <Button fullWidth variant="secondary" onClick={() => void review.refetch()} disabled={review.isFetching}>
+                بررسی دوباره وضعیت
               </Button>
               <Button fullWidth variant="secondary">
                 تماس با پشتیبانی
@@ -433,7 +412,7 @@ export function EmployerStatusPage() {
                 onClick={handleEditInfo}
                 className="bg-[#1d3557] hover:bg-[#457b9d] text-white"
               >
-                شروع اصلاح اطلاعات
+                {token ? "شروع اصلاح اطلاعات" : "ورود برای اصلاح اطلاعات"}
               </Button>
               <Button fullWidth variant="secondary">
                 تماس با پشتیبانی
@@ -448,7 +427,7 @@ export function EmployerStatusPage() {
             <>
               <Button
                 fullWidth
-                onClick={handleGoToDashboard}
+                onClick={() => navigate(loginForDashboard, { replace: true })}
                 className="bg-[#1d3557] hover:bg-[#457b9d] text-white"
               >
                 ورود به داشبورد کارفرما
@@ -471,6 +450,6 @@ export function EmployerStatusPage() {
           )}
         </div>
       </div>
-    </AuthLayout>
+    </SharedAuthLayout>
   );
 }

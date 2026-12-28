@@ -65,12 +65,14 @@ export default function SeekerAdDetailPage() {
   }
 
   const ad = opportunityToSeekerAd(opportunity);
+  if (!ad) return <Navigate to="/seeker/ads" replace />;
 
-  const realState: AdApplicationState =
-    request ? "sentToEmployer" : opportunity.acceptingApplications === false || opportunity.deadlineInDays < 0 ? "expired" : "open";
-
-  const state = realState;
-  const isClosed = opportunity.acceptingApplications === false || opportunity.deadlineInDays < 0;
+  const isClosed = ad.application === "expired";
+  const state: AdApplicationState = request ? "sentToEmployer" : ad.application;
+  const subtitle = [
+    ad.employerName,
+    ad.publishedAt ? `منتشر شده ${formatJalaliDate(ad.publishedAt)}` : undefined,
+  ].filter(Boolean).join(" · ");
 
   const handleToggleSave = async () => {
     if (isSaving) return;
@@ -99,15 +101,11 @@ export default function SeekerAdDetailPage() {
           },
           { label: "جزئیات آگهی" },
         ]}
-        title={opportunity.title}
-        subtitle={`${opportunity.employerName} · منتشر شده ${formatJalaliDate(
-          opportunity.publishedAt ??
-            opportunity.createdAt ??
-            "",
-        )}`}
+        title={ad.title}
+        subtitle={subtitle}
         eyebrow={
           <>
-            <AdKindTag kind={ad.kind} />
+            {opportunity.type && <AdKindTag kind={ad.kind} />}
             {isClosed ? (
               <StatusChip
                 tone="neutral"
@@ -119,7 +117,7 @@ export default function SeekerAdDetailPage() {
               </StatusChip>
             ) : (
               <StatusChip
-                tone="success"
+                tone="peach"
                 icon={
                   <Check
                     size={12}
@@ -137,13 +135,13 @@ export default function SeekerAdDetailPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
         <div className="flex flex-col gap-4">
           <AdDescriptionCard
-            description={opportunity.description}
+            description={ad.description}
           />
 
           <AdSkillsCard
-            skills={opportunity.skills}
-            deliverables={opportunity.deliverables}
-            deliveryFormat={opportunity.deliveryFormat}
+            skills={ad.skills}
+            deliverables={ad.deliverables}
+            deliveryFormat={ad.deliveryFormat}
           />
 
           <AdFilesCard files={ad.files} />
@@ -151,7 +149,7 @@ export default function SeekerAdDetailPage() {
 
         <div className="flex flex-col gap-4">
           <AdEmployerCard
-            name={opportunity.employerName}
+            name={ad.employerName}
             initial={ad.employerInitial}
             verified={opportunity.employerVerified}
           />
@@ -176,7 +174,7 @@ export default function SeekerAdDetailPage() {
         ad={ad}
         onSubmit={(message) =>
           submitOpportunityApplication(
-            opportunity,
+            ad,
             message,
           )
         }

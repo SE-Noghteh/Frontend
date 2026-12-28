@@ -259,15 +259,15 @@ export function PhoneVerificationModal({
   return (
     <>
       <Modal isOpen={isOpen} onClose={onClose}>
-        <div className="flex flex-col w-full" dir="rtl">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-card-title font-bold text-text-primary">
+        <div className="flex flex-col w-full text-right font-vazirmatn" dir="rtl">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-[18px] font-bold text-action-primary">
               تأیید شماره‌ی همراه
             </h3>
             <button
               type="button"
               onClick={onClose}
-              className="text-text-secondary hover:text-text-primary p-2 rounded-full border border-border-subtle bg-surface-card transition-colors"
+              className="w-8 h-8 flex items-center justify-center rounded-full border border-gray-300 text-gray-500 hover:bg-gray-100"
               aria-label="بستن"
               disabled={isLoading || isResending}
             >
@@ -307,22 +307,13 @@ export function PhoneVerificationModal({
             )}
           </p>
 
-          <button
-            type="button"
-            onClick={onEditPhone}
-            className="text-label font-medium text-action-primary hover:underline text-right mb-6 w-fit"
-            disabled={isLoading || isResending}
-          >
-            ویرایش شماره
-          </button>
-
-          <div className="flex flex-col gap-3 mb-4">
-            <label className="text-label font-bold text-text-primary">
-              کد تأیید شش‌رقمی <span className="text-status-error">*</span>
+          <div className="mb-6">
+            <label className="text-label font-bold text-text-primary block mb-3">
+              کد تأیید شش‌رقمی
             </label>
 
             <div
-              className="flex justify-center items-center gap-2 sm:gap-3 w-full"
+              className="grid grid-cols-6 gap-2 w-full"
               dir="ltr"
             >
               {code.map((digit, index) => (
@@ -339,25 +330,19 @@ export function PhoneVerificationModal({
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   dir="ltr"
                   disabled={isInputDisabled}
-                  className={`w-full max-w-[3rem] aspect-[3/4] sm:aspect-square flex-1 text-center text-section-title font-bold rounded-md border focus:outline-none transition-all placeholder:font-normal
+                  className={`w-full h-14 text-center text-xl rounded-lg outline-none transition-all duration-200 border placeholder:text-gray-400 focus:placeholder:text-gray-500
                     ${
                       isInputDisabled
                         ? "bg-disabled-surface border-transparent text-disabled-text cursor-not-allowed"
                         : isCodeInvalid
                         ? "border-status-error text-status-error bg-surface-card"
-                        : "border-border-decorative text-interface-secondary bg-surface-card focus:ring-2 focus:ring-focus-ring focus:border-transparent placeholder:text-charcoal-4"
+                        : "border-[#93c5fd] focus:border-[#9ca3af] text-action-primary bg-white"
                     }
                   `}
                   placeholder="-"
                 />
               ))}
             </div>
-
-            {!isInputDisabled && (
-              <p className="text-caption text-text-secondary mt-2 leading-relaxed">
-                کد را از چپ به راست وارد کنید؛ اعتبار کد {formatTime(timeLeft)} است.
-              </p>
-            )}
 
             {(missingExpiry || missingResendTime) && (
               <p role="alert" className="text-caption text-status-error mt-1">
@@ -386,13 +371,28 @@ export function PhoneVerificationModal({
             </div>
           )}
 
-          {!isLoading && (
-            <div className="mb-4">
+          <div className="flex items-center justify-between gap-3 text-sm mb-4">
+            <span className="text-text-secondary text-[13px]">
+              {missingResendTime
+                ? "زمان ارسال مجدد نامشخص است"
+                : resendCooldown > 0
+                  ? `می‌توانی تا ${formatTime(resendCooldown)} دیگر کد جدید بگیری.`
+                  : "می‌توانید کد جدید درخواست کنید."}
+            </span>
+            {resendCooldown > 0 ? (
+              <button type="button" onClick={onEditPhone}
+                disabled={isLoading || isResending}
+                className="text-action-primary text-[13px] font-bold hover:underline disabled:opacity-50">
+                ویرایش شماره
+              </button>
+            ) : (
               <Button
                 type="button"
-                fullWidth
+                variant="secondary"
+                className="text-[13px] h-[36px] px-4"
                 onClick={handleResendCode}
                 disabled={!canResend}
+                loading={isResending}
               >
                 {isResending
                   ? "در حال ارسال..."
@@ -402,15 +402,19 @@ export function PhoneVerificationModal({
                   ? `ارسال دوباره‌ی کد تا ${formatTime(resendCooldown)}`
                   : "ارسال دوباره‌ی کد"}
               </Button>
-            </div>
-          )}
+            )}
+          </div>
 
           <Button
             type="button"
             onClick={handleSubmit}
             fullWidth
             disabled={code.join("").length !== 6 || isInputDisabled}
-            className="mt-2"
+            className="mt-8 py-2.5 rounded-lg font-bold transition-all"
+            style={{
+              backgroundColor: code.join("").length === 6 && !isInputDisabled ? "#1d3557" : "#e5e7eb",
+              color: code.join("").length === 6 && !isInputDisabled ? "white" : "#9ca3af",
+            }}
           >
             {isLoading
               ? "در حال تایید..."

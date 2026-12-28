@@ -7,9 +7,11 @@ interface Props {
   status: AdminApprovalStatus; 
   onEdit?: () => void;
   onApproved: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
 }
 
-export function RegistrationReviewActions({ status, onEdit, onApproved }: Props) {
+export function RegistrationReviewActions({ status, onEdit, onApproved, onRefresh, refreshing }: Props) {
   const navigate = useNavigate();
 
   return (
@@ -21,8 +23,8 @@ export function RegistrationReviewActions({ status, onEdit, onApproved }: Props)
       )}
 
       {status === "pending" && (
-        <Button variant="primary" fullWidth disabled>
-          ورود به حساب کارجویی
+        <Button variant="secondary" fullWidth onClick={onRefresh} disabled={refreshing}>
+          بررسی دوباره وضعیت
         </Button>
       )}
 

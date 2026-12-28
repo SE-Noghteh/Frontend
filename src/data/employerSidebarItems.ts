@@ -4,6 +4,7 @@ import type { SidebarNavItem } from "@/types/Navigation/sidebar";
 export const employerSidebarItems: SidebarNavItem[] = [
   { key: "home", label: "خانه", icon: "home" },
   { key: "ads", label: "آگهی‌ها", icon: "ads", badge: 2 },
+  { key: "agreements", label: "تنظیم قراردادها", icon: "paperclip" },
   { key: "collabs", label: "همکاری‌ها", icon: "grid" },
   { key: "chat", label: "گفت‌وگو", icon: "chat", badge: 2 },
   { key: "calendar", label: "تقویم", icon: "calendar" },
@@ -15,7 +16,7 @@ export const employerSidebarItems: SidebarNavItem[] = [
 export const employerBottomBarItems: SidebarNavItem[] = [
   employerSidebarItems[0],
   employerSidebarItems[1],
-  employerSidebarItems[2],
   employerSidebarItems[3],
+  employerSidebarItems[4],
   { key: "profile", label: "پروفایل", icon: "user" },
 ];

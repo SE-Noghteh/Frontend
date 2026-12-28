@@ -30,7 +30,7 @@ export interface OpportunityAttachment {
 export interface Opportunity {
   id: string;
   title: string;
-  employerName: string;
+  employerName?: string;
   employerRating?: number;
   employerVerified?: boolean;
   categoryId: string;
@@ -78,6 +78,12 @@ export interface OpportunityPage {
   limit: number;
   offset: number;
 }
+
+// Detail responses can omit fields that the search cards expect.
+export type OpportunityDetail = Pick<
+  Opportunity,
+  "id" | "title" | "deadlineInDays" | "skills"
+> & Partial<Omit<Opportunity, "id" | "title" | "deadlineInDays" | "skills">>;
 
 export interface OpportunityFilters {
   query: string;

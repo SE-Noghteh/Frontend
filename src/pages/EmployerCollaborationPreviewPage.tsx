@@ -1,3 +1,5 @@
+import PreviewLaunch from "@/components/features/Agreement/PreviewLaunch";
+import { isNegotiating } from "@/components/features/Agreement/model";
 import { settlementPreview, previewLabel } from "@/services/Collaboration/settlementPreview";
 import { makeInternshipPlan, internshipModes, internshipInstallments, shiftMonth, tehranDay, type InternshipPaymentMode } from "@/services/Employer/internshipPlan";
 import { normalizeAdDeadline } from "@/utils/employerAdStatus";
@@ -23,6 +25,12 @@ import type { AgreementScenario, EmployerAgreement, AgreementStatus } from "@/ty
 
 const scenarios = new Set<AgreementScenario>(["awaiting-jobseeker", "editing-terms", "awaiting-parent", "payment", "insufficient-balance", "payment-failed", "payment-cancelled", "payment-held", "in-progress", "late", "delivery-review", "revision-requested", "revision-progress", "revision-history", "payout", "completed", "dispute-review", "dispute-split", "dispute-refund", "cancel-dialog", "cancel-settlement", "cancelled-by-seeker", "seeker-change-requested", "seeker-change-rejected", "seeker-counter-offer", "internship-unpaid", "internship-paid", "internship-completed"]);
 const backendStatusLabels: Record<AgreementStatus, string> = {
+  awaiting_work_terms: "در انتظار تعیین شرایط همکاری",
+  awaiting_work_terms_approval: "در انتظار تأیید شرایط",
+  awaiting_work_delivery_plan: "در انتظار برنامه تحویل",
+  awaiting_work_delivery_plan_review: "در انتظار بررسی برنامه تحویل",
+  awaiting_work_final_approval: "در انتظار تأیید نهایی",
+  awaiting_work_funding: "در انتظار تأمین مبلغ",
   awaiting_job_seeker_approval: "منتظر تأیید کارجو", awaiting_parent_approval: "منتظر تأیید والد",
   awaiting_employer_payment: "منتظر پرداخت کارفرما", scheduled: "منتظر شروع همکاری", in_progress: "در حال انجام",
   job_seeker_rejected: "رد توسط کارجو", parent_rejected: "رد توسط والد", cancelled_by_employer: "لغو توسط کارفرما", cancelled_by_job_seeker: "لغو توسط کارجو",
@@ -127,7 +135,8 @@ function BackendAgreement({ adId, contractId }: { adId: string; contractId: stri
   const preview = settlementPreview(agreement);
   const failed = ["job_seeker_rejected", "parent_rejected", "cancelled_by_employer", "cancelled_by_job_seeker", "expired", "cancelled"].includes(agreement.status);
   return <main dir="rtl" className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-6">
-    <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:adUrl},{label:"توافق"}]} title={agreement.title} eyebrow={<>{preview ? <StatusChip tone="success">{previewLabel}</StatusChip> : !["scheduled","in_progress"].includes(agreement.status) && <StatusChip tone={failed ? "error" : agreement.status === "completed" ? "success" : "info"}>{backendStatusLabels[agreement.status]}</StatusChip>}<StatusChip tone="employer">{agreement.opportunityType==="internship"?<><GraduationCap size={13}/>کارآموزی</>:<><BriefcaseBusiness size={13}/>کاری</>}</StatusChip></>} />
+    <PageHeader breadcrumb={[{label:isNegotiating(agreement.status)?"تنظیم قراردادها":"همکاری‌ها",to:isNegotiating(agreement.status)?"/employer/agreements":"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:adUrl},{label:"توافق"}]} title={agreement.title} eyebrow={<>{preview ? <StatusChip tone="success">{previewLabel}</StatusChip> : !["scheduled","in_progress"].includes(agreement.status) && <StatusChip tone={failed ? "error" : agreement.status === "completed" ? "success" : "info"}>{backendStatusLabels[agreement.status]}</StatusChip>}<StatusChip tone="employer">{agreement.opportunityType==="internship"?<><GraduationCap size={13}/>کارآموزی</>:<><BriefcaseBusiness size={13}/>کاری</>}</StatusChip></>} />
+    {isNegotiating(agreement.status)&&<PreviewLaunch role="employer" agreement={displayAgreement}/> }
     {query.isError && <Notice tone="error">ارتباط برقرار نشد. لطفاً چند لحظه صبر کنید.</Notice>}
     <EmployerAgreementDetail key={`${agreement.employerId ?? "owner"}:${agreement.id}`} agreement={displayAgreement} onRefresh={refresh} onPay={() => void handlePay()} onCancel={() => void handleCancel()} cancelBusy={busy === "cancel"} payment={{mode:"checkout", walletBalance:quote.isError ? undefined : quote.data?.wallet_balance_toman, walletLoading:quote.isPending, busy:busy === "pay", disabled:paymentBlocked || query.isError || !!busy, notice, noticeTone}} />
   </main>;
@@ -203,6 +212,7 @@ function MockAgreement() {
   const handlePay = () => { if (balance >= agreement.amount && dispatch({type:"fund"})) setDemoBalance(balance-agreement.amount); };
   return <main dir="rtl" className="flex min-w-0 flex-col gap-5 pb-6 lg:gap-6">
     <PageHeader breadcrumb={[{label:"همکاری‌ها",to:"/employer/collabs"},{label:"آگهی‌ها",to:"/employer/ads"},{label:agreement.title,to:`/employer/ads/${adId}`},{label:"توافق"}]} title={agreement.title} eyebrow={<StatusChip tone="employer">{kind === "internship" ? <GraduationCap size={13} /> : <BriefcaseBusiness size={13} />}{kind === "internship" ? "کارآموزی" : "کاری"}</StatusChip>} />
+    {isNegotiating(agreement.status)&&<PreviewLaunch role="employer" agreement={agreement}/> }
     <EmployerAgreementDetail agreement={agreement} workflow={flow} onWorkflowAction={dispatch} payment={{mode:"mock",walletBalance:balance,onMockTopUp:() => {setDemoBalance(agreement.amount + 100_000); setParams(old=>{const next=new URLSearchParams(old);next.set("scenario","payment");next.set("flow","1");return next;});}}} onPay={handlePay} onCancel={() => {if(dispatch({type:"cancelAgreement"})) navigate(`/employer/ads/${adId}`);}} />
   </main>;
 }
