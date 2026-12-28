@@ -1,3 +1,4 @@
+import { encodePlan } from "@/components/features/Agreement/deliveryPlan";
 
 import { getEmployerAccessToken, PostingApiError } from "@/services/Employer/postingApi";
 import type { AgreementStatus, AgreementScenario, EmployerAgreement } from "@/types/Agreement/agreement";
@@ -91,19 +92,38 @@ export async function agreementRequest<T>(path: string, init: RequestInit = {}, 
 }
 
 /** Maps the intentionally small current agreement API into the UI domain. Extra mock-only fields stay outside this boundary. */
+export function internshipContractPlan(version?: ServerVersion): string | undefined {
+  const internship = version?.internship_snapshot?.internship;
+  if (!internship) return;
+  if (internship.delivery_mode === "final_only" || !internship.stages?.length) {
+    return internship.learning_outcomes || undefined;
+  }
+  return encodePlan(internship.stages.map(stage => ({
+    stageId: stage.id,
+    title: stage.title,
+    output: stage.expected_output,
+    criteria: stage.acceptance_criteria ?? "",
+    deadline: stage.deadline,
+    percent: stage.payment_percent ?? 0,
+  })), internship.learning_outcomes ?? "");
+}
+
 export function agreementFromApi(value: ApiAgreement): EmployerAgreement {
   const terms = value?.terms ?? {};
 
   const scenarioByStatus: Record<AgreementStatus, AgreementScenario> = {
+    awaiting_work_terms: "editing-terms",
+    awaiting_work_terms_approval: "awaiting-jobseeker",
+    awaiting_work_delivery_plan: "editing-terms",
+    awaiting_work_delivery_plan_review: "awaiting-jobseeker",
+    awaiting_work_final_approval: "awaiting-jobseeker",
+    awaiting_work_funding: "payment",
+
     awaiting_job_seeker_approval: "awaiting-jobseeker",
     awaiting_parent_approval: "awaiting-parent",
+    awaiting_revisions: "editing-terms",
+    awaiting_signatures: "awaiting-jobseeker",
     awaiting_employer_payment: "payment",
-    awaiting_work_terms: "editing-terms",
-    awaiting_work_terms_approval: "editing-terms",
-    awaiting_work_delivery_plan: "editing-terms",
-    awaiting_work_delivery_plan_review: "editing-terms",
-    awaiting_work_final_approval: "editing-terms",
-    awaiting_work_funding: "editing-terms",
     scheduled: "payment-held",
     in_progress: "in-progress",
     job_seeker_rejected: "cancelled-by-seeker",
@@ -153,11 +173,11 @@ export function agreementFromApi(value: ApiAgreement): EmployerAgreement {
       : typeof terms.delivery_date === "string"
         ? terms.delivery_date
         : value.delivery_deadline ?? value.ends_at ?? "—",
-    deliverables: typeof terms.deliverables === "string"
+    deliverables: (value.opportunity_type === "internship" ? internshipContractPlan(value.workflow?.versions?.find(v => v.id === value.active_version_id)) : undefined) ?? (typeof terms.deliverables === "string"
       ? terms.deliverables
       : Array.isArray(terms.deliverables)
         ? terms.deliverables.filter((item): item is string => typeof item === "string").join("\n") || "—"
-        : "—",
+        : "—"),
     versions: (value.workflow?.versions ?? []).map((v, index) => ({
       id: String(v.id),
       number: index + 1,
@@ -213,15 +233,21 @@ export async function getEmployerAgreement(id: number) {
 
   // Read the documented version approvals if they are omitted from the detail.
   if (
-    agreement.requiresParentApproval !== false &&
     agreement.activeVersionId &&
-    !agreement.serverWorkflow?.versions?.find(v => v.id === agreement.activeVersionId)?.approvals
+    ((agreement.requiresParentApproval !== false &&
+      !agreement.serverWorkflow?.versions?.find(v => v.id === agreement.activeVersionId)?.approvals) ||
+      (agreement.opportunityType === "internship" &&
+        !agreement.serverWorkflow?.versions?.find(v => v.id === agreement.activeVersionId)?.internship_snapshot?.internship))
   ) {
     try {
       const versions = await agreementRequest<ServerVersion[]>(`/contracts/${id}/versions`);
 
       if (Array.isArray(versions)) {
+        const active = versions.find(version => version.id === agreement.activeVersionId);
         agreement.serverWorkflow = { ...agreement.serverWorkflow, versions };
+        if (agreement.opportunityType === "internship") {
+          agreement.deliverables = internshipContractPlan(active) ?? agreement.deliverables;
+        }
       }
     } catch (error) {
       // A missing optional version resource is tolerated.

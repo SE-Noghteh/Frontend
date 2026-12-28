@@ -1,5 +1,8 @@
-import { paidInternshipMode, serverInternshipModes, serverInternshipModeLabels } from "@/services/Employer/internshipPlan";
+import { TOMAN_STEP } from "@/utils/stepToman";
 
+
+import { internshipAttendanceFields } from "@/utils/validateEmployerAd";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { AdFormField } from "./AdFormField";
 
 import type {
@@ -68,6 +71,8 @@ export function AdConditionsStep({
       <div className={isInternship ? "grid gap-4 md:grid-cols-2" : "grid grid-cols-2 gap-4"}>
         <AdFormField
           label="مهلت درخواست"
+          required
+
           type="date"
           value={form.deadline}
           onChange={(value) => updateField("deadline", value)}
@@ -77,6 +82,8 @@ export function AdConditionsStep({
         {!isInternship && (
           <AdFormField
             label="تاریخ شروع همکاری"
+            required
+
             type="date"
             value={form.startDate}
             onChange={(value) => updateField("startDate", value)}
@@ -86,6 +93,8 @@ export function AdConditionsStep({
         )}
         <AdFormField
           label={isInternship ? "تاریخ شروع دوره" : "مهلت تحویل"}
+          required
+
           type="date"
           value={form.deliveryDate}
           onChange={(value) => updateField("deliveryDate", value)}
@@ -97,7 +106,9 @@ export function AdConditionsStep({
             label="بودجه همکاری (تومان)"
             type="number"
             min={0}
-            step={10000}
+            step={TOMAN_STEP}
+            required
+
             placeholder="مبلغ موردنظر را وارد کنید"
             value={form.budget}
             onChange={(value) => updateField("budget", value)}
@@ -114,6 +125,8 @@ export function AdConditionsStep({
 
           <AdFormField
             label="مدت دوره (ماه)"
+            required
+
             type="number"
             min={1}
             max={24}
@@ -126,6 +139,8 @@ export function AdConditionsStep({
 
           <AdFormField
             label="ساعت کار در هفته"
+            required
+
             type="number"
             min={1}
             max={168}
@@ -141,35 +156,25 @@ export function AdConditionsStep({
         </div>
       )}
 
-      {isInternship && form.hasAllowance && (
-        <div className="grid gap-4 md:grid-cols-2"><AdFormField
-          label="کمک‌هزینه ماهانه (تومان)"
+      <div className="grid gap-4 md:grid-cols-2">
+        {isInternship && form.hasAllowance && <AdFormField
+          label="کل کمک‌هزینه (تومان)"
           type="number"
           min={0}
-          step={10000}
+          step={TOMAN_STEP}
+          required
+
           placeholder="مبلغ موردنظر را وارد کنید"
           value={form.budget}
           onChange={(value) => updateField("budget", value)}
           error={errors.budget}
-        />
-        <AdFormField label="روش پرداخت کمک‌هزینه" type="select" options={serverInternshipModes.map(mode=>serverInternshipModeLabels[mode])} value={serverInternshipModeLabels[paidInternshipMode(form.internshipPaymentMode)]} onChange={label=>{const mode=serverInternshipModes.find(m=>serverInternshipModeLabels[m]===label);if(mode)updateField("internshipPaymentMode",mode);}} error={errors.internshipPaymentMode}/></div>
-      )}
+        />}
 
-      <div className="grid gap-4 md:grid-cols-2">
-
-        <AdFormField
-          label="نحوه همکاری"
-          type="select"
-          options={["آنلاین", "حضوری", "ترکیبی"]}
-          value={form.collaborationMode}
-          onChange={(value) =>
-            updateField("collaborationMode", value)
-          }
-          error={errors.collaborationMode}
-        />
+        {isInternship && <AdFormField label="ظرفیت پذیرش کارآموز" type="number" min={1} step={1} required value={form.internshipCapacity??"1"} onChange={v=>updateField("internshipCapacity",v)} error={errors.internshipCapacity}/>}
 
         <AdFormField
           label="بازه سنی مجاز"
+          required
           type="select"
           options={[
             "۱۵ تا ۱۸ سال",
@@ -183,10 +188,38 @@ export function AdConditionsStep({
           error={errors.ageRange}
         />
 
+        {isInternship && <AdFormField
+          label="نحوه برگزاری کارآموزی"
+          required
+          type="select"
+          options={["دورکاری", "حضوری", "ترکیبی"]}
+          value={form.collaborationMode}
+          onChange={(value) => updateField("collaborationMode", value)}
+          error={errors.collaborationMode}
+        />}
+
       </div>
 
       
 
+      {isInternship && ["حضوری", "ترکیبی"].includes(form.collaborationMode) && (
+        <section className="rounded-xl border border-border-soft bg-background-page p-4 space-y-3">
+          <h3 className="font-bold">اطلاعات حضور و سرپرست دوره</h3>
+          <div className="grid gap-3 md:grid-cols-2">
+            {internshipAttendanceFields.map(([key, label]) => (
+              <AdFormField key={key} label={label} required
+                inputMode={key === "supervisorPhone" ? "tel" : undefined}
+                type={key === "onsiteAddress" || key === "learningProgram" ? "textarea" : "text"}
+                value={form[key] ?? ""} onChange={v => updateField(key, v)} error={errors[key]} />
+            ))}
+          </div>
+          <p className="text-caption">پذیرش نهایی کارآموز زیر ۱۸ سال نیازمند رضایت والد و تأیید کارفرماست.</p>
+        </section>
+      )}
+      {isInternship && <div className="flex flex-col gap-2">
+        <Checkbox label="ارائه گواهی پایان دوره" checked={form.issuesCertificate} onChange={event => updateField("issuesCertificate", event.target.checked)} />
+        {errors.issuesCertificate && <p role="alert" className="text-caption text-error">{errors.issuesCertificate}</p>}
+      </div>}
     </div>
   );
 }

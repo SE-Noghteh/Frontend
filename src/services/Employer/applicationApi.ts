@@ -13,6 +13,7 @@ export interface EmployerApplication {
   job_posting_id: number;
   job_seeker_id: number;
   first_name?: string;
+  avatar_url?: string;
   last_name?: string;
   message?: string;
   match_percent?: number | null;
@@ -31,7 +32,7 @@ export function applicationToApplicant(item: EmployerApplication): AdApplicant {
   const match=typeof item.match_percent==="number"&&Number.isFinite(item.match_percent)&&item.match_percent>=0&&item.match_percent<=100?item.match_percent:undefined;
   return {
     id: String(item.id), name: [item.first_name, item.last_name].filter(Boolean).join(" ") || `کارجوی ${item.job_seeker_id}`,
-    title: "متقاضی همکاری", skills: [],
+    title: "متقاضی همکاری", skills: [], avatar: item.avatar_url,
     match, matchSource: match===undefined?undefined:"api",
     appliedAt: item.created_at, status: statuses[item.status],
     description: item.message, contractId: item.contract_id && item.contract_id > 0 ? String(item.contract_id) : undefined,
@@ -80,15 +81,15 @@ export function getEmployerApplicationSummaries(token = getEmployerAccessToken()
   return listEmployerApplications(undefined, token, signal);
 }
 export function groupApplicantSummaries(applications: EmployerApplication[]) {
-  const groups = new Map<string, {applicantsCount: number; newApplicantsCount: number; applicants: {id: string; name: string}[]}>();
+  const groups = new Map<string, {applicantsCount: number; newApplicantsCount: number; applicants: {id: string; name: string; avatar?: string}[]}>();
   for (const item of new Map(applications.map(item => [item.id, item])).values()) {
     const key = String(item.job_posting_id);
     const group = groups.get(key) ?? {applicantsCount: 0, newApplicantsCount: 0, applicants: []};
     group.applicantsCount++;
     if (item.status === "pending") group.newApplicantsCount++;
     if (group.applicants.length < 3) {
-      const {id, name} = applicationToApplicant(item);
-      group.applicants.push({id, name});
+      const {id, name, avatar} = applicationToApplicant(item);
+      group.applicants.push({id, name, avatar});
     }
     groups.set(key, group);
   }

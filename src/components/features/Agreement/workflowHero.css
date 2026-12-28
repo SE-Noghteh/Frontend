@@ -1,0 +1,13 @@
+.workflow-hero { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:180px; padding:25px 28px; border-radius:20px; color:white; background:linear-gradient(112deg,#172a46,#1d3557); }
+.workflow-hero--seeker { background:linear-gradient(112deg,#172a46,#1d3557); }
+.workflow-hero::before,.workflow-hero::after { content:""; position:absolute; z-index:-1; pointer-events:none; border:1px solid #ffffff30; border-radius:50%; }
+.workflow-hero::before { width:330px; height:330px; left:-85px; top:-145px; }
+.workflow-hero::after { width:260px; height:260px; left:-48px; top:-110px; }
+.workflow-hero-copy { min-width:0; }
+.workflow-hero-kicker { display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:20px; background:#ffffff20; font-size:14px; }
+.workflow-hero h2 { font-size:25px; font-weight:700; margin:12px 0 7px; }
+.workflow-hero p { color:white; opacity:.9; line-height:1.9; margin:0; }
+.workflow-hero-art { position:relative; flex-shrink:0; display:grid; place-items:center; width:145px; height:125px; border:1px solid #ffffff55; border-radius:25px; background:#ffffff18; transform:rotate(-7deg); }
+.workflow-hero-art span { position:absolute; bottom:-5px; left:-6px; background:white; color:#1d3557; border-radius:14px; padding:8px; transform:rotate(7deg); }
+.workflow-hero--seeker .workflow-hero-art span { color:#1d3557; }
+@media(max-width:600px) { .workflow-hero { padding:20px; min-height:145px; gap:12px; } .workflow-hero-art { width:76px; height:80px; } .workflow-hero-art > svg { width:40px; } .workflow-hero h2 { font-size:19px; } }

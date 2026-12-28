@@ -46,6 +46,7 @@ export function opportunityToSeekerAd(
     kind,
     category: mapCategory(optionalText(opportunity.categoryId)),
     employerName,
+    employerAvatarUrl: optionalText(opportunity.employerAvatarUrl),
     employerInitial:
       (optionalText(opportunity.employerInitial) ?? employerName)?.charAt(0) || "؟",
     employerCollabsCount: opportunity.employerCollabsCount ?? undefined,

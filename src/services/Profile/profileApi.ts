@@ -32,3 +32,19 @@ export async function fetchProfile(role: ProfileRole, token: string, signal: Abo
   if (unauthorized === kinds.length) expireSession(sessionRole, token);
   throw new Error('اطلاعات پروفایل در دسترس نیست.');
 }
+
+export async function changeSeekerPhone(token: string, newPhone: string, otp?: string) {
+  if (!checkSessionToken("jobseeker", token)) throw new Error("نشست ورود منقضی شده است.");
+  const response = await fetch(`/v1/job-seekers/phone-change${otp ? "/verify" : ""}`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ new_phone: newPhone, otp }),
+    credentials: "omit",
+    signal: AbortSignal.timeout(20000),
+  });
+  const result = await response.json().catch(() => null);
+  if (response.status === 401) expireSession("jobseeker", token);
+  if (!response.ok) throw new Error(result?.message || "تغییر شماره موبایل ناموفق بود.");
+  if (getRoleToken("jobseeker") !== token) throw new Error("نشست کاربر تغییر کرده است.");
+  if (otp && result?.data?.phone !== newPhone) throw new Error("شماره جدید در پاسخ سرور تأیید نشد.");
+}

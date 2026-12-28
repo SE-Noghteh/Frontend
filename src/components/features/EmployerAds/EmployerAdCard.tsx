@@ -28,7 +28,7 @@ export function EmployerAdCard({ ad }: EmployerAdCardProps) {
       </div>
       <div className="flex flex-col gap-4 border-t border-border-soft pt-4 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          {applicantsAvailable && ad.applicants.length > 0 && <div className="flex items-center">{ad.applicants.slice(0,3).map((applicant,index) => <div key={applicant.id} className={index > 0 ? "-ms-2" : ""}><InitialAvatar name={applicant.name} role="seeker" className="size-8 border-2 border-white text-caption bg-green-7! text-text-primary!" /></div>)}</div>}
+          {applicantsAvailable && ad.applicants.length > 0 && <div className="flex items-center">{ad.applicants.slice(0,3).map((applicant,index) => <div key={applicant.id} className={index > 0 ? "-ms-2" : ""}><InitialAvatar src={applicant.avatar} name={applicant.name} role="seeker" className="size-8 border-2 border-white text-caption bg-green-7! text-text-primary!" /></div>)}</div>}
           <span className="inline-flex items-center gap-1.5 text-label text-text-secondary"><Users size={15} aria-hidden="true" />{applicantsAvailable ? `${ad.applicantsCount.toLocaleString("fa-IR")} درخواست` : ad.applicantSummaryState === "error" ? "تعداد درخواست‌ها در دسترس نیست" : "در حال دریافت درخواست‌ها…"}</span>
           {applicantsAvailable && ad.newApplicantsCount > 0 && <span className="rounded-lg bg-success-soft px-2 py-1 text-caption font-medium text-success">{ad.newApplicantsCount.toLocaleString("fa-IR")} {isBackend ? "در انتظار تصمیم" : status === "published" ? "جدید" : "بررسی‌نشده"}</span>}
         </div>

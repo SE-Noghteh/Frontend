@@ -17,14 +17,15 @@ interface Props {
   role: TicketRole; base: string; categories: TicketCategoryOption[];
   categoriesLoading?: boolean; categoriesError?: string; retryCategories?: () => void;
   previewOptions?: (category: TicketCategory) => TicketReferenceOption[];
+  initialCategory?: string; initialAgreement?: string; initialMessage?: string;
   pending?: boolean; onCancel: () => void; onSubmit: (input: CreateTicketInput) => Promise<void>;
 }
 const referenceKey = (item: TicketReferenceOption) => item.kind + ":" + item.id;
 
-export function TicketForm({ role, base, categories, categoriesLoading, categoriesError, retryCategories, previewOptions, pending, onCancel, onSubmit }: Props) {
-  const [category, setCategory] = useState<TicketCategory | undefined>();
-  const [reference, setReference] = useState("");
-  const [message, setMessage] = useState("");
+export function TicketForm({ role, base, categories, categoriesLoading, categoriesError, retryCategories, previewOptions, initialCategory, initialAgreement, initialMessage, pending, onCancel, onSubmit }: Props) {
+  const [category, setCategory] = useState<TicketCategory | undefined>(() => initialCategory === "internship" || initialCategory === "collaboration" ? initialCategory : undefined);
+  const [reference, setReference] = useState(() => initialAgreement && /^[1-9]\d*$/.test(initialAgreement) ? "agreement:" + initialAgreement : "");
+  const [message, setMessage] = useState(initialMessage ?? "");
   const [files, setFiles] = useState<File[]>([]);
   const [attempted, setAttempted] = useState(false);
   const [fileError, setFileError] = useState<string>();
@@ -86,7 +87,7 @@ export function TicketForm({ role, base, categories, categoriesLoading, categori
           </div>
           {requiresReference && <div className="flex min-w-0 flex-col gap-2">
             <label htmlFor={referenceId} className="text-label font-medium">{category === "internship" ? "کارآموزی مرتبط" : "همکاری مرتبط"} <span className="text-error">*</span></label>
-            <SearchableDropdown id={referenceId} value={reference} options={referenceOptions.map(item => item.key)}
+            <SearchableDropdown id={referenceId} value={chosen ? reference : ""} options={referenceOptions.map(item => item.key)}
               getOptionLabel={key => referenceOptions.find(item => item.key === key)?.label ?? ""}
               onChange={setReference}
               placeholder={optionsLoading ? "در حال دریافت..." : "انتخاب کنید"} colors={theme.dropdown} error={errorReference}

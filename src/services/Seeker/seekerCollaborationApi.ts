@@ -11,6 +11,7 @@ export type SeekerAgreement = Parameters<typeof agreementFromApi>[0] & { job_app
 export interface ApplicationReceipt { id: number; job_posting_id: number; job_seeker_id: number; message?: string; status: ApplicationStatus; created_at?: string; updated_at?: string; contract_id?: number; contract_status?: AgreementStatus; closed_reason?: string }
 export interface SeekerApplication extends ApplicationReceipt {
   job_posting_title?: string;
+  opportunity_type?: "work"|"internship";
 }
 interface SeekerApplicationPage {
   data: SeekerApplication[];
@@ -112,13 +113,21 @@ export async function decideAgreement(value: string, decision: "approve" | "reje
   return (await httpClient.put<SeekerAgreement>(`${seekerRoot(value)}/decision`, { decision, version_id: id(version), reason })).data;
 }
 export const cancelAgreement = (value: string, reason: string) => httpClient.put(`${seekerRoot(value)}/cancellation`, { reason });
+export function commentOnInternship(value: string, version: number, comment: {
+  field_key: string;
+  stage_id?: string;
+  proposal: string;
+  reason: string;
+}) {
+  return httpClient.post(`${root(value)}/internship-comments`, { ...comment, version_id: id(version) });
+}
 export const proposeChange = (value: string, version: number, terms: ServerTerms, reason: string) => httpClient.post(`${root(value)}/change-requests`, { version_id: id(version), terms, reason });
 export const decideChange = (value: string, change: number, decision: "approve" | "reject", comment: string) => httpClient.put(`${root(value)}/change-requests/${id(change)}/decision`, { decision, comment });
 export const reportProblem = (value: string, subject: string, description: string) => httpClient.post(`${root(value)}/reports`, { subject, description });
 export const openDispute = (value: string, reason: string) => httpClient.post(`${root(value)}/disputes`, { reason });
 export const rateAgreement = (value: string, score: number, comment: string) => httpClient.post(`${root(value)}/ratings`, { score, comment });
-export async function submitDelivery(value: string, description: string, links: string[], attachments: File[], channel: "platform" | "onsite" | "external") {
-  const delivery = { channel, description, links };
+export async function submitDelivery(value: string, description: string, links: string[], attachments: File[], channel: "platform" | "onsite" | "external", stageId?: string) {
+  const delivery = { channel, description, links, stage_id: stageId };
   if (!attachments.length) return httpClient.post(`${seekerRoot(value)}/deliveries`, delivery);
   const body = new FormData();
   body.append("delivery", JSON.stringify(delivery));

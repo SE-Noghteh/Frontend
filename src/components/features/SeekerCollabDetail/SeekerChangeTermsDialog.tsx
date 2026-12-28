@@ -1,3 +1,4 @@
+import { TOMAN_STEP } from "@/utils/stepToman";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -27,7 +28,7 @@ export function SeekerChangeTermsDialog({agreement,requiresParent,onClose,onSubm
   return <Dialog isOpen title="درخواست تغییر شرایط همکاری" onClose={onClose} isDismissible={!busy}><form className="flex flex-col gap-4" noValidate onSubmit={submit}>
     <Notice tone="info">تا تأیید و اعمال نسخه جدید توسط سرور، شرایط فعلی معتبر است.{requiresParent?" پس از توافق طرفین، تأیید مجدد والد هم لازم است.":""}</Notice>
     <div className="rounded-lg bg-background-page p-3 text-caption leading-7"><b>شرایط فعلی</b><p>مبلغ: {formatToman(base.amount)}</p><p>شروع: {formatJalaliDate(base.start)} · تحویل: {formatJalaliDate(base.delivery)}</p><p className="whitespace-pre-wrap break-words">{base.description}</p><p className="whitespace-pre-wrap break-words">خروجی‌ها: {base.deliverables}</p></div>
-    <div className="grid gap-3 sm:grid-cols-2"><AdFormField label="مبلغ پیشنهادی (تومان)" value={amount} onChange={setAmount} inputMode="numeric" disabled={busy} required/><AdFormField label="تاریخ شروع پیشنهادی" type="date" value={start} onChange={setStart} disabled={busy}/><AdFormField label="مهلت تحویل پیشنهادی" type="date" value={delivery} onChange={setDelivery} disabled={busy}/></div>
+    <div className="grid gap-3 sm:grid-cols-2"><AdFormField label="مبلغ پیشنهادی (تومان)" value={amount} onChange={setAmount} type="number" min={0} step={TOMAN_STEP} inputMode="numeric" disabled={busy} required/><AdFormField label="تاریخ شروع پیشنهادی" type="date" value={start} onChange={setStart} disabled={busy}/><AdFormField label="مهلت تحویل پیشنهادی" type="date" value={delivery} onChange={setDelivery} disabled={busy}/></div>
     <AdFormField label="شرح همکاری پیشنهادی" type="textarea" rows={4} value={description} onChange={setDescription} disabled={busy} maxLength={50000} required/>
     <AdFormField label="خروجی‌های مورد انتظار (هر مورد در یک خط)" type="textarea" rows={4} value={deliverables} onChange={setDeliverables} disabled={busy} required/>
     <AdFormField label="دلیل درخواست تغییر (اختیاری)" type="textarea" rows={3} value={reason} onChange={setReason} disabled={busy} maxLength={2000}/>

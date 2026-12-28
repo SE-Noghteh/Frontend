@@ -1,3 +1,5 @@
+import { encodePlan } from "@/components/features/Agreement/deliveryPlan";
+import type { WorkVersion } from "@/services/Collaboration/workApi";
 import axios from "axios";
 
 import {
@@ -21,6 +23,7 @@ interface ApiOpportunity {
   id: number;
   title: string;
   employer_name?: string | null;
+  employer_avatar_url?: string | null;
   category: string;
   opportunity_type: "work" | "internship";
   work_mode: "online" | "onsite" | "hybrid";
@@ -58,6 +61,10 @@ type ApiPostingDetails = OptionalApiFields<
     "maximum_age" | "minimum_age" | "opportunity_type" |
     "requires_parent_approval" | "skill_level" | "work_mode"> & {
     budget_toman: number;
+    expected_output: string;
+    delivery_format: string;
+    versions: WorkVersion[];
+    internship: { total_stipend_toman?: number | null; delivery_format?: string; delivery_mode?: string; stages?: { id?: string; title: string; expected_output: string; acceptance_criteria?: string; deadline: string; payment_percent?: number }[]; learning_outcomes?: string | null; prerequisites?: string | null; duration_months?: number | null; has_monthly_stipend?: boolean | null; monthly_stipend_toman?: number | null };
     deliverables: (string | null)[];
     delivery_formats: (string | null)[];
     skills: (string | null)[];
@@ -171,13 +178,14 @@ export function mapApiOpportunity(api: ApiOpportunity): Opportunity {
     id: String(api.id),
     title: api.title,
     employerName: optionalText(api.employer_name),
+    employerAvatarUrl: optionalText(api.employer_avatar_url),
     categoryId: api.category,
     type: toUiType(api.opportunity_type),
     workMode: toUiWorkMode(api.work_mode),
     level: api.skill_level,
     city: api.city || undefined,
     budget: Number(api.amount_toman ?? 0) / 1000,
-    hasStipend: api.opportunity_type === "internship",
+    hasStipend: api.opportunity_type === "internship" && Number(api.amount_toman)>0,
     durationDays: Number(api.duration_days ?? 0),
     deadlineInDays: daysUntil(api.apply_deadline),
     applyDeadline: api.apply_deadline,
@@ -198,7 +206,8 @@ function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityD
   const details = api.details;
   const type = details?.opportunity_type ?? api.opportunity_type;
   const mode = details?.work_mode ?? api.work_mode;
-  const amount = details?.budget_toman ?? api.amount_toman;
+  const internship = type==="internship" ? details?.internship : undefined;
+  const amount = internship?.total_stipend_toman ?? (internship?.has_monthly_stipend===false ? 0 : (internship?.monthly_stipend_toman != null ? internship.monthly_stipend_toman * (internship.duration_months || 1) : details?.budget_toman ?? api.amount_toman));
   const deadline = optionalText(details?.apply_deadline) ?? optionalText(api.apply_deadline);
   const publishedAt = optionalText(api.published_at);
   const createdAt = optionalText(api.created_at);
@@ -207,6 +216,7 @@ function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityD
     id: String(api.id),
     title: optionalText(api.title) ?? "جزئیات آگهی",
     employerName: optionalText(api.employer_name),
+    employerAvatarUrl: optionalText(api.employer_avatar_url),
     categoryId: optionalText(details?.category) ?? optionalText(api.category),
     type: type ? toUiType(type) : undefined,
     workMode: mode ? toUiWorkMode(mode) : undefined,
@@ -231,8 +241,17 @@ function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityD
     saved: api.saved ?? undefined,
     matchPercent: api.match_percent ?? undefined,
     description: optionalText(api.description),
-    deliverables: textList(details?.deliverables).join(" · ") || undefined,
-    deliveryFormat: textList(details?.delivery_formats).join("، ") || undefined,
+    deliverables: internship?.stages?.length && internship.delivery_mode !== "final_only"
+      ? encodePlan(internship.stages.map(stage => ({
+        stageId: stage.id,
+        title: stage.title,
+        output: stage.expected_output,
+        criteria: stage.acceptance_criteria ?? "",
+        deadline: stage.deadline,
+        percent: stage.payment_percent ?? 0,
+      })), internship.learning_outcomes ?? "")
+      : optionalText(internship?.learning_outcomes) ?? (details?.versions?.length ? encodePlan(details.versions.map(m=>({title:m.title,output:m.description,criteria:m.acceptance_criteria??"",deadline:m.delivery_date,percent:m.payment_percent??0})),details.expected_output??"") : optionalText(details?.expected_output) ?? (textList(details?.deliverables).join("\n") || undefined)),
+    deliveryFormat: optionalText(internship?.prerequisites) ?? optionalText(details?.delivery_format) ?? (textList(details?.delivery_formats).join("، ") || undefined),
     files: Array.isArray(api.attachments)
       ? api.attachments.flatMap((file) => file && typeof file === "object" ? [mapAttachment(file)] : [])
       : undefined,

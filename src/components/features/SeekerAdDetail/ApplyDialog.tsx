@@ -1,7 +1,8 @@
 import { useSeekerIdentity } from "@/hooks/useSeekerCollaboration";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, ArrowLeft } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { InitialAvatar } from "@/components/ui/InitialAvatar";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { seekerApiError } from "@/services/Seeker/seekerCollaborationApi";
@@ -15,7 +16,7 @@ const MESSAGE_PLACEHOLDER =
 
 type ApplyDialogAd = Pick<
   SeekerAd,
-  "id" | "title" | "employerName"
+  "id" | "title" | "employerName" | "employerAvatarUrl"
 >;
 
 interface ApplyDialogProps {
@@ -82,13 +83,11 @@ export function ApplyDialog({
       isDismissible={!isSending}
     >
       <form onSubmit={handleSubmit} noValidate>
-        <p className="text-caption text-text-secondary">
-          {[ad.title, ad.employerName].filter(Boolean).join(" · ")}
-        </p>
-
-        <p className="mt-1 text-caption text-text-secondary">
-          نمونه‌کارهای مرتبطت را معرفی کن.
-        </p>
+        <div className="flex items-center gap-3 rounded-2xl border border-peach-6 bg-peach-8 p-3.5">
+          <InitialAvatar role="employer" name={ad.employerName} src={ad.employerAvatarUrl} className="size-12 text-lg"/>
+          <div className="min-w-0 flex-1"><p className="text-caption text-text-secondary">درخواست برای</p><p className="break-words font-bold text-blue">{ad.employerName || "کارفرما"}</p><p className="mt-1 break-words text-caption text-text-secondary">{ad.title}</p></div>
+        </div>
+        <p className="mt-3 text-caption text-text-secondary">نمونه‌کارهای مرتبطت را معرفی کن.</p>
 
         <label
           htmlFor="apply-message"
@@ -121,15 +120,14 @@ export function ApplyDialog({
           تأیید والد در مرحله نهایی‌شدن قرارداد انجام می‌شود.
         </p>}
 
-        <Button
-          type="submit"
-          loading={isSending}
-          className="mt-4 w-full md:w-auto"
-        >
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-border-soft pt-4">
+        <Button type="button" variant="secondary" disabled={isSending} onClick={onClose}>انصراف</Button>
+        <Button type="submit" loading={isSending} className="min-w-40" endIcon={<ArrowLeft size={17}/>}>
           {isSending
             ? "در حال ارسال..."
             : "ارسال درخواست"}
         </Button>
+        </div>
       </form>
     </Dialog>
   );

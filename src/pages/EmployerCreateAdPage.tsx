@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -10,6 +9,7 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import { CreateAdStepper } from "@/components/features/EmployerCreateAd/CreateAdStepper";
 import { AdKindStep } from "@/components/features/EmployerCreateAd/AdKindStep";
 import { AdDetailsStep } from "@/components/features/EmployerCreateAd/AdDetailsStep";
+import { AdDeliveryStep } from "@/components/features/EmployerCreateAd/AdDeliveryStep";
 import { AdConditionsStep } from "@/components/features/EmployerCreateAd/AdConditionsStep";
 import { AdReviewStep } from "@/components/features/EmployerCreateAd/AdReviewStep";
 import { AdPublishStep } from "@/components/features/EmployerCreateAd/AdPublishStep";
@@ -18,6 +18,7 @@ import { WalletTopUpDialog } from "@/components/features/EmployerWallet/WalletTo
 
 import { useCreateEmployerAd } from "@/hooks/useCreateEmployerAd";
 import { useEmployerStore } from "@/store/employer/useEmployerStore";
+import { useToastStore } from "@/store/ui/useToastStore";
 
 import { adToForm, } from "@/utils/employerAdEdit";
 import { canRepublishAd } from "@/utils/employerAdStatus";
@@ -48,12 +49,15 @@ import {
   postingApiErrorMessage,
   PostingApiError,
   publishPosting,
-  replacePostingAttachments,
+  validateInternshipPublication,
+  saveWorkPostingDraft,
+  publishWorkDraft,
   type PublicationQuote,
   type PostingInput,
   type PostingKind,
 } from "@/services/Employer/postingApi";
 
+import { readPostingFormDraft, removePostingFormDraft } from "@/services/Employer/postingFormDraft";
 import { postingToForm } from "@/services/Employer/postingForm";
 
 
@@ -159,8 +163,9 @@ export default function EmployerCreateAdPage() {
 
   return (
     <CreateForm
-      key={sourceId ?? "new"}
+      key={sourceId ?? kindHint ?? "new"}
       source={source}
+      backendInitialForm={!source&&kindHint ? {...INITIAL_CREATE_AD_FORM,kind:kindHint} : undefined}
     />
   );
 }
@@ -370,6 +375,7 @@ function CreateForm({
   backendInitialForm?: CreateAdForm;
 }) {
   const navigate = useNavigate();
+  const showToast = useToastStore(state => state.showToast);
 
   const isRepublish = Boolean(
     source || backendSource,
@@ -388,6 +394,9 @@ function CreateForm({
       ? `/employer/ads/${source.id}`
       : "/employer/ads";
 
+  const localDraftId = backendSource ? "backend-" + backendSource.id : source?.id ?? (backendInitialForm?.kind || "new");
+  const [restoredDraft] = useState(() => readPostingFormDraft(localDraftId));
+
   // Initial form for new, local-republished and backend-republished postings
   const initialForm: CreateAdForm =
     backendInitialForm ??
@@ -402,10 +411,7 @@ function CreateForm({
 
             acceptedTerms: false,
 
-            collaborationMode:
-              source.collaborationMode === "دورکاری"
-                ? "آنلاین"
-                : (source.collaborationMode ?? ""),
+            collaborationMode: "دورکاری",
           }
         : INITIAL_CREATE_AD_FORM
     );
@@ -420,7 +426,7 @@ function CreateForm({
     nextStep,
     previousStep,
     goToStep,
-  } = useCreateEmployerAd(initialForm);
+  } = useCreateEmployerAd(restoredDraft ? { ...restoredDraft.fields, attachments: initialForm.attachments } : initialForm);
 
 
   /* ------------------------------------------------------------------------ */
@@ -431,8 +437,9 @@ function CreateForm({
 
   const [publishError, setPublishError] = useState("");
 
-  const [flowError, setFlowError] = useState("");
-
+  const [flowError, setFlowError] = useState(() => restoredDraft?.hasAttachments
+    ? "پیوست‌های پیش‌نویس را در مرحله اطلاعات آگهی دوباره بررسی و اضافه کنید."
+    : "");
   const [cancelOpen, setCancelOpen] = useState(false);
 
   const [topUpOpen, setTopUpOpen] = useState(false);
@@ -463,6 +470,7 @@ function CreateForm({
   /* ------------------------------------------------------------------------ */
 
   const publishing = useRef(false);
+  const savedWorkDraft=useRef<{id:number;token:string;signature:string}|null>(null);
 
   const authenticating = useRef(false);
 
@@ -477,7 +485,7 @@ function CreateForm({
   /* ------------------------------------------------------------------------ */
 
   useEffect(() => {
-    if (step !== 5) return;
+    if (step !== 6) return;
 
     let active = true;
 
@@ -586,10 +594,10 @@ function CreateForm({
   /*                         CONTINUE TO PAYMENT                              */
   /* ------------------------------------------------------------------------ */
 
-  function continueToPayment() {
+  async function continueToPayment() {
     if (
       loading ||
-      step !== 4 ||
+      step !== 5 ||
       !validateAllSteps()
     ) {
       return;
@@ -609,7 +617,38 @@ function CreateForm({
       return;
     }
 
-    nextStep();
+    if(form.kind==="work"){
+      if(publishing.current)return;
+      publishing.current=true;setLoading(true);
+      try {
+        const input=draftInput(form);
+        const signature=JSON.stringify({input,attachments:form.attachments.map(f=>[f.name,f.size,f.lastModified])});
+        const previous=savedWorkDraft.current;
+        if(!previous||previous.token!==token||previous.signature!==signature){
+          const id=await saveWorkPostingDraft(input,form.attachments,token,previous?.token===token?previous.id:undefined);
+          savedWorkDraft.current={id,token,signature};
+        }
+        nextStep();
+      }catch(error){
+        if(error instanceof PostingApiError&&applyServerErrors(mapAdServerErrors(error.fieldMessages,"work")))return;
+        setFlowError(postingApiErrorMessage(error));
+      }finally{publishing.current=false;setLoading(false);}
+      return;
+    }
+    if (publishing.current) return;
+    publishing.current = true;
+    setLoading(true);
+    try {
+      await validateInternshipPublication(draftInput(form), token);
+      nextStep();
+    } catch (error) {
+      if (error instanceof PostingApiError &&
+        applyServerErrors(mapAdServerErrors(error.fieldMessages, "internship"))) return;
+      setFlowError(postingApiErrorMessage(error));
+    } finally {
+      publishing.current = false;
+      setLoading(false);
+    }
   }
 
 
@@ -621,7 +660,7 @@ function CreateForm({
     if (
       publishing.current ||
       loading ||
-      step !== 5 ||
+      step !== 6 ||
       !form.kind ||
       !form.acceptedTerms
     ) {
@@ -704,45 +743,12 @@ function CreateForm({
 
     try {
       // Publication and wallet debit happen in one backend transaction
-      const publication = await publishPosting(
-        input,
-        idempotency.current.key,
-        token,
-      );
-
-      let attachmentWarning = "";
-
-      // Upload work attachments after successful publication
-      if (
-        kind === "work" &&
-        form.attachments.length > 0
-      ) {
-        try {
-          await replacePostingAttachments(
-            publication.id,
-            form.attachments,
-            token,
-          );
-
-        } catch (error) {
-          // Publication already succeeded.
-          // Never retry the paid POST because attachment upload failed.
-          attachmentWarning =
-            `آگهی منتشر شد، اما بارگذاری پیوست‌ها کامل نشد: ${postingApiErrorMessage(error)}`;
-        }
-      }
-
-      navigate(
-        `/employer/ads/${publication.id}/published?source=backend&kind=${kind}`,
-        {
-          replace: true,
-
-          state: {
-            backendPublication: true,
-            attachmentWarning,
-          },
-        },
-      );
+      const draft=savedWorkDraft.current;
+      if(kind==="work"&&(!draft||draft.token!==token))throw new Error("ابتدا پیش‌نویس آگهی را ذخیره کنید و دوباره به مرحله پرداخت برگردید.");
+      const publication = kind==="work"?await publishWorkDraft(draft!.id,token):await publishPosting(input,idempotency.current.key,token);
+      removePostingFormDraft(localDraftId);
+      showToast({ tone: "success", title: "آگهی منتشر شد" });
+      navigate("/employer/ads?tab=published", { replace: true, state: { publishedId: publication.id, kind } });
 
     } catch (error) {
       if (
@@ -801,7 +807,7 @@ function CreateForm({
           },
         ]}
         title={title}
-        subtitle={`مرحله ${step.toLocaleString("fa-IR")} از ۵`}
+        subtitle={`مرحله ${step.toLocaleString("fa-IR")} از ${(6).toLocaleString("fa-IR")}`}
       />
 
 
@@ -819,7 +825,7 @@ function CreateForm({
 
 
       {/* Stepper */}
-      <CreateAdStepper
+      <CreateAdStepper isInternship={form.kind === "internship"}
         step={step}
         onSelect={target => {
           if (!loading) {
@@ -866,7 +872,8 @@ function CreateForm({
 
 
         {/* Step 4: Review and Authentication */}
-        {step === 4 && (
+        {step === 4 && <AdDeliveryStep form={form} errors={errors} updateField={updateField} />}
+        {step === 5 && (
           <>
             <AdReviewStep
               form={form}
@@ -967,7 +974,7 @@ function CreateForm({
 
 
         {/* Step 5: Publication and Payment */}
-        {step === 5 && (
+        {step === 6 && (
           <>
             <AdPublishStep
               fee={fee}
@@ -994,14 +1001,16 @@ function CreateForm({
                   }
                 </p>
 
-                <Button
-                  variant="secondary"
-                  disabled={loading}
-                  className="shrink-0"
-                  onClick={() => setTopUpOpen(true)}
-                >
-                  شارژ کیف پول
-                </Button>
+                {!quote.can_pay && (
+                  <Button
+                    variant="secondary"
+                    disabled={loading}
+                    className="shrink-0"
+                    onClick={() => setTopUpOpen(true)}
+                  >
+                    شارژ کیف پول
+                  </Button>
+                )}
 
               </div>
             )}
@@ -1036,9 +1045,9 @@ function CreateForm({
             loading={loading}
             disabled={
               loading ||
-              (step === 4 && !authReady) ||
+              (step === 5 && !authReady) ||
               (
-                step === 5 &&
+                step === 6 &&
                 (
                   quoteLoading ||
                   !quote ||
@@ -1047,20 +1056,20 @@ function CreateForm({
               )
             }
             onClick={
-              step === 5
+              step === 6
                 ? publishAd
-                : step === 4
+                : step === 5
                   ? continueToPayment
                   : nextStep
             }
           >
-            {step === 5
+            {step === 6
               ? (
                   isRepublish
                     ? "پرداخت و انتشار دوباره"
                     : "پرداخت و انتشار آگهی"
                 )
-              : step === 4
+              : step === 5
                 ? "ادامه به پرداخت"
                 : "ادامه"
             }

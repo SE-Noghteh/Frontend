@@ -1,4 +1,4 @@
-import type { EmployerAd, EmployerAdStatus } from "@/types/Employer/employer";
+import type { EmployerAd, EmployerAdStatus, EmployerAdsTab } from "@/types/Employer/employer";
 import { jalaliToDate, toJalali } from "@/utils/jalali";
 import { getTodayISO, isValidISODate, toISODate } from "@/utils/dateValidation";
 
@@ -48,3 +48,12 @@ export function formatAdDeadline(value?: string): string {
 }
 export const republishPath = (id: string) => `/employer/ads/create?republish=${encodeURIComponent(id)}`;
 export const collaborationPath = (id: string) => `/employer/ads/${encodeURIComponent(id)}/collaboration`;
+
+export const EMPLOYER_AD_STATUS_TABS: { value: EmployerAdsTab; label: string }[] = [
+  { value: "all", label: "همه" }, { value: "published", label: "منتشرشده" },
+  { value: "collaboration", label: "در همکاری" }, { value: "inactive", label: "بسته یا منقضی" },
+];
+
+export function matchesEmployerAdStatus(status: EmployerAdStatus, tab: EmployerAdsTab): boolean {
+  return tab === "all" || (tab === "inactive" ? status === "closed" || status === "expired" : status === tab);
+}

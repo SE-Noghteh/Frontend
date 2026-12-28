@@ -13,6 +13,12 @@ export function formatToman(amount: number): string {
 export function formatJalaliDate(value: string): string {
   if (!value) return "—";
 
+  // Some existing ad views provide Gregorian day-month-year strings.
+  if (/^\d{2}-\d{2}-\d{4}$/.test(value)) {
+    const [day, month, year] = value.split("-");
+    value = `${year}-${month}-${day}`;
+  }
+
   if (/^14\d{2}\/\d{2}\/\d{2}$/.test(value)) {
     return toPersianDigits(value);
   }

@@ -12,8 +12,11 @@ export const parentProfileKey = ["parent", "me"] as const;
 export const parentSignupFormKey = ["parent", "signup-form"] as const;
 export const parentSignupStatusKey = ["parent", "signup-status"] as const;
 
-export function useParentProfile() {
-  return useQuery(parentProfileOptions());
+export function useParentProfile({ freshOnMount = false } = {}) {
+  return useQuery({
+    ...parentProfileOptions(),
+    refetchOnMount: freshOnMount ? "always" : true,
+  });
 }
 
 /**

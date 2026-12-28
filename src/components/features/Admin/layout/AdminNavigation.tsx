@@ -18,6 +18,7 @@ export const adminNavItems = [
     label: "کارفرمایان",
     to: "/admin/employers",
   },
+  { label: "مالی", to: "/admin/finance" },
 ];
 
 type AdminSidebarLink = {
@@ -60,7 +61,7 @@ export const adminSidebarItems: AdminSidebarItem[] = [
   { type: "disabled", label: "مدیریت احراز هویت" },
   { type: "disabled", label: "مدیریت آگهی‌ها" },
   { type: "disabled", label: "مدیریت همکاری‌ها" },
-  { type: "disabled", label: "مدیریت پرداخت‌ها" },
+  { type: "link", label: "مدیریت پرداخت‌ها", to: "/admin/finance" },
   { type: "disabled", label: "پشتیبانی و تیکت‌ها" },
   { type: "disabled", label: "مدیریت اعلان‌ها" },
   { type: "disabled", label: "گزارش فعالیت‌ها" },

@@ -4,7 +4,7 @@ export type EmployerAdKind = "work" | "internship";
 export type EmployerAdStatus = "published" | "collaboration" | "expired" | "closed" | "unknown";
 export type EmployerAdsTab = "all" | "published" | "collaboration" | "inactive";
 export type EmployerAdsSort = "newest" | "oldest" | "most-applicants";
-export interface EmployerApplicant { id: string; name: string; }
+export interface EmployerApplicant { id: string; name: string; avatar?: string; }
 export interface EmployerAd {
   id: string;
   title: string;
@@ -29,6 +29,8 @@ export interface EmployerAd {
   collaborationMode?: string;
   ageRange?: string;
   internshipDuration?: string;
+  internshipCapacity?: number;
+  internshipReleaseMode?: "end" | "stages";
   weeklyHours?: string;
   hasAllowance?: boolean;
   internshipPaymentMode?: ServerPaymentMode;

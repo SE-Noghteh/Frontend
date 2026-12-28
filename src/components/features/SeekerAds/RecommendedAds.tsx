@@ -1,3 +1,4 @@
+import { InitialAvatar } from "@/components/ui/InitialAvatar";
 import { ChevronLeft, Flag } from "lucide-react";
 
 import { AdMatchBadge } from "@/components/features/SeekerAds/AdMatchBadge";
@@ -48,9 +49,7 @@ export function RecommendedAds({
             key={ad.id}
             className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-background-page/70 px-3 py-2.5 md:flex-nowrap"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ocean-8 text-label font-bold text-ocean-3">
-              {ad.employerInitial}
-            </span>
+            <InitialAvatar name={ad.employerInitial} src={ad.employerAvatarUrl} role="employer" className="size-9 bg-ocean-8! text-ocean-3!" />
 
             <div className="min-w-0 flex-1">
               <p className="truncate text-label font-bold text-text-primary">

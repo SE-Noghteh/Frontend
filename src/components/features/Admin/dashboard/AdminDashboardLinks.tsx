@@ -4,6 +4,7 @@ import {
   UserRound,
   BriefcaseBusiness,
   ArrowLeft,
+  Wallet,
 } from "lucide-react";
 
 const dashboardLinks = [
@@ -30,6 +31,14 @@ const dashboardLinks = [
     icon: BriefcaseBusiness,
     accent: "bg-green-8 text-green-2",
     number: "03",
+  },
+  {
+    title: "مدیریت مالی",
+    description: "مشاهدهٔ دفتر کل و بررسی برداشت‌ها و مقصدهای بانکی",
+    path: "/admin/finance",
+    icon: Wallet,
+    accent: "bg-ocean-8 text-ocean-3",
+    number: "04",
   },
 ];
 

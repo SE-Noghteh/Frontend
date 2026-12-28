@@ -1,4 +1,4 @@
-
+import { isMinor } from "@/components/features/Profile/profileFields";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -17,7 +17,6 @@ import {
 
 import { useAccountApproval } from "@/hooks/useAccountApproval";
 import { useSidebar } from "@/hooks/useSidebar";
-import { useSignupReview } from "@/hooks/JobSeeker/useRegistrationReview";
 
 import { loginDestination } from "@/services/api/session";
 import { logout as logoutJobSeeker } from "@/services/Auth/JobSeeker/jobSeekerAuthService";
@@ -27,13 +26,13 @@ import {
   useIsAuthenticatedJobSeeker,
 } from "@/store/auth/useAuthStore";
 
-import { calculatePersianAge } from "@/utils/calculatePersianAge";
-
 function getActiveKey(pathname: string): string {
+  if (pathname.startsWith("/seeker/internships")) return "internships";
   if (pathname.startsWith("/seeker/support")) return "support";
   if (pathname.startsWith("/seeker/agreements")) return "agreements";
   if (pathname.startsWith("/seeker/profile")) return "profile";
   if (pathname.startsWith("/seeker/calendar")) return "calendar";
+  if (pathname.startsWith("/seeker/wallet")) return "wallet";
   if (pathname.startsWith("/seeker/passport")) return "passport";
   if (pathname.startsWith("/seeker/requests")) return "requests";
 
@@ -72,11 +71,6 @@ export default function SeekerDashboardLayout() {
     toggle,
     closeDrawer,
   } = useSidebar();
-
-  const { data: signupReview } = useSignupReview();
-
-  const age = calculatePersianAge(signupReview?.data?.birth_date);
-  const isParentRequired = age !== null && age < 18;
 
   useEffect(() => {
     return () => closeDrawer();
@@ -142,6 +136,8 @@ export default function SeekerDashboardLayout() {
     );
   }
 
+  const seekerData = approval.data && "data" in approval.data ? approval.data.data : undefined;
+  const showParent = !!seekerData && isMinor({ ...user, ...seekerData });
   const activeKey = getActiveKey(pathname);
   const bottomBarKeys = seekerBottomBarItems.map((item) => item.key);
 
@@ -156,7 +152,7 @@ export default function SeekerDashboardLayout() {
       return;
     }
 
-    if (key === "parent" && !isParentRequired) {
+    if (key === "parent" && !showParent) {
       navigate("/seeker");
       return;
     }
@@ -180,7 +176,7 @@ export default function SeekerDashboardLayout() {
   };
 
   const visibleSidebarItems = seekerSidebarItems
-    .filter((item) => item.key !== "parent" || isParentRequired)
+    .filter((item) => item.key !== "parent" || showParent)
     .map((item) =>
       activeKey === "home"
         ? { ...item, badge: undefined }

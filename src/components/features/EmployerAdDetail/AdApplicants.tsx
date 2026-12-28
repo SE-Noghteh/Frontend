@@ -335,7 +335,7 @@ export function AdApplicants({
   const portfolio=enabled&&detail&&portfolioQuery.data&&!portfolioQuery.isError?mergeApplicantPortfolio(portfolioQuery.data,extras):undefined;
   const showToast = useToastStore(state => state.showToast);
   // Keep the periodically refreshed list authoritative for status, decisions and sorting.
-  const selected = selectedBase && detail ? { ...selectedBase, age: detail.age, verified: detail.verified, projectsCount: detail.completed_collaborations, skills: detail.matched_skills ?? [] } : selectedBase;
+  const selected = selectedBase && detail ? { ...selectedBase, avatar: detail.avatar_url ?? selectedBase.avatar, age: detail.age, verified: detail.verified, projectsCount: detail.completed_collaborations, skills: detail.matched_skills ?? [] } : selectedBase;
   function downloadResume() {
     if (!selected) return;
     if (!selected.remote) { onDownloadResume?.(selected.id); return; }
@@ -450,10 +450,10 @@ export function AdApplicants({
                   selectApplicant(applicant.id)
                 }
                 className={cn(
-                  "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 text-start transition-colors",
+                  "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border p-4 text-start transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring",
                   selected?.id === applicant.id
-                    ? "border-blue bg-green-7/50"
-                    : "border-transparent bg-white shadow-sm hover:border-border-soft",
+                    ? "border-green-4 bg-green-8 shadow-sm"
+                    : "border-border-soft bg-white hover:border-green-5 hover:bg-green-8/30",
                 )}
               >
 
@@ -515,7 +515,7 @@ export function AdApplicants({
                       <button type="button" className="cursor-pointer text-start hover:underline" onClick={() => setProfileId(selected.id)}>{selected.name}</button>
                     </h2>
                     <button type="button" className="cursor-pointer text-caption text-green-2 hover:underline" onClick={() => setProfileId(selected.id)}>مشاهده پروفایل کارجو</button>
-                    <PublicProfileDialog role="seeker" viewerRole="employer" open={profileId === selected.id} onClose={() => setProfileId(null)} summary={{name: selected.name, verified: selected.verified, age: selected.age, about: selected.remote ? resume?.about_me : selected.about, skills: selected.remote ? (resume ? applicantProfileSkills(resume) : undefined) : selected.skills, collaborations: selected.remote ? (detail?.completed_collaborations ?? resume?.completed_collaborations) : selected.projectsCount}} />
+                    <PublicProfileDialog role="seeker" viewerRole="employer" open={profileId === selected.id} onClose={() => setProfileId(null)} summary={{name: selected.name, avatarUrl: selected.avatar, verified: selected.verified, age: selected.age, about: selected.remote ? resume?.about_me : selected.about, skills: selected.remote ? (resume ? applicantProfileSkills(resume) : undefined) : selected.skills, collaborations: selected.remote ? (detail?.completed_collaborations ?? resume?.completed_collaborations) : selected.projectsCount}} />
 
                     <p className="mt-1 text-caption text-text-secondary">
                       {selected.title}

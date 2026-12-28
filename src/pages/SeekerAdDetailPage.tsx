@@ -138,7 +138,7 @@ export default function SeekerAdDetailPage() {
             description={ad.description}
           />
 
-          <AdSkillsCard
+          <AdSkillsCard internship={ad.kind==="internship"}
             skills={ad.skills}
             deliverables={ad.deliverables}
             deliveryFormat={ad.deliveryFormat}
@@ -151,6 +151,7 @@ export default function SeekerAdDetailPage() {
           <AdEmployerCard
             name={ad.employerName}
             initial={ad.employerInitial}
+            publicProfile={ad.employerAvatarUrl ? {avatarUrl: ad.employerAvatarUrl} : undefined}
             verified={opportunity.employerVerified}
           />
 

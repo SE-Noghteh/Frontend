@@ -1,3 +1,4 @@
+import { stepToman } from "@/utils/stepToman";
 import { Notice } from "@/components/ui/Notice";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
@@ -26,11 +27,12 @@ export function WalletTopUpDialog(props: WalletTopUpDialogProps) {
 
 function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: WalletTopUpDialogProps) {
   const toast = useToastStore(s => s.showToast);
-  const [raw, setRaw] = useState("1000000");
+  const [raw, setRaw] = useState(() => String(minimumNeeded ?? 1000000));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
-  const valid = isAmount(raw);
+  const retry = useRef<{ amount: number; key: string } | null>(null);
+  const valid = isAmount(raw) && Number.isSafeInteger(Number(raw)) && Number(raw) > 0;
 
   async function submitTopUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,12 +52,11 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
         }
         balance = useEmployerStore.getState().walletBalance;
       } else {
-        // The current Swagger endpoint takes no amount/body and credits only the shortfall.
-        const result = await topUpEmployerWallet();
-        if (!Number.isSafeInteger(result.wallet_balance_toman) || result.wallet_balance_toman < 0) {
-          throw new Error("موجودی کیف پول دریافت نشد.");
+        const amount = Number(raw);
+        if (retry.current?.amount !== amount) {
+          retry.current = { amount, key: crypto.randomUUID() };
         }
-        balance = result.wallet_balance_toman;
+        balance = await topUpEmployerWallet(amount, retry.current.key);
       }
       // Report the returned balance, never the amount typed in the form.
       toast({ tone: "success", title: "موجودی کیف پول به‌روز شد", description: `موجودی فعلی: ${formatToman(balance)}` });
@@ -89,11 +90,10 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
             {formatAmount(amount)}
           </button>)}
         </div>
-        <p className="text-caption leading-6 text-text-secondary">
-          {minimumNeeded !== undefined && minimumNeeded > 0
-            ? `کسری موجودی: ${formatToman(minimumNeeded)}`
-            : "مبلغ نهایی شارژ بر اساس کسری موجودی تعیین می‌شود."}
-        </p>
+        {!demo && <p className="text-caption text-text-secondary">شارژ کیف پول به‌صورت آزمایشی انجام می‌شود.</p>}
+        {!!minimumNeeded && <p className="text-caption leading-6 text-text-secondary">
+          کسری موجودی برای انتشار آگهی {formatToman(minimumNeeded)}
+        </p>}
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex gap-2.5">
           <Button variant="secondary" disabled={loading} onClick={onClose}>انصراف</Button>

@@ -51,20 +51,20 @@ export function TabPills<T extends string>({ tabs, value, onChange, ariaLabel, v
   }
   if (variant === "underline") {
     return (
-      <div dir="rtl" className="ml-auto mr-0 w-fit min-w-0 max-w-full self-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div role="group" aria-label={ariaLabel} className="relative flex w-max items-center gap-5 sm:gap-7">
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-green-7" />
+      <div dir="rtl" className="w-full min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="group" aria-label={ariaLabel} className="relative flex min-w-max items-end gap-2 border-b border-border-soft pb-0">
+          
           {tabs.map(tab => {
             const active = tab.value === value;
             return (
               <button key={tab.value} type="button" aria-pressed={active} disabled={disabled}
                 onClick={() => onChange(tab.value)}
                 className={cn(
-                  "relative min-h-11 shrink-0 cursor-pointer whitespace-nowrap px-1.5 pt-2 pb-3 text-label font-medium transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-60",
-                  active ? "text-green-2 font-bold" : "text-text-secondary hover:text-green-3",
+                  "relative min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-t-lg px-4 py-2.5 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-60",
+                  active ? "bg-green-8 text-green-2 font-bold" : "text-text-secondary hover:bg-green-8/60 hover:text-green-3",
                 )}>
                 {tab.label}
-                {active && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-green-3" />}
+                {active && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-green-3" />}
               </button>
             );
           })}

@@ -1,0 +1,124 @@
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Info } from "lucide-react";
+import { cn } from "@/utils/cn";
+
+export type WalletStat = {
+  label: string;
+  amount: string;
+  caption?: string;
+  icon: LucideIcon;
+  tone: "pink" | "ocean" | "gray" | "slate" | "green" | "olive";
+};
+
+const statColors = {
+  pink: ["bg-peach-7", "var(--color-peach-3)"],
+  ocean: ["bg-[#D8E5EB]", "#36617A"],
+  gray: ["bg-charcoal-4", "var(--color-charcoal-2)"],
+  slate: ["bg-[#D1D6DD]", "#455B76"],
+  green: ["bg-[#D1DEB7]", "#6B8056"],
+  olive: ["bg-[#E0E8CF]", "#6B8056"],
+};
+
+const surface = "rounded-2xl bg-white p-4 shadow-sm sm:p-5";
+
+export function WalletStats({ stats, employer }: { stats: WalletStat[]; employer: boolean }) {
+  return (
+    <div className={cn("grid grid-cols-1 gap-3", employer ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3")}>
+      {stats.map(({ label, amount, caption, icon: Icon, tone }) => {
+        const [background, stroke] = statColors[tone];
+        return (
+          <article className={cn("flex min-h-36 min-w-0 flex-col justify-between gap-4 rounded-2xl p-4", background)} key={label}>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-caption font-bold">{label}</h2>
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white" style={{ color: stroke }}><Icon size={19} /></span>
+            </div>
+            <strong className="break-words text-xl font-bold sm:text-2xl">{amount}</strong>
+            <div className="flex items-end justify-between gap-2">
+              <span className="text-caption text-text-secondary">{caption}</span>
+              <svg aria-hidden="true" viewBox="0 0 90 26" className="h-7 w-20 max-w-[35%] shrink-0" fill="none">
+                <path d="M2 24 L19 16 L35 20 L51 8 L69 12 L88 2" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+export function WalletViewTabs<T extends string>({ tabs, value, onChange }: {
+  tabs: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="w-fit max-w-full overflow-x-auto" role="group" aria-label="بخش مالی">
+      <div className="relative flex w-max items-center gap-5 border-b border-green-7 sm:gap-7">
+        {tabs.map(tab => (
+          <button type="button" key={tab.value} aria-pressed={tab.value === value} onClick={() => onChange(tab.value)}
+            className={cn(
+              "relative min-h-11 shrink-0 whitespace-nowrap px-1.5 pt-2 pb-3 text-label font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring",
+              tab.value === value ? "font-bold text-green-2" : "text-text-secondary hover:text-green-3",
+            )}>
+            {tab.label}
+            {tab.value === value && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-green-3" />}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function WalletEntry({ title, badge, tone = "info", description, amount, action }: {
+  title: string;
+  badge: string;
+  tone?: "info" | "success" | "warning";
+  description?: ReactNode;
+  amount: string;
+  action?: ReactNode;
+}) {
+  return (
+    <article className={`${surface} flex min-w-0 flex-col gap-3`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cn("inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-caption leading-5", {
+          info: "bg-ocean-8 text-blue",
+          success: "bg-success-soft text-success",
+          warning: "bg-warning-soft text-warning",
+        }[tone])}><Info size={12} />{badge}</span>
+        <h3 className="min-w-0 break-words text-label font-bold">{title}</h3>
+      </div>
+      {description && <p className="text-caption text-text-secondary">{description}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <strong className="text-label">{amount}</strong>
+        {action && <div className="ms-auto">{action}</div>}
+      </div>
+    </article>
+  );
+}
+
+export function WalletEmpty({ icon: Icon, title, children }: {
+  icon: LucideIcon;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className={`${surface} flex min-h-60 flex-col items-center justify-center gap-4 text-center`}>
+      <span className="grid size-16 place-items-center rounded-xl bg-green-7 text-green-2"><Icon size={28} /></span>
+      <h2 className="font-bold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function WalletBankPanel({ icon: Icon, children, action }: { icon: LucideIcon; children: ReactNode; action: ReactNode }) {
+  return (
+    <section className={surface}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-bold"><Icon size={20} />کارت‌ها و حساب‌های بانکی</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}

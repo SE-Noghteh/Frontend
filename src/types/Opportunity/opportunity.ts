@@ -31,6 +31,7 @@ export interface Opportunity {
   id: string;
   title: string;
   employerName?: string;
+  employerAvatarUrl?: string;
   employerRating?: number;
   employerVerified?: boolean;
   categoryId: string;

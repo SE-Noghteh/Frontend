@@ -1,36 +1,37 @@
-import { ApplicationStatusChip } from "@/components/features/SeekerRequests/RequestStatusChips";
 import { StatusChip } from "@/components/ui/StatusChip";
-import { needsSeekerDecision, requestDecisionLabel } from "@/services/Seeker/seekerRequestLifecycle";
 import { ButtonLink } from "@/components/ui/Button";
+import { RequestNextStep } from "./RequestNextStep";
+import { presentRequest } from "@/services/Seeker/requestPresentation";
 import type { SeekerApplicationView } from "@/hooks/useSeekerCollaboration";
 import { useOpportunity } from "@/hooks/useOpportunity";
 import { formatJalaliDate } from "@/utils/formatToman";
 
-interface RequestListItemProps {
-  request: SeekerApplicationView;
-}
+interface RequestListItemProps { request: SeekerApplicationView }
 
 export function RequestListItem({ request }: RequestListItemProps) {
   const opportunity = useOpportunity(request.sourceOpportunityId);
   const employerName = opportunity.data?.employerName;
-  const needsDecision = needsSeekerDecision(request);
-  const label = requestDecisionLabel(request);
+  const internship = opportunity.data?.type === "internship" || request.opportunityType === "internship";
+  const presentation = presentRequest(request, internship);
+  const internshipExecutionStatuses = ["awaiting_employer_payment", "awaiting_work_funding", "scheduled", "in_progress", "completed"];
+  const detailPath = internship && request.collabId && internshipExecutionStatuses.includes(request.contractStatus ?? "")
+    ? `/seeker/internships/${encodeURIComponent(request.sourceOpportunityId)}/${encodeURIComponent(request.collabId)}`
+    : `/seeker/requests/${request.id}`;
   return (
-    <article className="rounded-2xl border border-border-soft bg-white p-4 shadow-[0_2px_10px_rgba(38,35,33,0.04)] md:px-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-body leading-7 font-bold text-text-primary md:text-card-title">{request.title}</h3>
-          <p className="mt-0.5 text-caption text-text-secondary">
-            {employerName ? `${employerName} · ` : ""}ارسال {formatJalaliDate(request.sentAt)}
+    <article className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border-soft bg-white p-4 shadow-[0_2px_10px_rgba(38,35,33,0.04)] md:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words text-body font-bold leading-7 text-text-primary md:text-card-title">{request.title}</h3>
+          <p className="mt-1 text-caption leading-6 text-text-secondary">
+            {[employerName, opportunity.data?.type ? (internship ? "کارآموزی" : "همکاری کاری") : undefined, request.sentAt ? `ارسال ${formatJalaliDate(request.sentAt)}` : undefined].filter(Boolean).join(" · ")}
           </p>
         </div>
-        {label ? <StatusChip tone={request.contractStatus==="job_seeker_rejected"?"error":"warning"} className="max-w-[60%] whitespace-normal leading-5">{label}</StatusChip> : <ApplicationStatusChip status={request.status} />}
+        <StatusChip tone={presentation.tone} className="max-w-full whitespace-normal leading-5">{presentation.label}</StatusChip>
       </div>
-
-      {needsDecision&&<p className="mt-3 rounded-lg bg-warning-soft p-3 text-caption leading-6 text-text-primary">کارفرما درخواست شما را پذیرفته است. برای ادامه، شرایط قرارداد را بررسی و تصمیم خود را ثبت کنید.</p>}
-      <div className="mt-3 flex justify-end">
-        <ButtonLink to={`/seeker/requests/${request.id}`} variant={needsDecision?"primary":"secondary"} size="sm" className="min-w-28">
-          {needsDecision?"بررسی و تأیید شرایط":"مشاهده جزئیات"}
+      <RequestNextStep presentation={presentation} compact />
+      <div className="flex justify-end border-t border-border-soft pt-3">
+        <ButtonLink to={detailPath} variant="secondary" size="sm">
+          {detailPath.startsWith("/seeker/internships/") ? "پیگیری کارآموزی" : "مشاهده جزئیات درخواست"}
         </ButtonLink>
       </div>
     </article>

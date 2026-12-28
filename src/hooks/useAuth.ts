@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { clearRoleSession, rememberExpiry } from "@/services/api/session";
+import { clearDemoPreviewStorage, clearRoleSession, rememberExpiry } from "@/services/api/session";
 import { isAxiosError } from "axios";
 
 import {
@@ -138,7 +138,7 @@ export function useAuth() {
         localStorage.removeItem("accessToken");
         localStorage.setItem("adminAccessToken", adminResponse.access_token);
         rememberExpiry("admin", adminResponse.access_token, adminResponse.expires_at);
-        sessionStorage.removeItem("zedlancer:agreement-studio:demo:v1");
+        clearDemoPreviewStorage();
     
         localStorage.removeItem("token");
         localStorage.removeItem("access_token");
@@ -209,7 +209,7 @@ export function useAuth() {
         }
       }
     
-      sessionStorage.removeItem("zedlancer:agreement-studio:demo:v1");
+      clearDemoPreviewStorage();
       queryClient.clear();
     
       setUser({
@@ -268,7 +268,7 @@ export function useAuth() {
     localStorage.removeItem("token");
     localStorage.removeItem("access_token");
     localStorage.removeItem("employerAccountType");
-    sessionStorage.removeItem("zedlancer:agreement-studio:demo:v1");
+    clearDemoPreviewStorage();
     clearEmployerSession();
     useParentAuthStore.getState().clearSession();
 

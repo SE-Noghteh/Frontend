@@ -1,3 +1,4 @@
+import type { InternshipDraftInput } from "./workDraftApi";
 import { parentPaymentAllowed, parentPaymentError } from "@/utils/contractParentApproval";
 import { agreementRequest, getEmployerAgreement, getPaymentAttemptKey, markPaymentAttemptFailed, paymentCheckoutUrl, type AgreementPayment } from "./agreementApi";
 import type { EmployerAgreement } from "@/types/Agreement/agreement";
@@ -7,19 +8,63 @@ import { normalizeAdDeadline } from "@/utils/employerAdStatus";
 import { isValidISODate } from "@/utils/dateValidation";
 import { tehranDay } from "./internshipPlan";
 
-export type ServerPaymentMode = "unpaid" | "monthly" | "funded_monthly" | "upfront" | "end";
+export type ServerPaymentMode = "per_stage" | "unpaid" | "monthly" | "funded_monthly" | "upfront" | "end";
 export interface ServerTerms { amount_toman?: number; deliverables: string[]; delivery_deadline?: string; description?: string; duration_months?: number; payment_mode?: ServerPaymentMode; start_date?: string }
 export interface ServerApproval { role?: string; decision?: string; created_at?: string; actor_id?: number; reason?: string }
-export interface ServerVersion { id: number; terms: ServerTerms; approvals?: ServerApproval[]; created_at?: string }
+export interface ServerVersion { internship_snapshot?: Partial<InternshipDraftInput["details"]>; title?: string; signed_at?: string; id: number; terms: ServerTerms; approvals?: ServerApproval[]; created_at?: string }
 export interface ServerChange { id: number; version_id: number; proposed_by?: string; status?: string; terms: ServerTerms; previous_terms?: ServerTerms; reason?: string; created_at?: string; decisions?: ServerApproval[]; financial_reference?: string }
-export interface ServerDelivery { id: number; channel?: string; comment?: string; created_at?: string; decided_at?: string; decision?: string; description?: string; files?: string[]; links?: string[]; received_on?: string; revision_deadline?: string; submitted_by?: string; attachments?: {id:number;name:string;size?:number;content_type?:string}[] }
+export interface ServerDelivery { stage_id?: string; id: number; channel?: string; comment?: string; created_at?: string; decided_at?: string; decision?: string; description?: string; files?: string[]; links?: string[]; received_on?: string; revision_deadline?: string; submitted_by?: string; attachments?: {id:number;name:string;size?:number;content_type?:string}[] }
 export interface ServerInstallment { id:number; number:number; amount_toman:number; due_at?:string; payout_due_at?:string; funding_status?:string; payout_status?:string; funded_at?:string; paid_out_at?:string }
 export interface ServerSchedule { mode:ServerPaymentMode; total_toman:number; funded_toman:number; paid_out_toman:number; installments?:ServerInstallment[] }
 export interface ServerRating { role?:string; score:number; comment?:string; created_at?:string }
 export interface ServerReport { id:number; subject:string; description:string; status?:string; reported_by?:string; created_at?:string }
 export interface ServerDispute { id:number; reason?:string; status?:string; decision?:string; comment?:string; employer_amount_toman?:number; seeker_amount_toman?:number; created_at?:string }
 export interface ServerSettlement { status?:string; employer_amount_toman?:number; seeker_amount_toman?:number; recorded_at?:string; reference?:string }
-export interface ServerWorkflow { change_requests?:ServerChange[]; deliveries?:ServerDelivery[]; dispute?:ServerDispute; disputes?:ServerDispute[]; ratings?:ServerRating[]; reports?:ServerReport[]; settlement?:ServerSettlement; versions?:ServerVersion[] }
+export interface InternshipProgress {
+  current_stage_id?: string;
+  approved_stages?: number;
+  total_stages?: number;
+  effective_end_date?: string;
+  stages?: { stage_id: string; effective_deadline?: string; original_deadline?: string; status?: string }[];
+}
+export interface InternshipDeadlineRequest {
+  id: number;
+  requested_by: string;
+  stage_id?: string;
+  old_deadline?: string;
+  proposed_deadline: string;
+  reason: string;
+  decision_reason?: string;
+  created_at?: string;
+  decided_at?: string;
+  status: "pending" | "approved" | "rejected";
+}
+export interface InternshipContractComment {
+  id: number;
+  version_id: number;
+  field_key?: string;
+  stage_id?: string;
+  proposal?: string;
+  reason?: string;
+  resolved_at?: string;
+  resolution?: { decision: "amended" | "rejected"; reason?: string };
+}
+
+export function reviseInternshipAgreement(id: string, revision: {
+  title: string;
+  description: string;
+  details: NonNullable<ServerVersion["internship_snapshot"]>;
+  version_id: number;
+  resolutions: { id: number; decision: "amended" | "rejected"; reason?: string }[];
+}) {
+  return agreementRequest<unknown>(`${root(id)}/internship-revision`, json("PUT", revision));
+}
+
+export interface ServerWorkflow {
+  internship_comments?: InternshipContractComment[];
+  internship_progress?: InternshipProgress;
+  internship_deadline_requests?: InternshipDeadlineRequest[];
+ change_requests?:ServerChange[]; deliveries?:ServerDelivery[]; dispute?:ServerDispute; disputes?:ServerDispute[]; ratings?:ServerRating[]; reports?:ServerReport[]; settlement?:ServerSettlement; versions?:ServerVersion[] }
 const json = (method: string, value: unknown): RequestInit => ({method, headers:{"Content-Type":"application/json"},body:JSON.stringify(value)});
 const root = (id: string) => `/contracts/${positiveId(id)}`;
 function positiveId(id: string | number) { const n=Number(id); if(!Number.isSafeInteger(n)||n<1) throw new Error("شناسه معتبر نیست."); return n; }
@@ -32,12 +77,12 @@ export const listRatings = (id:string) => agreementRequest<ServerRating[]>(`${ro
 export const getSchedule = (id:string) => agreementRequest<ServerSchedule>(`${root(id)}/payment-schedule`);
 export const getDispute = (id:string) => agreementRequest<ServerDispute>(`${root(id)}/disputes`, {}, true);
 export const getSettlement = (id:string) => agreementRequest<ServerSettlement>(`${root(id)}/settlement`, {}, true);
-export function proposeChange(agreement:EmployerAgreement, terms:AgreementChangeTerms, reason:string) {
+export function proposeChange(agreement:EmployerAgreement, terms:AgreementChangeTerms, reason:string, revisedDeliverables?: string[]) {
   const active = agreement.activeVersionId;
   if(!active) throw new Error("نسخه فعال قرارداد مشخص نیست.");
   const original=agreement.serverTerms;
   // Preserve every documented non-editable term, particularly the start date.
-  const proposed:ServerTerms = {...original, deliverables:original?.deliverables??terms.deliverables.split(/\n+/).map(s=>s.trim()).filter(Boolean), amount_toman:terms.amount, delivery_deadline:terms.deliveryDate};
+  const proposed:ServerTerms = {...original, deliverables:revisedDeliverables??original?.deliverables??terms.deliverables.split(/\n+/).map(s=>s.trim()).filter(Boolean), amount_toman:terms.amount, delivery_deadline:terms.deliveryDate};
   const start = original?.start_date || normalizeAdDeadline(agreement.startDate);
   if(start) proposed.start_date=start;
   if(original?.description !== undefined) proposed.description=original.description;

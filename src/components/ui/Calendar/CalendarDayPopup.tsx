@@ -59,6 +59,10 @@ export function CalendarDayPopup({ day, palette, onClose, onEntryClick, renderCo
                     className="cal__popup-item"
                     onClick={() => onEntryClick?.(entry)}
                     data-clickable={onEntryClick ? true : undefined}
+                    style={{
+                      background: entry.color?.background ?? (entry.tone ? tone.background : undefined),
+                      color: entry.color?.text ?? (entry.tone ? tone.text : undefined),
+                    }}
                   >
                     <span
                       className="cal__legend-dot"

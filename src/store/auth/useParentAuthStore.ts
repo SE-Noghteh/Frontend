@@ -1,4 +1,4 @@
-import { clearRoleSession, getRoleToken } from "@/services/api/session";
+import { clearDemoPreviewStorage, clearRoleSession, getRoleToken } from "@/services/api/session";
 import { create } from "zustand";
 
 import { parentTokenStorageKeys } from "@/services/Auth/Parent/parentToken";
@@ -54,7 +54,7 @@ export const useParentAuthStore =
     setSession: (response, rememberMe) => {
       if (typeof response.access_token !== "string" || !response.access_token.trim()) throw new Error("توکن ورود والد از سرور دریافت نشد.");
       clearStoredSession();
-      sessionStorage.removeItem("zedlancer:agreement-studio:demo:v1");
+      clearDemoPreviewStorage();
 
       // Parent login switches away from the previous seeker/employer session.
       useAuthStore.getState().logout();

@@ -2,7 +2,7 @@
 import { getRoleToken, checkSessionToken, expireSession } from "@/services/api/session";
 import { redirectToErrorPage } from "@/services/api/errorInterceptors";
 import { getEmployerSessionReview } from "@/services/Auth/employerAuthService";
-import type { DraftInput, DraftReview } from "./workDraftApi";
+import { postingPayload, type DraftInput, type DraftReview } from "./workDraftApi";
 
 export type PostingKind = "work" | "internship";
 export type PostingInput = DraftInput;
@@ -35,6 +35,7 @@ export interface EmployerPostingSummary {
   title: string;
   status: string;
   apply_deadline?: string;
+  start_date?: string;
   created_at: string;
   published_at?: string;
   updated_at?: string;
@@ -131,7 +132,9 @@ export function postingApiErrorMessage(error: unknown): string {
       503: "سرویس ذخیره‌سازی پیوست موقتاً در دسترس نیست.",
     };
     const prefix = messages[error.status] ?? "درخواست به سرور ناموفق بود.";
-    return `${prefix} (${error.status})${error.message === `HTTP ${error.status}` ? "" : ` — ${error.message}`}`;
+    const details = [...new Set([error.message, ...Object.values(error.fieldMessages)])]
+      .filter(message => message !== prefix && message !== `HTTP ${error.status}`);
+    return [`${prefix} (${error.status})`, ...details].join(" — ");
   }
 
   if (error instanceof TypeError || (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name))) {
@@ -156,6 +159,34 @@ export async function getPublicationQuote(token?: string): Promise<PublicationQu
   return result;
 }
 
+/** Save the server draft before the paid publication; attachments belong to the draft. */
+export async function saveWorkPostingDraft(input:PostingInput, files:File[], token?:string, existingId?:number){
+  if(input.details.opportunity_type!=="work")throw new Error("نوع آگهی معتبر نیست.");
+  const authToken=requireToken(token);
+  if(existingId){
+    await updatePosting("work",existingId,input,authToken);
+    await replacePostingAttachments(existingId,files,authToken);
+    return existingId;
+  }
+  const body=new FormData();
+  body.append("posting",JSON.stringify(postingPayload(input)));
+  files.forEach(f=>body.append("attachments",f,f.name));
+  const result=await request<{id:number;status:string}>("/employer/job-postings/drafts",authToken,{method:"POST",body});
+  if(!Number.isSafeInteger(result?.id)||result.id<1||result.status!=="draft")throw new Error("پاسخ پیش‌نویس معتبر نیست.");
+  return result.id;
+}
+export async function publishWorkDraft(id:number,token?:string){
+  const r=await request<PublicationResult>(postingPath("work",id)+"/publish",requireToken(token),{method:"POST"});
+  if(r?.id!==id||r.status!=="published")throw new Error("پاسخ انتشار آگهی معتبر نیست.");
+  return r;
+}
+export async function validateInternshipPublication(input: PostingInput, token?: string) {
+  await request<unknown>("/employer/internship-postings/preview", requireToken(token), {
+    method: "POST",
+    body: JSON.stringify(postingPayload(input)),
+  });
+}
+
 export async function publishPosting(
   input: PostingInput,
   idempotencyKey: string,
@@ -169,15 +200,14 @@ export async function publishPosting(
   if (review.status !== "approved") {
     throw new PostingApiError(403, "حساب کارفرما هنوز مورد تأیید مدیر نیست.");
   }
+  if(input.details.opportunity_type==="work")throw new Error("آگهی کاری باید ابتدا به صورت پیش‌نویس ذخیره شود.");
   const result = await request<PublicationResult>(
-    input.details.opportunity_type === "work"
-      ? "/employer/job-postings"
-      : "/employer/internship-postings",
+    "/employer/internship-postings",
     authToken,
     {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
-      body: JSON.stringify(input),
+      body: JSON.stringify(postingPayload(input)),
     },
   );
 
@@ -251,7 +281,7 @@ export async function updatePosting(
   }
   await request<void>(postingPath(kind, id), requireToken(token), {
     method: "PUT",
-    body: JSON.stringify(input),
+    body: JSON.stringify(postingPayload(input)),
   });
 }
 export async function deletePosting(
@@ -406,25 +436,22 @@ export async function getEmployerPostings(
   return allPostings;
 }
 
-export async function topUpEmployerWallet(
-  token?: string,
-): Promise<PublicationQuote> {
-  const result = await request<PublicationQuote>(
-    "/employer/wallet/top-up",
+export async function topUpEmployerWallet(amount: number, idempotencyKey: string, token?: string) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    throw new Error("مبلغ شارژ باید عدد صحیح مثبت باشد.");
+  }
+  const result = await request<{ balance_after_toman: number }>(
+    "/employer/finance/top-ups",
     requireToken(token),
     {
       method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify({ amount_toman: amount }),
     },
   );
 
-  if (
-    !result ||
-    !Number.isSafeInteger(result.wallet_balance_toman) ||
-    !Number.isSafeInteger(result.fee_toman) ||
-    typeof result.can_pay !== "boolean"
-  ) {
+  if (!Number.isSafeInteger(result?.balance_after_toman) || result.balance_after_toman < 0) {
     throw new Error("پاسخ شارژ کیف پول معتبر نیست.");
   }
-
-  return result;
+  return result.balance_after_toman;
 }

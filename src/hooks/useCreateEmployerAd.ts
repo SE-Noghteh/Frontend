@@ -1,3 +1,4 @@
+import { decodePlan, encodePlan, generalOutput, hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
 
 import { useState } from "react";
 import { selectedSkillLevels, normalizeWeeklyHours } from "@/utils/employerAdFields";
@@ -12,7 +13,7 @@ import type {
   CreateAdStep,
 } from "@/types/Employer/createAd";
 
-import { firstInvalidAdStep, validateEmployerAdDates, validateEmployerAdStep, type AdStepErrors } from "@/utils/validateEmployerAd";
+import { firstInvalidAdStep, validateEmployerAdStep, type AdStepErrors } from "@/utils/validateEmployerAd";
 
 export function useCreateEmployerAd(
   initialForm: CreateAdForm = INITIAL_CREATE_AD_FORM,
@@ -61,6 +62,11 @@ export function useCreateEmployerAd(
     if (key === "kind" && nextForm.kind === "internship") {
       nextForm.attachments = [];
     }
+    if (nextForm.kind === "internship" && key === "hasAllowance" && !nextForm.hasAllowance && hasDeliveryPlan(nextForm.deliverables)) nextForm.deliverables=encodePlan(decodePlan(nextForm.deliverables).map(s=>({...s,percent:0})),generalOutput(nextForm.deliverables));
+    if (key === "deliverables" && !hasDeliveryPlan(nextForm.deliverables)) {
+      nextForm.internshipReleaseMode = "end";
+    }
+    if (key !== "acceptedTerms") nextForm.acceptedTerms = false;
     setForm(nextForm);
 
     setServerErrors((previous) => {
@@ -81,26 +87,10 @@ export function useCreateEmployerAd(
         [key]: undefined,
       };
 
-      // Revalidate all relevant dates when any of them changes
-
-      if (
-        key === "deadline" ||
-        key === "startDate" ||
-        key === "deliveryDate"
-      ) {
-        const dateErrors = validateEmployerAdDates(nextForm, isEdit ? originalForm : undefined);
-
-        nextErrors.deadline = nextForm.deadline
-          ? dateErrors.deadline
-          : undefined;
-
-        nextErrors.startDate = nextForm.kind === "work" && nextForm.startDate
-          ? dateErrors.startDate
-          : undefined;
-
-        nextErrors.deliveryDate = nextForm.deliveryDate
-          ? dateErrors.deliveryDate
-          : undefined;
+      if (key === "deadline" || key === "startDate" || key === "deliveryDate") {
+        nextErrors.deadline = undefined;
+        nextErrors.startDate = undefined;
+        nextErrors.deliveryDate = undefined;
       }
 
       return nextErrors;
@@ -141,7 +131,7 @@ export function useCreateEmployerAd(
   function nextStep() {
     if (!validateStep()) return;
 
-    const maxStep = isEdit ? 4 : 5;
+    const maxStep = isEdit ? 5 : 6;
 
     setStep((previous) =>
       Math.min(previous + 1, maxStep) as CreateAdStep,

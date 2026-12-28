@@ -1,6 +1,7 @@
+import { InitialAvatar } from "@/components/ui/InitialAvatar";
 import { useState } from "react";
 import { PublicProfileDialog, type Summary } from "@/components/features/Profile/PublicProfileDialog";
-import { BadgeCheck, Star, User } from "lucide-react";
+import { BadgeCheck, Star, User, ChevronLeft } from "lucide-react";
 
 import { SectionCard } from "@/components/ui/SectionCard";
 import { optionalText } from "@/utils/optionalText";
@@ -48,17 +49,13 @@ export function AdEmployerCard({
       title="کارفرما"
       icon={<User size={15} aria-hidden="true" />}
     >
-      <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ocean-8 font-bold text-ocean-3">
-          {avatarInitial}
-        </span>
+      <button type="button" disabled={!hasPublicProfile} onClick={()=>setOpen(true)} aria-label={employerName? `مشاهده پروفایل ${employerName}`: "مشاهده پروفایل کارفرما"} className="group flex w-full items-center gap-3 rounded-xl border border-border-soft bg-white p-3 text-start transition enabled:cursor-pointer enabled:hover:border-peach-5 enabled:hover:bg-peach-8 focus-visible:outline-2 focus-visible:outline-focus-ring">
+        <InitialAvatar name={avatarInitial} src={publicProfile?.avatarUrl} role="employer" className="size-12" />
 
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-body font-bold text-text-primary">
             {employerName ? (
-              <button type="button" onClick={() => setOpen(true)} className="cursor-pointer hover:underline">
-                {employerName}
-              </button>
+              <span className="break-words group-hover:text-peach-2">{employerName}</span>
             ) : "نام کارفرما در دسترس نیست"}
             {showVerification ? (
               <BadgeCheck
@@ -81,10 +78,8 @@ export function AdEmployerCard({
             {employerMeta}
           </p>
         </div>
-      </div>
-      {hasPublicProfile && (
-        <button type="button" onClick={() => setOpen(true)} className="mt-3 cursor-pointer text-label font-medium text-peach-2 hover:underline">مشاهده پروفایل کارفرما</button>
-      )}
+        {hasPublicProfile && <span className="ms-auto grid size-8 shrink-0 place-items-center rounded-lg bg-peach-8 text-peach-2 group-hover:bg-white"><ChevronLeft size={18}/></span>}
+      </button>
       {hasPublicProfile && open && (
         <PublicProfileDialog role="employer" viewerRole="seeker" open={open} onClose={() => setOpen(false)} summary={{ ...publicProfile, name: employerName, verified: showVerification, collaborations: collabsCount }} />
       )}

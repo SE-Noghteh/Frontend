@@ -72,10 +72,12 @@ export function adToForm(ad: EmployerAd): CreateAdForm {
     deliveryDate: normalizeDate(ad.deliveryDate),
 
     budget: String(ad.budget ?? ""),
-    collaborationMode: ad.collaborationMode ?? "",
+    collaborationMode: ad.kind === "work" ? "دورکاری" : ad.collaborationMode ?? "دورکاری",
     ageRange: ad.ageRange ?? "",
 
     internshipDuration: ad.internshipDuration ?? "",
+    internshipCapacity: String(ad.internshipCapacity ?? 1),
+    internshipReleaseMode: ad.internshipReleaseMode ?? "end",
     weeklyHours: normalizeWeeklyHours(ad.weeklyHours),
     hasAllowance: ad.hasAllowance ?? false,
     internshipPaymentMode: ad.internshipPaymentMode ?? (ad.hasAllowance?"monthly":"unpaid"),
@@ -104,10 +106,12 @@ export function formToAdChanges(form: CreateAdForm) {
         ? 0
         : Number(form.budget),
 
-    collaborationMode: form.collaborationMode,
+    collaborationMode: form.kind === "work" ? "دورکاری" : form.collaborationMode,
     ageRange: form.ageRange,
 
     internshipDuration: form.internshipDuration,
+    internshipCapacity: Number(form.internshipCapacity ?? "1"),
+    internshipReleaseMode: form.internshipReleaseMode,
     weeklyHours: normalizeWeeklyHours(form.weeklyHours),
     hasAllowance: form.hasAllowance,
     internshipPaymentMode:form.kind==="internship"?(form.hasAllowance?paidInternshipMode(form.internshipPaymentMode):"unpaid" as const):undefined,

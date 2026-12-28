@@ -3,7 +3,8 @@ import { isValidISODate, toISODate } from "@/utils/dateValidation";
 
 export type InternshipPaymentMode = "unpaid" | "monthly" | "upfront-monthly" | "upfront" | "end";
 export const internshipModes: InternshipPaymentMode[] = ["unpaid", "monthly", "upfront-monthly", "upfront", "end"];
-export const internshipModeLabels: Record<InternshipPaymentMode, string> = {
+export const internshipModeLabels: Record<InternshipPaymentMode | "per_stage", string> = {
+  per_stage: "به ازای هر مرحله",
   unpaid: "بدون کمک‌هزینه", monthly: "پرداخت ماهانه", "upfront-monthly": "تأمین کل مبلغ در ابتدا، واریز ماهانه", upfront: "پرداخت کامل در ابتدای دوره", end: "پرداخت در پایان دوره",
 };
 export interface InternshipPlan { mode: InternshipPaymentMode; total: number; months: number; startDate: string; endDate: string; funded: number[]; released?: number[] }
@@ -39,5 +40,5 @@ export function nextInternshipFunding(plan: InternshipPlan, phase: string, today
 
 // API naming is deliberately separate from the existing local presentation model.
 export const serverInternshipModes = ["monthly", "funded_monthly", "upfront", "end"] as const;
-export const serverInternshipModeLabels = {unpaid:internshipModeLabels.unpaid, monthly:internshipModeLabels.monthly, funded_monthly:internshipModeLabels["upfront-monthly"], upfront:internshipModeLabels.upfront, end:internshipModeLabels.end};
+export const serverInternshipModeLabels = {per_stage:internshipModeLabels.per_stage, unpaid:internshipModeLabels.unpaid, monthly:internshipModeLabels.monthly, funded_monthly:internshipModeLabels["upfront-monthly"], upfront:internshipModeLabels.upfront, end:internshipModeLabels.end};
 export function paidInternshipMode(mode?: string): typeof serverInternshipModes[number] {return serverInternshipModes.find(m=>m===mode)??"monthly";}

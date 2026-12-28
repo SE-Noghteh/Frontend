@@ -1,3 +1,4 @@
+import { stepToman, TOMAN_STEP } from "@/utils/stepToman";
 
 import { useId, type InputHTMLAttributes } from "react";
 
@@ -7,6 +8,7 @@ import { JalaliDatePicker } from "@/components/ui/JalaliDatePicker";
 
 interface AdFormFieldProps {
   label: string;
+  compact?: boolean;
   value: string;
   onChange: (value: string) => void;
 
@@ -35,6 +37,7 @@ interface AdFormFieldProps {
 
 export function AdFormField({
   label,
+  compact = false,
   value,
   onChange,
   error,
@@ -51,9 +54,11 @@ export function AdFormField({
   inputMode,
 }: AdFormFieldProps) {
   const id = useId();
+  const descriptionId = error ? `${id}-description` : undefined;
 
   const fieldClass = cn(
-    "w-full rounded-lg border bg-white px-3 py-2.5 text-label outline-none transition-colors",
+    "w-full rounded-lg border bg-white outline-none transition-colors",
+    compact ? "px-2.5 py-1.5 text-caption" : "px-3 py-2.5 text-label",
     "disabled:cursor-not-allowed disabled:opacity-50",
     error
       ? "border-error"
@@ -61,11 +66,11 @@ export function AdFormField({
   );
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className={cn("flex min-w-0 flex-col", compact ? "gap-1" : "gap-1.5")}>
 
       <label
         htmlFor={id}
-        className="text-label font-bold text-text-primary"
+        className={cn("font-bold text-text-primary", compact ? "text-caption" : "text-label")}
       >
         {label}
       </label>
@@ -85,6 +90,7 @@ export function AdFormField({
           rows={rows}
           required={required}
           maxLength={maxLength}
+          aria-describedby={descriptionId}
           aria-invalid={Boolean(error)}
           className={cn(fieldClass, "resize-y")}
         />
@@ -109,6 +115,7 @@ export function AdFormField({
 
         <JalaliDatePicker
           id={id}
+          className={compact ? "!h-11 !gap-1 !px-2.5 !py-1.5 !text-caption [&_.dd-icon]:size-4" : undefined}
           value={value}
           onChange={onChange}
           placeholder={placeholder || "انتخاب تاریخ"}
@@ -127,6 +134,7 @@ export function AdFormField({
           min={min}
           max={max}
           step={step}
+          onKeyDown={step === TOMAN_STEP ? event => stepToman(event, onChange) : undefined}
           required={required}
           maxLength={maxLength}
           inputMode={inputMode}
@@ -135,22 +143,14 @@ export function AdFormField({
             onChange(event.target.value)
           }
           placeholder={placeholder}
+          aria-describedby={descriptionId}
           aria-invalid={Boolean(error)}
-          className={fieldClass}
+          className={cn(fieldClass, compact && "h-11")}
         />
 
       )}
 
-      {/* Validation error */}
-
-      {error && (
-        <span
-          role="alert"
-          className="text-caption text-error"
-        >
-          {error}
-        </span>
-      )}
+      {error && <p id={descriptionId} role="alert" className="text-caption text-error">{error}</p>}
 
     </div>
   );

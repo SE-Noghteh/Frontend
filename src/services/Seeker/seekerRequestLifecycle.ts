@@ -11,10 +11,10 @@ export function requestContractStatus(request: SeekerApplicationView, cards: rea
 }
 export function withContractState(request: SeekerApplicationView, cards: readonly CollaborationCard[] = []): SeekerApplicationView {
   const card=cards.find(item=>String(item.contract_id)===request.collabId);
-  return {...request,contractStatus:requestContractStatus(request,cards),pendingParentChange:card?.pendingParentChange,pendingChange:card?.pendingChange};
+  return {...request,opportunityType:card?.opportunity_type??request.opportunityType,contractStatus:requestContractStatus(request,cards),pendingParentChange:card?.pendingParentChange,pendingChange:card?.pendingChange};
 }
 export function needsSeekerDecision(request: SeekerApplicationView): boolean {
-  return !request.pendingChange && !!request.collabId && (request.contractStatus === "awaiting_job_seeker_approval" || (!request.contractStatus && (request.status === "selected" || request.status === "negotiating")));
+  return !request.pendingChange && !!request.collabId && (["awaiting_job_seeker_approval","awaiting_work_terms_approval","awaiting_work_delivery_plan_review","awaiting_work_final_approval"].includes(request.contractStatus??"") || (!request.contractStatus && (request.status === "selected" || request.status === "negotiating")));
 }
 export function isFinishedCollaboration(card: CollaborationCard): boolean {
   return !!card.settlementPreview || ["completed", "parent_rejected", "cancelled", "cancelled_by_employer", "cancelled_by_job_seeker", "expired"].includes(card.status);
