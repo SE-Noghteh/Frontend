@@ -13,7 +13,7 @@ import type {
   CreateAdStep,
 } from "@/types/Employer/createAd";
 
-import { firstInvalidAdStep, validateEmployerAdDates, validateEmployerAdStep, type AdStepErrors } from "@/utils/validateEmployerAd";
+import { firstInvalidAdStep, validateEmployerAdStep, type AdStepErrors } from "@/utils/validateEmployerAd";
 
 export function useCreateEmployerAd(
   initialForm: CreateAdForm = INITIAL_CREATE_AD_FORM,
@@ -87,26 +87,10 @@ export function useCreateEmployerAd(
         [key]: undefined,
       };
 
-      // Revalidate all relevant dates when any of them changes
-
-      if (
-        key === "deadline" ||
-        key === "startDate" ||
-        key === "deliveryDate"
-      ) {
-        const dateErrors = validateEmployerAdDates(nextForm, isEdit ? originalForm : undefined);
-
-        nextErrors.deadline = nextForm.deadline
-          ? dateErrors.deadline
-          : undefined;
-
-        nextErrors.startDate = nextForm.kind === "work" && nextForm.startDate
-          ? dateErrors.startDate
-          : undefined;
-
-        nextErrors.deliveryDate = nextForm.deliveryDate
-          ? dateErrors.deliveryDate
-          : undefined;
+      if (key === "deadline" || key === "startDate" || key === "deliveryDate") {
+        nextErrors.deadline = undefined;
+        nextErrors.startDate = undefined;
+        nextErrors.deliveryDate = undefined;
       }
 
       return nextErrors;

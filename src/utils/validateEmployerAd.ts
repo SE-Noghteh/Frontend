@@ -43,6 +43,26 @@ export function validateEmployerAdDates(form: CreateAdForm, original?: CreateAdF
   return { ...errors, startDate: undefined };
 }
 
+const attendanceWeekdays = [
+  ["saturday", "شنبه"],
+  ["sunday", "یکشنبه"],
+  ["monday", "دوشنبه"],
+  ["tuesday", "سه‌شنبه"],
+  ["wednesday", "چهارشنبه"],
+  ["thursday", "پنجشنبه"],
+  ["friday", "جمعه"],
+] as const;
+
+export function parseInternshipAttendanceDays(value: string) {
+  const names = value.split(/[،,\n]+/).map(day => day.trim()).filter(Boolean);
+  const normalize = (day: string) => day.toLowerCase().replace(/[\s\u200c]/g, "").replace(/ي/g, "ی");
+  const days = names.map(name => attendanceWeekdays.find(([english, persian]) =>
+    normalize(name) === english || normalize(name) === normalize(persian),
+  )?.[0]);
+  if (!days.length || days.some(day => day === undefined)) return;
+  return [...new Set(days.filter(day => day !== undefined))];
+}
+
 export const internshipAttendanceFields = [
   ["supervisorName", "نام و نام خانوادگی سرپرست"],
   ["supervisorPhone", "شماره تماس سرپرست"],
@@ -88,7 +108,12 @@ export function validateEmployerAdStep(
       if (!output) errors.deliverables = "خروجی مورد انتظار را وارد کنید.";
       else if ([...output].length > 5000) errors.deliverables = "خروجی مورد انتظار حداکثر ۵٬۰۰۰ نویسه است.";
     }
-    if (form.kind === "work") errors.attachments = validateAttachments(form.attachments);
+    if (form.kind === "work") {
+      if ([...form.deliveryFormat.trim()].length > 1000) {
+        errors.deliveryFormat = "فرمت تحویل حداکثر ۱٬۰۰۰ نویسه است.";
+      }
+      errors.attachments = validateAttachments(form.attachments);
+    }
   }
   if (step === 3) {
     Object.assign(errors, validateEmployerAdDates(form, original));
@@ -109,20 +134,19 @@ export function validateEmployerAdStep(
         errors.internshipDuration = "مدت دوره باید عدد صحیح بین ۱ تا ۲۴ ماه باشد";
       }
       if (!["دورکاری", "حضوری", "آنلاین", "ترکیبی"].includes(form.collaborationMode)) errors.collaborationMode = "نحوه برگزاری را انتخاب کنید";
-      const capacity=Number(normalizeDigits(form.internshipCapacity??"1"));
-      if(!Number.isSafeInteger(capacity)||capacity<1)errors.internshipCapacity="ظرفیت باید عدد صحیح مثبت باشد.";
-      if (form.hasAllowance && !errors.budget && !errors.internshipDuration &&
-        Number(normalizeDigits(form.budget)) % Number(duration) !== 0) {
-        errors.budget = "کل کمک‌هزینه باید بر تعداد ماه‌های دوره بخش‌پذیر باشد.";
-      }
+      const capacity = normalizeDigits(form.internshipCapacity ?? "1").trim();
+      if (!/^\d+$/.test(capacity) || !Number.isSafeInteger(Number(capacity)) || Number(capacity) < 1)errors.internshipCapacity="ظرفیت باید عدد صحیح مثبت باشد.";
       if (["حضوری", "ترکیبی"].includes(form.collaborationMode)) {
         for (const [key, label] of internshipAttendanceFields) {
           if (!form[key]?.trim()) errors[key] = `${label} را وارد کنید.`;
         }
+        if (form.attendanceDays?.trim() && !parseInternshipAttendanceDays(form.attendanceDays)) {
+          errors.attendanceDays = "نام روزهای هفته را وارد کنید و آن‌ها را با ویرگول جدا کنید، مثل شنبه، دوشنبه.";
+        }
       }
       if (["حضوری", "ترکیبی"].includes(form.collaborationMode) && form.supervisorPhone?.trim() &&
         !/^\+?[0-9]{8,15}$/.test(normalizeDigits(form.supervisorPhone).replace(/[\s-]/g, ""))) {
-        errors.supervisorPhone = "شماره تماس معتبر وارد کنید.";
+        errors.supervisorPhone = "شماره تماس باید ۸ تا ۱۵ رقم داشته باشد، مثل ۰۲۱۱۲۳۴۵۶۷۸.";
       }
       if (!validWeeklyHours(form.weeklyHours)) {
         errors.weeklyHours = "ساعت کار هفتگی باید عدد صحیح بین ۱ تا ۱۶۸ باشد";
@@ -162,6 +186,8 @@ const serverAdFields: Record<string, readonly [CreateAdStep, keyof CreateAdForm]
   apply_deadline: [3, "deadline"],
   delivery_deadline: [3, "deliveryDate"],
   budget_toman: [3, "budget"],
+  total_stipend_toman: [3, "budget"],
+  capacity: [3, "internshipCapacity"],
   monthly_stipend_toman: [3, "budget"],
   work_mode: [3, "collaborationMode"],
   minimum_age: [3, "ageRange"],
@@ -171,15 +197,25 @@ const serverAdFields: Record<string, readonly [CreateAdStep, keyof CreateAdForm]
   duration_months: [3, "internshipDuration"],
   hours_per_week: [3, "weeklyHours"],
   issues_certificate: [3, "issuesCertificate"],
-  payment_mode: [3, "internshipPaymentMode"],
+  age_range: [3, "ageRange"],
+  address: [3, "onsiteAddress"],
+  supervisor_name: [3, "supervisorName"],
+  supervisor_work_phone: [3, "supervisorPhone"],
+  attendance_days: [3, "attendanceDays"],
+  attendance_hours: [3, "attendanceHours"],
+  training_plan: [3, "learningProgram"],
+  delivery_mode: [4, "deliverables"],
+  stages: [4, "deliverables"],
+  release_mode: [4, "deliverables"],
+  payment_mode: [4, "deliverables"],
   has_monthly_stipend: [3, "hasAllowance"],
 };
 
 export function mapAdServerErrors(messages: Record<string, string>, kind: CreateAdForm["kind"]): AdStepErrors {
   const stages: AdStepErrors = {};
   for (const [path, message] of Object.entries(messages)) {
-    const version=path.match(/versions\[(\d+)\]/);
-    if(version){(stages[4]??={}).deliverables=`نسخه ${(Number(version[1])+1).toLocaleString("fa-IR")}: ${message}`;continue;}
+    const version=path.match(/(?:versions|stages)(?:\[(\d+)\]|\.(\d+)(?:\.|$))/i);
+    if(version){(stages[4]??={}).deliverables=`نسخه ${(Number(version[1] ?? version[2])+1).toLocaleString("fa-IR")}: ${message}`;continue;}
     const field = path.replace(/\[\d+\]/g, "").split(".").at(-1)?.toLowerCase();
     if (!field || !message.trim()) continue;
     const target = field === "start_date"

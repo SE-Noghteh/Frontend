@@ -203,13 +203,13 @@ export function Header({
     navigate(path);
   }
 
-  const accountMenuItems = compactAccountMenu
+  const profilePath = isEmployer ? "/employer/profile" : "/seeker/profile";
+  const accountMenuItems = compactAccountMenu && (isEmployer || isJobSeeker)
     ? [
         {
           label: "پروفایل",
           icon: UserRound,
-          onClick: () => {},
-          disabled: true,
+          onClick: () => navigateFromMenu(profilePath),
         },
       ]
     : isParent
@@ -251,6 +251,11 @@ export function Header({
         : isEmployer
           ? [
               {
+                label: "پروفایل من",
+                icon: UserRound,
+                onClick: () => navigateFromMenu(profilePath),
+              },
+              {
                 label: "آگهی‌های من",
                 icon: Megaphone,
                 onClick: () => navigateFromMenu("/employer/ads"),
@@ -265,7 +270,7 @@ export function Header({
               {
                 label: "پروفایل من",
                 icon: UserRound,
-                onClick: () => navigateFromMenu("/"),
+                onClick: () => navigateFromMenu(profilePath),
               },
               {
                 label: "تنظیمات",

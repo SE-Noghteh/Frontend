@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { BriefcaseBusiness, ClipboardList, FileCheck, GraduationCap, ShieldCheck, UserRound, Wallet, Search, Clock3 } from "lucide-react";
 import { useSeekerIdentity, useSeekerRequests, useSeekerCollaborationCards, useSeekerAgreements } from "@/hooks/useSeekerCollaboration";
+import { financeSummary } from "@/services/Collaboration/financeApi";
 import { getRoleToken } from "@/services/api/session";
 import { getSeekerOpportunityPage } from "@/services/Seeker/seekerOpportunityService";
 import { isFinishedCollaboration, isRequestPhase, needsSeekerDecision, withContractState } from "@/services/Seeker/seekerRequestLifecycle";
@@ -16,6 +17,8 @@ export default function SeekerHomePage() {
   const contracts=useSeekerCollaborationCards();
   const agreementDetails=useSeekerAgreements();
   const recommendations=useQuery({queryKey:["seeker-home-recommendations",token],queryFn:()=>getSeekerOpportunityPage({tab:"recommended",query:"",sort:"match",category:null,budget:null,limit:5,offset:0}),enabled:!!token,retry:false,refetchOnMount:"always"});
+  const wallet = useQuery({queryKey:["finance","seeker",token,"summary"], queryFn:()=>financeSummary("seeker"), enabled:!!token, refetchOnMount:"always", refetchInterval:10000});
+  const availableBalance = wallet.data?.available_to_withdraw_toman;
   const cards=contracts.data?.data??[];
   const requests=applications.requests.map(r=>withContractState(r,cards)).filter(r=>isRequestPhase(r.contractStatus));
   const waiting=requests.filter(r=>needsSeekerDecision(r)||r.status==="pending"||r.status==="negotiating"||r.status==="selected").filter(r=>r.contractStatus!=="job_seeker_rejected");
@@ -40,7 +43,7 @@ export default function SeekerHomePage() {
   }
   const firstTime=applications.isSuccess&&contracts.isSuccess&&applications.requests.length===0&&cards.length===0;
   const listReady=applications.isSuccess&&contracts.isSuccess;
-  const queries=[identity,applications,contracts,recommendations,agreementDetails];
+  const queries=[identity,applications,contracts,recommendations,agreementDetails,wallet];
   const errors=queries.some(q=>q.isError);
   const recommended:HomeItem[]=(recommendations.data?.data??[]).map(ad=>({key:ad.id,title:ad.title,subtitle:[ad.employerName,ad.budget!==undefined?formatToman(ad.budget):ad.stipend!==undefined?formatToman(ad.stipend):null].filter(Boolean).join(" · "),to:ad.detailPath??`/seeker/ads/${ad.id}`,badge:typeof ad.matchPercent==="number"?`تطابق ${numberText(ad.matchPercent)}٪`:undefined,icon:ad.kind==="internship"?GraduationCap:BriefcaseBusiness,tone:"blue"}));
   return <div className="dh-home">
@@ -48,7 +51,7 @@ export default function SeekerHomePage() {
     <HomeHero role="seeker" name={(identity.data?.fullName||(user?.role !== "admin" ? user?.fullName : undefined)||"").split(" ")[0]} firstTime={firstTime} subtitle={firstTime?"پروفایل خود را تکمیل کنید و اولین فرصت همکاری را پیدا کنید.":"فرصت‌های کاری، درخواست‌ها و همکاری‌هایتان را از همین‌جا دنبال کنید."} primary={{label:firstTime?"تکمیل پاسپورت مهارتی":"جست‌وجوی آگهی",to:firstTime?"/seeker/passport":"/seeker/ads"}} secondary={{label:firstTime?"جست‌وجوی آگهی":"مشاهده درخواست‌های من",to:firstTime?"/seeker/ads":"/seeker/requests"}}/>
     <HomeLoadNotice error={errors} refreshing={queries.some(q=>q.isFetching)} onRetry={()=>queries.forEach(q=>void q.refetch())}/>
     <HomeStats stats={[
-      {label:"موجودی کیف پول",value:"—",caption:"موجودی از سمت سرور ارائه نشده است",icon:Wallet,tone:"pink"},
+      {label:"موجودی کیف پول",value:countText(availableBalance),caption:availableBalance !== undefined ? "تومان · قابل برداشت" : wallet.isPending ? "در حال دریافت موجودی…" : "موجودی دریافت نشد",icon:Wallet,tone:"pink",to:"/seeker/wallet"},
       {label:"درخواست‌های فعال",value:countText(listReady?waiting.length:undefined),caption:"درخواست‌های در جریان",icon:ClipboardList,tone:"blue",to:"/seeker/requests"},
       {label:"همکاری فعال",value:countText(contracts.isSuccess?active.length:undefined),caption:"همکاری‌های در جریان",icon:BriefcaseBusiness,tone:"gray",to:"/seeker/collabs"},
       {label:"تأیید والد",value:countText(contracts.isSuccess?waitingParent.length:undefined),caption:"در انتظار بررسی والد",icon:ShieldCheck,tone:"pink",to:"/seeker/collabs"},

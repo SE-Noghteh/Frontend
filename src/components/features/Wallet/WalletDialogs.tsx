@@ -1,3 +1,4 @@
+import { stepToman } from "@/utils/stepToman";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -7,7 +8,7 @@ import type { Destination } from "@/components/features/SeekerWallet/model";
 import { formatToman } from "@/utils/formatToman";
 import { amountInput, formatAmount, isAmount } from "@/utils/mockFinance";
 
-const presets = [500000, 1000000, 2000000, 5000000];
+
 
 export type FinanceDetails = {
   title: string;
@@ -47,30 +48,33 @@ export function FinanceDetailsDialog({ detail, onClose }: { detail: FinanceDetai
   );
 }
 
-export function WalletAmountDialog({ kind, balance, destinations, initialAmount, onAdd, onClose, onSubmit }: {
+export function WalletAmountDialog({ kind, balance, destinations, presets, initialAmount, busy, serverError, onClose, onSubmit }: {
   kind: "topup" | "withdraw";
   balance: number;
-  destinations: Destination[];
-  initialAmount: string;
-  onAdd: (raw: string) => void;
+  destinations: (Destination & { isDefault?: boolean })[];
+  presets: number[];
+  initialAmount?: number;
+  busy: boolean;
+  serverError: string;
+
   onClose: () => void;
   onSubmit: (amount: number, destination?: Destination) => void;
 }) {
   const topup = kind === "topup";
-  const [raw, setRaw] = useState(topup ? "1000000" : initialAmount);
-  const [selected, setSelected] = useState(destinations[0]?.id ?? "");
+  const [raw, setRaw] = useState(topup && initialAmount ? String(initialAmount) : topup && presets.length ? String(presets[0]) : "");
+  const [selected, setSelected] = useState(destinations.find(item => item.isDefault)?.id ?? "");
   const [error, setError] = useState("");
 
   return (
-    <Dialog isOpen title={topup ? "شارژ کیف پول" : "برداشت از کیف پول"} onClose={onClose} showCloseButton={false}
+    <Dialog isOpen title={topup ? "شارژ کیف پول" : "برداشت از کیف پول"} onClose={onClose} isDismissible={!busy} showCloseButton={false}
       className="md:max-w-[600px] md:p-8">
       <form className="grid gap-5" onSubmit={event => {
         event.preventDefault();
+        if (busy) return;
         const amount = Number(raw);
         const destination = destinations.find(item => item.id === selected);
         if (!isAmount(raw) || !Number.isSafeInteger(amount)) { setError("مبلغ معتبر وارد کنید."); return; }
-        if (!topup && amount > balance) { setError("مبلغ برداشت بیشتر از موجودی آزمایشی است."); return; }
-        if (!topup && !destination) { setError("حساب مقصد را انتخاب کنید."); return; }
+        if (!topup && amount > balance) { setError("مبلغ برداشت بیشتر از موجودی قابل برداشت است."); return; }
         onSubmit(amount, topup ? undefined : destination);
       }}>
         {!topup && <div className="flex justify-between gap-2 text-label">
@@ -79,7 +83,7 @@ export function WalletAmountDialog({ kind, balance, destinations, initialAmount,
         <label className="grid gap-2 text-label font-medium">
           {topup ? "مبلغ شارژ (تومان)" : "مبلغ برداشت (تومان)"}
           <input autoFocus className={financeInput} inputMode="numeric" autoComplete="off"
-            value={raw && isAmount(raw) ? formatAmount(Number(raw)) : raw} onChange={event => {
+            onKeyDown={event => stepToman(event, value => { setRaw(value); setError(""); })} value={raw && isAmount(raw) ? formatAmount(Number(raw)) : raw} onChange={event => {
               const next = amountInput(event.target.value);
               if (!/^\d{0,15}$/.test(next)) {
                 setError("مبلغ را به صورت عدد صحیح وارد کنید.");
@@ -98,19 +102,18 @@ export function WalletAmountDialog({ kind, balance, destinations, initialAmount,
         </div> : <div className="grid gap-2">
           <label className="grid gap-2 text-label font-medium">به حساب
             <select className={financeInput} value={selected} onChange={event => { setSelected(event.target.value); setError(""); }}>
-              <option value="" disabled>انتخاب حساب مقصد</option>
+              <option value="">بدون مقصد مشخص</option>
               {destinations.map(destination => <option key={destination.id} value={destination.id}>{destination.label} · {destinationNumber(destination)}</option>)}
             </select>
           </label>
-          <Button className="justify-self-start" variant="text" size="sm" onClick={() => onAdd(raw)}>افزودن کارت یا شبا</Button>
         </div>}
         <p className="text-caption leading-6 text-text-secondary">{topup
-          ? "شارژ در موجودی آزمایشی همین صفحه ثبت می‌شود."
-          : "مبلغ‌های در امانت قابل برداشت نیستند. ثبت برداشت آزمایشی است و انتقال بانکی انجام نمی‌شود."}</p>
-        {error && <p role="alert" className="text-caption text-error">{error}</p>}
+          ? "شارژ آزمایشی در سامانه ثبت می‌شود."
+          : "ثبت برداشت در سامانه آزمایشی است."}</p>
+        {(error || serverError) && <p role="alert" className="text-caption text-error">{error || serverError}</p>}
         <div className="flex gap-2.5">
-          <Button variant="secondary" onClick={onClose}>انصراف</Button>
-          <Button type="submit" className="flex-1">{topup ? "ادامه و شارژ کیف پول" : "ثبت درخواست برداشت"}</Button>
+          <Button variant="secondary" disabled={busy} onClick={onClose}>انصراف</Button>
+          <Button type="submit" loading={busy} className="flex-1">{topup ? "ادامه و شارژ کیف پول" : "ثبت درخواست برداشت"}</Button>
         </div>
       </form>
     </Dialog>

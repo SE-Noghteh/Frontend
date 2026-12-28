@@ -69,7 +69,7 @@ export function released(d: Draft) {
   if(d.terms.payment==="end") return d.milestones.every(m=>m.status==="approved")?d.terms.amount:0;
   return d.milestones.reduce((sum,m,i)=>sum+(m.status==="approved"?milestoneAmount(d,i):0),0);
 }
-export function isNegotiating(status?: string) { return status==="awaiting_job_seeker_approval"||status==="awaiting_parent_approval"||["awaiting_work_terms","awaiting_work_terms_approval","awaiting_work_delivery_plan","awaiting_work_delivery_plan_review","awaiting_work_final_approval"].includes(status??""); }
+export function isNegotiating(status?: string) { return status==="awaiting_job_seeker_approval"||status==="awaiting_parent_approval"||status==="awaiting_revisions"||status==="awaiting_signatures"||["awaiting_work_terms","awaiting_work_terms_approval","awaiting_work_delivery_plan","awaiting_work_delivery_plan_review","awaiting_work_final_approval"].includes(status??""); }
 export function fieldValue(d: Draft, field: string): string {
   if(field.startsWith("onsite:"))return d.internship?.onsite?.[field.slice(7)]??"";
   if(field==="title") return d.title;

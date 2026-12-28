@@ -132,7 +132,9 @@ export function postingApiErrorMessage(error: unknown): string {
       503: "سرویس ذخیره‌سازی پیوست موقتاً در دسترس نیست.",
     };
     const prefix = messages[error.status] ?? "درخواست به سرور ناموفق بود.";
-    return `${prefix} (${error.status})${error.message === `HTTP ${error.status}` ? "" : ` — ${error.message}`}`;
+    const details = [...new Set([error.message, ...Object.values(error.fieldMessages)])]
+      .filter(message => message !== prefix && message !== `HTTP ${error.status}`);
+    return [`${prefix} (${error.status})`, ...details].join(" — ");
   }
 
   if (error instanceof TypeError || (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name))) {
@@ -178,6 +180,13 @@ export async function publishWorkDraft(id:number,token?:string){
   if(r?.id!==id||r.status!=="published")throw new Error("پاسخ انتشار آگهی معتبر نیست.");
   return r;
 }
+export async function validateInternshipPublication(input: PostingInput, token?: string) {
+  await request<unknown>("/employer/internship-postings/preview", requireToken(token), {
+    method: "POST",
+    body: JSON.stringify(postingPayload(input)),
+  });
+}
+
 export async function publishPosting(
   input: PostingInput,
   idempotencyKey: string,
@@ -427,25 +436,22 @@ export async function getEmployerPostings(
   return allPostings;
 }
 
-export async function topUpEmployerWallet(
-  token?: string,
-): Promise<PublicationQuote> {
-  const result = await request<PublicationQuote>(
-    "/employer/wallet/top-up",
+export async function topUpEmployerWallet(amount: number, idempotencyKey: string, token?: string) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    throw new Error("مبلغ شارژ باید عدد صحیح مثبت باشد.");
+  }
+  const result = await request<{ balance_after_toman: number }>(
+    "/employer/finance/top-ups",
     requireToken(token),
     {
       method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify({ amount_toman: amount }),
     },
   );
 
-  if (
-    !result ||
-    !Number.isSafeInteger(result.wallet_balance_toman) ||
-    !Number.isSafeInteger(result.fee_toman) ||
-    typeof result.can_pay !== "boolean"
-  ) {
+  if (!Number.isSafeInteger(result?.balance_after_toman) || result.balance_after_toman < 0) {
     throw new Error("پاسخ شارژ کیف پول معتبر نیست.");
   }
-
-  return result;
+  return result.balance_after_toman;
 }

@@ -1,13 +1,10 @@
 import { decodePlan, generalOutput, hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
 import type { WorkVersion } from "@/services/Collaboration/workApi";
-
-
-import type { ServerPaymentMode } from "./agreementWorkflowApi";
 import { checkSessionToken, clearRoleSession, expireSession } from "@/services/api/session";
 import { redirectToErrorPage } from "@/services/api/errorInterceptors";
 import type { CreateAdForm } from "@/types/Employer/createAd";
 import { validateAttachments, normalizeWeeklyHours } from "@/utils/employerAdFields";
-import { adAgeRanges, adWorkModes, firstInvalidAdStep, selectedAdSkills } from "@/utils/validateEmployerAd";
+import { adAgeRanges, adWorkModes, firstInvalidAdStep, parseInternshipAttendanceDays, selectedAdSkills } from "@/utils/validateEmployerAd";
 import { normalizeDigits } from "@/utils/normalizeDigits";
 
 // Existing Vite proxy forwards /v1 to the backend. Keep employer auth separate
@@ -40,6 +37,7 @@ export interface WorkDraftInput {
     expected_output?: string;
     delivery_format?: string;
     versions?: WorkVersion[];
+    release_mode?: "per_version" | "end";
     deliverables: string[];
     delivery_formats: string[];
     duration_days?: number;
@@ -56,11 +54,25 @@ export interface InternshipDraftInput {
       hours_per_week: number;
       learning_outcomes: string;
       responsibilities: string;
-      prerequisites: string;
+      prerequisites?: string;
       start_date: string;
-      has_monthly_stipend: boolean;
-      monthly_stipend_toman: number;
-      payment_mode?: ServerPaymentMode;
+      has_monthly_stipend?: boolean;
+      monthly_stipend_toman?: number;
+      total_stipend_toman?: number;
+      payment_mode?: "unpaid" | "end" | "per_stage" | "monthly" | "funded_monthly" | "upfront";
+      capacity?: number;
+      age_range?: "15_to_18" | "18_plus" | "all_eligible";
+      delivery_format?: string;
+      delivery_mode?: "staged" | "final_only";
+      stages?: { id?: string; title: string; expected_output: string; acceptance_criteria: string; deadline: string; payment_percent?: number; requires_file?: boolean }[];
+      onsite?: {
+        address: string;
+        supervisor_name: string;
+        supervisor_work_phone: string;
+        attendance_days: string[];
+        attendance_hours: string;
+        training_plan: string;
+      };
       issues_certificate?: boolean;
     };
   };
@@ -131,7 +143,6 @@ const lines = (s: string) => s.split(/\r?\n/).map(x => x.trim()).filter(Boolean)
 const formats = (s: string) => s.split(/[\n،,]+/).map(x => x.trim()).filter(Boolean);
 export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): WorkDraftInput {
   if (form.kind !== "work") throw new Error("در این مرحله فقط آگهی کاری به سرور ارسال می‌شود.");
-  checkPostingPublication(form);
   const invalid = firstInvalidAdStep(form, original);
   if (invalid) throw new Error(invalid.message);
   const title = form.title.trim(), description = form.description.trim(), category = form.category.trim();
@@ -139,42 +150,57 @@ export function workDraftInput(form: CreateAdForm, original?: CreateAdForm): Wor
   const age = adAgeRanges[form.ageRange], mode = "online" as const;
   const budget = normalizeDigits(form.budget).trim();
   // Per-skill levels have no corresponding field; do not collapse them into skill_level.
-  return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, start_date:form.startDate, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), expected_output:generalOutput(form.deliverables).trim(), delivery_format:form.deliveryFormat.trim(), versions:hasDeliveryPlan(form.deliverables)?decodePlan(form.deliverables).map(m=>({title:m.title,description:m.output,acceptance_criteria:m.criteria,delivery_date:m.deadline,payment_percent:m.percent})):undefined, deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
+  return {title, description, details:{opportunity_type:"work", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, start_date:form.startDate, delivery_deadline:form.deliveryDate, budget_toman:Number(budget), release_mode: !hasDeliveryPlan(form.deliverables) || form.releaseMode === "end" ? "end" : "per_version", expected_output:generalOutput(form.deliverables).trim(), delivery_format:form.deliveryFormat.trim(), versions:hasDeliveryPlan(form.deliverables)?decodePlan(form.deliverables).map(m=>({title:m.title,description:m.output,acceptance_criteria:m.criteria,delivery_date:m.deadline,payment_percent:m.percent})):undefined, deliverables:lines(form.deliverables), delivery_formats:formats(form.deliveryFormat)}};
 }
 export function internshipDraftInput(form: CreateAdForm, original?: CreateAdForm): InternshipDraftInput {
   if (form.kind !== "internship") throw new Error("نوع آگهی کارآموزی نیست.");
-  checkPostingPublication(form);
   const invalid = firstInvalidAdStep(form, original);
   if (invalid) throw new Error(invalid.message);
   const title = form.title.trim(), description = form.description.trim(), category = form.category.trim();
   const skills = selectedAdSkills(form.skills);
   const age = adAgeRanges[form.ageRange], mode = adWorkModes[form.collaborationMode];
   if (!mode) throw new Error("نحوه برگزاری کارآموزی را انتخاب کنید.");
-  const duration = normalizeDigits(form.internshipDuration).trim();
-  const stipend = form.hasAllowance ? normalizeDigits(form.budget).trim() : "0";
-  const monthlyStipend = form.hasAllowance ? Number(stipend)/Number(duration) : 0;
-  return {title, description, details:{opportunity_type:"internship", category, skills, work_mode:mode, minimum_age:age[0], maximum_age:age[1], accept_under_18:age[0]<18, requires_parent_approval:age[0]<18, apply_deadline:form.deadline, internship:{duration_months:Number(duration), hours_per_week:Number(normalizeWeeklyHours(form.weeklyHours)), learning_outcomes:form.deliverables.trim(), responsibilities:form.responsibilities.trim(), issues_certificate:form.issuesCertificate, prerequisites:form.deliveryFormat.trim(), start_date:form.deliveryDate, has_monthly_stipend:form.hasAllowance, monthly_stipend_toman:monthlyStipend,payment_mode:form.hasAllowance?"end":"unpaid"}}};
-}
-export function postingPublicationIssue(form: CreateAdForm): string | undefined {
-  if (form.kind === "work" && form.releaseMode === "end" && hasDeliveryPlan(form.deliverables)) {
-    return "ترکیب تحویل نسخه‌ای و پرداخت یک‌جا برای انتشار قابل ثبت نیست. می‌توانید اطلاعات آگهی را به‌عنوان پیش‌نویس نگه دارید.";
-  }
-  if (form.kind !== "internship") return;
-  if (Number(normalizeDigits(form.internshipCapacity ?? "1")) > 1) {
-    return "انتشار آگهی با ظرفیت انتخاب‌شده در دسترس نیست. اطلاعات دوره را می‌توانید به‌عنوان پیش‌نویس نگه دارید.";
-  }
-  const onsiteFields = [form.onsiteAddress, form.supervisorName, form.supervisorPhone, form.attendanceDays, form.attendanceHours, form.learningProgram];
-  if (["حضوری", "ترکیبی"].includes(form.collaborationMode) && onsiteFields.some(value => value?.trim())) {
-    return "امکان ثبت مشخصات حضور و سرپرست هنگام انتشار فراهم نیست. اطلاعات واردشده را به‌عنوان پیش‌نویس نگه دارید.";
-  }
-  if (form.hasAllowance && hasDeliveryPlan(form.deliverables) && form.internshipReleaseMode === "stages") {
-    return "انتشار دوره با پرداخت به ازای هر نسخه در دسترس نیست. اطلاعات دوره را می‌توانید به‌عنوان پیش‌نویس نگه دارید.";
-  }
-}
-
-function checkPostingPublication(form: CreateAdForm) {
-  const issue = postingPublicationIssue(form);
-  if (issue) throw new Error(issue);
+  const staged = hasDeliveryPlan(form.deliverables);
+  const onsite = mode === "online" ? undefined : {
+    address: form.onsiteAddress?.trim() ?? "",
+    supervisor_name: form.supervisorName?.trim() ?? "",
+    supervisor_work_phone: normalizeDigits(form.supervisorPhone ?? "").replace(/[\s-]/g, ""),
+    attendance_days: parseInternshipAttendanceDays(form.attendanceDays ?? "") ?? [],
+    attendance_hours: normalizeDigits(form.attendanceHours ?? "").trim(),
+    training_plan: form.learningProgram?.trim() ?? "",
+  };
+  return {
+    title, description,
+    details: {
+      opportunity_type: "internship", category, skills, work_mode: mode,
+      minimum_age: age[0], maximum_age: age[1],
+      accept_under_18: age[0] < 18, requires_parent_approval: age[0] < 18,
+      apply_deadline: form.deadline,
+      internship: {
+        duration_months: Number(normalizeDigits(form.internshipDuration)),
+        hours_per_week: Number(normalizeWeeklyHours(form.weeklyHours)),
+        learning_outcomes: generalOutput(form.deliverables).trim(),
+        responsibilities: form.responsibilities.trim(),
+        issues_certificate: form.issuesCertificate,
+        delivery_format: form.deliveryFormat.trim(),
+        start_date: form.deliveryDate,
+        capacity: Number(normalizeDigits(form.internshipCapacity ?? "1")),
+        age_range: age[0] === 15 ? "15_to_18" : age[0] === 18 ? "18_plus" : "all_eligible",
+        ...(form.hasAllowance ? { total_stipend_toman: Number(normalizeDigits(form.budget)) } : {}),
+        payment_mode: !form.hasAllowance ? "unpaid" : staged && form.internshipReleaseMode === "stages" ? "per_stage" : "end",
+        delivery_mode: staged ? "staged" : "final_only",
+        stages: staged ? decodePlan(form.deliverables).map((stage, index) => ({
+          id: stage.stageId ?? `stage-${index + 1}`,
+          title: stage.title.trim(),
+          expected_output: stage.output.trim(),
+          acceptance_criteria: stage.criteria.trim(),
+          deadline: stage.deadline,
+          ...(form.hasAllowance ? { payment_percent: stage.percent } : {}),
+        })) : undefined,
+        onsite,
+      },
+    },
+  };
 }
 
 export function draftInput(form: CreateAdForm, original?: CreateAdForm): DraftInput {
@@ -185,7 +211,7 @@ export function draftInput(form: CreateAdForm, original?: CreateAdForm): DraftIn
 export function postingPayload(input:DraftInput) {
   if(input.details.opportunity_type!=="work")return input;
   const d=input.details;
-  return {title:input.title,description:input.description,details:{category:d.category,skills:d.skills,minimum_age:d.minimum_age,maximum_age:d.maximum_age,apply_deadline:d.apply_deadline,start_date:d.start_date,delivery_deadline:d.delivery_deadline,budget_toman:d.budget_toman,expected_output:d.expected_output??generalOutput((d.deliverables ?? []).join("\n")),delivery_format:d.delivery_format??(d.delivery_formats ?? []).join("، "),...(d.versions?.length?{versions:d.versions}:{})}};
+  return {title:input.title,description:input.description,details:{category:d.category,skills:d.skills,minimum_age:d.minimum_age,maximum_age:d.maximum_age,apply_deadline:d.apply_deadline,start_date:d.start_date,delivery_deadline:d.delivery_deadline,budget_toman:d.budget_toman,release_mode:d.release_mode,expected_output:d.expected_output??generalOutput((d.deliverables ?? []).join("\n")),delivery_format:d.delivery_format??(d.delivery_formats ?? []).join("، "),...(d.versions?.length?{versions:d.versions}:{})}};
 }
 function collection(kind: DraftRef["kind"]) {
   return kind === "work" ? "/employer/job-postings" : "/employer/internship-postings";

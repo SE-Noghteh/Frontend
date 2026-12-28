@@ -1,7 +1,8 @@
+import { AgreementStatusChip } from "@/components/features/Agreement/AgreementStatusChip";
 import { WorkflowHero } from "@/components/features/Agreement/WorkflowHero";
 import { useState } from "react";
 import { TabPills } from "@/components/ui/TabPills";
-import { listWork, workKey, workLabel, workToken } from "@/services/Collaboration/workApi";
+import { listWork, workKey, workToken } from "@/services/Collaboration/workApi";
 import { useLocalWorkflowRevision } from "@/hooks/useLocalAgreementWorkflow";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -38,7 +39,7 @@ function AgreementList({role,entries,pending,error,retry}:{role:Role;entries:Ent
         <article key={`${a.kind}-${a.id}`} className="flex flex-col rounded-2xl border border-border-soft bg-white p-5">
           <div className="flex justify-between gap-2">
             <FileCheck className={role==="seeker"?"text-peach-3":"text-green-3"} />
-            <span className="rounded-full bg-background-page px-3 py-1 text-caption">{workLabel(a.status)}</span>
+            <AgreementStatusChip status={a.status}/>
           </div>
           <h2 className="mt-4 break-words font-bold">{a.title}</h2>
           <span className="w-fit rounded-md bg-green-7 px-2 py-1 text-caption text-blue">{a.kind}</span>

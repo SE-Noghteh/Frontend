@@ -36,7 +36,6 @@ import type {
 
 import {
   draftInput,
-  postingPublicationIssue,
   loginEmployer,
   readEmployerSession,
   type EmployerType,
@@ -50,6 +49,7 @@ import {
   postingApiErrorMessage,
   PostingApiError,
   publishPosting,
+  validateInternshipPublication,
   saveWorkPostingDraft,
   publishWorkDraft,
   type PublicationQuote,
@@ -57,7 +57,7 @@ import {
   type PostingKind,
 } from "@/services/Employer/postingApi";
 
-import { readPostingFormDraft, removePostingFormDraft, savePostingFormDraft } from "@/services/Employer/postingFormDraft";
+import { readPostingFormDraft, removePostingFormDraft } from "@/services/Employer/postingFormDraft";
 import { postingToForm } from "@/services/Employer/postingForm";
 
 
@@ -440,20 +440,6 @@ function CreateForm({
   const [flowError, setFlowError] = useState(() => restoredDraft?.hasAttachments
     ? "پیوست‌های پیش‌نویس را در مرحله اطلاعات آگهی دوباره بررسی و اضافه کنید."
     : "");
-  const [draftMessage, setDraftMessage] = useState("");
-  const publicationIssue = step === 5 ? postingPublicationIssue(form) : undefined;
-
-  function saveFormDraft() {
-    try {
-      savePostingFormDraft(localDraftId, form);
-      setDraftMessage(form.attachments.length
-        ? "پیش‌نویس اطلاعات آگهی ذخیره شد. برای ادامه، پیوست‌ها را دوباره انتخاب کنید."
-        : "پیش‌نویس در همین زبانه ذخیره شد.");
-    } catch {
-      setFlowError("ذخیره پیش‌نویس ناموفق بود. دوباره تلاش کنید.");
-    }
-  }
-
   const [cancelOpen, setCancelOpen] = useState(false);
 
   const [topUpOpen, setTopUpOpen] = useState(false);
@@ -612,7 +598,6 @@ function CreateForm({
     if (
       loading ||
       step !== 5 ||
-      publicationIssue ||
       !validateAllSteps()
     ) {
       return;
@@ -650,7 +635,20 @@ function CreateForm({
       }finally{publishing.current=false;setLoading(false);}
       return;
     }
-    nextStep();
+    if (publishing.current) return;
+    publishing.current = true;
+    setLoading(true);
+    try {
+      await validateInternshipPublication(draftInput(form), token);
+      nextStep();
+    } catch (error) {
+      if (error instanceof PostingApiError &&
+        applyServerErrors(mapAdServerErrors(error.fieldMessages, "internship"))) return;
+      setFlowError(postingApiErrorMessage(error));
+    } finally {
+      publishing.current = false;
+      setLoading(false);
+    }
   }
 
 
@@ -892,13 +890,6 @@ function CreateForm({
               }}
             />
 
-            {publicationIssue && (
-              <div className="space-y-3 rounded-xl border border-border-soft bg-background-page p-4">
-                <p className="text-label">{publicationIssue}</p>
-                <Button variant="secondary" onClick={saveFormDraft}>ذخیره پیش‌نویس</Button>
-                {draftMessage && <p role="status" className="text-caption text-success">{draftMessage}</p>}
-              </div>
-            )}
             {!authReady && (
               <div className="mt-4 flex flex-col gap-3 rounded-xl border border-border-soft bg-background-page p-4">
 
@@ -1010,14 +1001,16 @@ function CreateForm({
                   }
                 </p>
 
-                <Button
-                  variant="secondary"
-                  disabled={loading}
-                  className="shrink-0"
-                  onClick={() => setTopUpOpen(true)}
-                >
-                  شارژ کیف پول
-                </Button>
+                {!quote.can_pay && (
+                  <Button
+                    variant="secondary"
+                    disabled={loading}
+                    className="shrink-0"
+                    onClick={() => setTopUpOpen(true)}
+                  >
+                    شارژ کیف پول
+                  </Button>
+                )}
 
               </div>
             )}
@@ -1052,7 +1045,7 @@ function CreateForm({
             loading={loading}
             disabled={
               loading ||
-              (step === 5 && (!authReady || Boolean(publicationIssue))) ||
+              (step === 5 && !authReady) ||
               (
                 step === 6 &&
                 (

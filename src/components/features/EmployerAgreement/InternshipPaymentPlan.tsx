@@ -1,3 +1,4 @@
+import { TOMAN_STEP } from "@/utils/stepToman";
 import { useEffect, useState } from "react";
 import { hasFieldErrors, internshipErrors } from "./validation";
 import { CalendarDays, Wallet } from "lucide-react";
@@ -39,7 +40,7 @@ export function InternshipPaymentPlan({flow,dispatch}: {flow:AgreementWorkflow;d
         if (selected) setMode(selected);
       }}
     />
-    {mode !== "unpaid" && <AdFormField label="کل کمک‌هزینه (تومان)" type="number" min={1} step={1} inputMode="numeric" required value={amount} onChange={setAmount} error={errors.amount} />}
+    {mode !== "unpaid" && <AdFormField label="کل کمک‌هزینه (تومان)" type="number" min={0} step={TOMAN_STEP} inputMode="numeric" required value={amount} onChange={setAmount} error={errors.amount} />}
     <AdFormField label="مدت دوره (ماه)" type="number" min={1} max={24} step={1} required value={months} onChange={setMonths} error={errors.months} />
     <Button type="submit" fullWidth>ثبت شرایط پیشنهادی</Button></form></Dialog>}{confirm&&<Dialog showCloseButton={false} isOpen title="تأیید پرداخت کمک‌هزینه" onClose={()=>setConfirm(false)}><div className="flex flex-col gap-4 text-label"><div>مبلغ: <b>{formatToman(dueAmount)}</b></div><div className="flex gap-2"><Button variant="secondary" className="flex-1" onClick={()=>setConfirm(false)}>انصراف</Button><Button className="flex-1" onClick={()=>{if(dispatch({type:"fundInternship"}))setConfirm(false);}}>تأیید پرداخت</Button></div></div></Dialog>}</SectionCard>;
 }

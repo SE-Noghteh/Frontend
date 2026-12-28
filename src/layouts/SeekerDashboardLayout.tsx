@@ -1,3 +1,4 @@
+import { isMinor } from "@/components/features/Profile/profileFields";
 import { loginDestination } from "@/services/api/session";
 import { useAccountApproval } from "@/hooks/useAccountApproval";
 import { Button } from "@/components/ui/Button";
@@ -67,6 +68,9 @@ export default function SeekerDashboardLayout() {
   </div>;
   if (!approval.approved) return <Navigate to={`/jobseekerlogin/review?${returnTo}`} replace />;
 
+  const seekerData = approval.data && "data" in approval.data ? approval.data.data : undefined;
+  const showParent = !!seekerData && isMinor({ ...user, ...seekerData });
+  const visibleSidebarItems = seekerSidebarItems.filter(item => item.key !== "parent" || showParent);
   const activeKey = getActiveKey(pathname);
   const bottomBarKeys = seekerBottomBarItems.map((item) => item.key);
   // On phones the bar shows "more" as active when the page lives inside the drawer.
@@ -99,7 +103,7 @@ export default function SeekerDashboardLayout() {
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 pb-24 lg:gap-6 lg:p-6">
         <div className="flex items-start gap-6">
           <Sidebar
-            items={activeKey === "home" ? seekerSidebarItems.map(item => ({...item,badge:undefined})) : seekerSidebarItems}
+            items={activeKey === "home" ? visibleSidebarItems.map(item => ({...item,badge:undefined})) : visibleSidebarItems}
             bottomItems={activeKey === "home" ? seekerBottomBarItems.map(item => ({...item,badge:undefined})) : seekerBottomBarItems}
             activeKey={shownKey}
             onSelect={handleSelect}

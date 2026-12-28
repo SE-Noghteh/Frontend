@@ -1,3 +1,4 @@
+import { AdminFinancePage } from "@/pages/Admin/AdminFinancePage";
 import RealInternshipsPage from "@/features/internship/RealInternshipsPage";
 import RealWalletPage from "@/pages/RealWalletPage";
 import AccountTicketsPage from "@/pages/AccountTicketsPage";
@@ -265,6 +266,7 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <AdminDashboardPage /> },
+      { path: "finance", element: <AdminFinancePage /> },
       { path: "job-seekers", element: <AdminJobSeekersPage /> },
       { path: "job-seekers/:id", element: <AdminJobSeekerDetailPage /> },
       { path: "parents", element: <AdminParentsPage /> },

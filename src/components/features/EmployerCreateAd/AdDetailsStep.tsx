@@ -87,6 +87,8 @@ export function AdDetailsStep({
 
       <AdFormField
         label="عنوان آگهی"
+        required
+        maxLength={255}
         value={form.title}
         onChange={(value) => updateField("title", value)}
         error={errors.title}
@@ -96,6 +98,7 @@ export function AdDetailsStep({
       <div className="flex min-w-0 flex-col gap-2">
       <AdFormField
         label={isInternship ? "حوزه کارآموزی" : "دسته‌بندی"}
+        required
         type="select"
         options={displayedCategories}
         disabled={!categories.data}
@@ -161,16 +164,21 @@ export function AdDetailsStep({
 
       <AdFormField
         label={isInternship ? "شرح کارآموزی" : "شرح کار"}
+        required
+
         type="textarea"
         value={form.description}
         onChange={(value) => updateField("description", value)}
         error={errors.description}
       />
 
-      {isInternship && <AdFormField label="مسئولیت‌های کارآموز" type="textarea" value={form.responsibilities} onChange={value => updateField("responsibilities", value)} error={errors.responsibilities} />}
+      {isInternship && <AdFormField label="مسئولیت‌های کارآموز" required type="textarea" value={form.responsibilities} onChange={value => updateField("responsibilities", value)} error={errors.responsibilities} />}
 
       {<AdFormField
         label={isInternship ? "اهداف یادگیری" : "خروجی مورد انتظار"}
+        required
+        maxLength={isInternship ? undefined : 5000}
+
         type="textarea"
         value={generalOutput(form.deliverables)}
         onChange={(value) => updateField("deliverables", hasDeliveryPlan(form.deliverables) ? encodePlan(decodePlan(form.deliverables), value) : value)}
@@ -179,6 +187,8 @@ export function AdDetailsStep({
 
       <AdFormField
         label="فرمت تحویل یا پیش‌نیازها"
+        maxLength={isInternship ? undefined : 1000}
+
         value={form.deliveryFormat}
         onChange={(value) => updateField("deliveryFormat", value)}
         error={errors.deliveryFormat}

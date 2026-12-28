@@ -25,6 +25,8 @@ export function AdDeliveryStep({form, errors, updateField}: Props) {
       onChange={value => updateField("deliverables", value)}
       error={errors.deliverables}
       budget={budget}
+      start={form.startDate}
+      end={form.deliveryDate}
       showPlainOutput={!form.deliverables.trim() || Boolean(errors.deliverables)}
       versionedPayment={
         <div className="flex flex-col gap-2">

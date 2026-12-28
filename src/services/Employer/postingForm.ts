@@ -31,7 +31,7 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
     skillLevels: selectedSkillLevels(skills, {}),
     attachments: details.opportunity_type === "work" ? [...attachments] : [],
     deadline: details.apply_deadline ?? "",
-    collaborationMode: modeLabels[details.work_mode] ?? "",
+    collaborationMode: details.opportunity_type === "work" ? modeLabels.online : modeLabels[details.work_mode] ?? "",
     ageRange: ageLabel(details.minimum_age, details.maximum_age),
   };
 
@@ -41,24 +41,44 @@ export function postingToForm(posting: PostingReview, attachments: File[] = []):
       startDate: details.start_date ?? "",
       deliveryDate: details.delivery_deadline ?? "",
       budget: String(details.budget_toman ?? ""),
+      releaseMode: details.release_mode === "end" ? "end" : "milestones",
       deliverables: details.versions?.length ? encodePlan(details.versions.map(m=>({title:m.title,output:m.description,criteria:m.acceptance_criteria??"",deadline:m.delivery_date,percent:m.payment_percent??0})),details.expected_output??"") : details.expected_output ?? (details.deliverables ?? []).join("\n"),
       deliveryFormat: details.delivery_format ?? (details.delivery_formats ?? []).join("، "),
     };
   }
 
   const terms = details.internship;
+  const total = terms.total_stipend_toman ?? (terms.monthly_stipend_toman ?? 0) * (terms.duration_months || 1);
+  const hasAllowance = terms.total_stipend_toman === undefined ? Boolean(terms.has_monthly_stipend || total > 0) : total > 0;
   return {
     ...base,
     deliveryDate: terms.start_date ?? "",
-    budget: String((terms.monthly_stipend_toman ?? 0)*(terms.duration_months || 1)),
-    hasAllowance: Boolean(terms.has_monthly_stipend),
-    internshipPaymentMode: terms.has_monthly_stipend ? paidInternshipMode(terms.payment_mode) : "unpaid",
+    budget: String(total),
+    hasAllowance,
+    internshipPaymentMode: hasAllowance ? terms.payment_mode === "per_stage" ? "per_stage" : paidInternshipMode(terms.payment_mode) : "unpaid",
     internshipDuration: String(terms.duration_months ?? ""),
     weeklyHours: normalizeWeeklyHours(String(terms.hours_per_week ?? "")),
     responsibilities: terms.responsibilities ?? posting.description ?? "",
     issuesCertificate: Boolean(terms.issues_certificate),
-    deliverables: terms.learning_outcomes ?? "",
-    deliveryFormat: terms.prerequisites ?? "",
+    internshipReleaseMode: terms.payment_mode === "per_stage" ? "stages" : "end",
+    internshipCapacity: String(terms.capacity ?? 1),
+    onsiteAddress: terms.onsite?.address,
+    supervisorName: terms.onsite?.supervisor_name,
+    supervisorPhone: terms.onsite?.supervisor_work_phone,
+    attendanceDays: terms.onsite?.attendance_days?.join(", "),
+    attendanceHours: terms.onsite?.attendance_hours,
+    learningProgram: terms.onsite?.training_plan,
+    deliverables: terms.stages?.length && terms.delivery_mode !== "final_only"
+      ? encodePlan(terms.stages.map(stage => ({
+        stageId: stage.id,
+        title: stage.title,
+        output: stage.expected_output,
+        criteria: stage.acceptance_criteria,
+        deadline: stage.deadline,
+        percent: stage.payment_percent ?? 0,
+      })), terms.learning_outcomes ?? "")
+      : terms.learning_outcomes ?? "",
+    deliveryFormat: terms.delivery_format ?? terms.prerequisites ?? "",
   };
 }
 
@@ -90,6 +110,15 @@ const fieldLabels: Partial<Record<keyof CreateAdForm, string>> = {
   hasAllowance: "شرایط کمک‌هزینه",
   responsibilities: "مسئولیت‌های کارآموز",
   issuesCertificate: "گواهی پایان دوره",
+  releaseMode: "روش پرداخت همکاری",
+  internshipReleaseMode: "زمان پرداخت کمک‌هزینه",
+  internshipCapacity: "ظرفیت پذیرش",
+  onsiteAddress: "محل فعالیت",
+  supervisorName: "سرپرست دوره",
+  supervisorPhone: "تماس سرپرست",
+  attendanceDays: "روزهای حضور",
+  attendanceHours: "ساعات حضور",
+  learningProgram: "برنامه آموزشی",
   internshipPaymentMode: "روش پرداخت کمک‌هزینه",
 };
 

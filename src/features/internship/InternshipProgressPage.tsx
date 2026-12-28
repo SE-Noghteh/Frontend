@@ -1,3 +1,7 @@
+import { Notice } from "@/components/ui/Notice";
+import { Button } from "@/components/ui/Button";
+import { AgreementStatusChip } from "@/components/features/Agreement/AgreementStatusChip";
+import { LiveInternshipLearning } from "./LiveInternshipLearning";
 import { InternshipSectionTabs } from "./InternshipSectionTabs";
 import { BackendAgreement } from "@/pages/EmployerCollaborationPreviewPage";
 import SeekerCollabDetailPage from "@/pages/SeekerCollabDetailPage";
@@ -8,7 +12,7 @@ import { ArrowRight, GraduationCap, UserRound } from "lucide-react";
 import { getEmployerAgreement } from "@/services/Employer/agreementApi";
 import { getEmployerApplications, applicationToApplicant } from "@/services/Employer/applicationApi";
 import { getSeekerAgreement } from "@/services/Seeker/seekerCollaborationApi";
-import { workLabel, workToken } from "@/services/Collaboration/workApi";
+import { workToken } from "@/services/Collaboration/workApi";
 import { internshipAgreementUrl, isUnpaidInternship } from "./workspaceRoute";
 import { isNegotiating } from "@/components/features/Agreement/model";
 
@@ -32,9 +36,9 @@ export default function InternshipProgressPage({ role, courseId, contractId }: {
  const person=people.data?.find(a=>String(a.contract_id)===contractId);
  const name=role==="seeker"?"روند شخصی من":person?applicationToApplicant(person).name:"کارآموز منتخب";
  const back=`/${role}/internships/${courseId}`;
- return <main dir="rtl" className="flex min-w-0 flex-col gap-5 pb-6">
-  <Link to={back} className="inline-flex w-fit items-center gap-2 text-label text-blue"><ArrowRight size={17}/> بازگشت به کارآموزی</Link>
-  {!valid?<p role="alert">شناسه دوره یا حساب کاربری معتبر نیست.</p>:contract.isPending?<p role="status">در حال دریافت روند کارآموزی…</p>:contract.isError?<section className="rounded-2xl border p-5"><p role="alert">{contract.error.message}</p><button className="mt-3 text-blue underline" onClick={()=>void contract.refetch()}>تلاش مجدد</button></section>:contract.data&&<>
+ return <main dir="rtl" className={`it-workspace flex min-w-0 flex-col gap-5 pb-6 ${role==="seeker"?"it-seeker":""}`}>
+  <Link to={back} className="it-progress-back inline-flex w-fit items-center gap-2 text-label"><ArrowRight size={17}/> بازگشت به کارآموزی</Link>
+  {!valid?<Notice tone="error">شناسه دوره یا حساب کاربری معتبر نیست.</Notice>:contract.isPending?<p role="status">در حال دریافت روند کارآموزی…</p>:contract.isError?<Notice tone="error"><div className="flex flex-wrap items-center justify-between gap-2"><span>{contract.error.message}</span><Button type="button" variant="text" disabled={contract.isFetching} onClick={()=>void contract.refetch()}>تلاش مجدد</Button></div></Notice>:contract.data&&<>
    <header className="it-progress-header">
     <div className="it-progress-identity">
      <span className="it-progress-avatar" aria-hidden="true"><UserRound size={23}/></span>
@@ -43,10 +47,10 @@ export default function InternshipProgressPage({ role, courseId, contractId }: {
       <p className="it-progress-course"><GraduationCap size={17} aria-hidden="true"/><bdi>{contract.data.title}</bdi></p>
      </div>
     </div>
-    <span className="it-progress-status">{workLabel(contract.data.status)}</span>
+    <AgreementStatusChip status={contract.data.status}/>
    </header>
    <InternshipSectionTabs label="فضای شخصی کارآموزی" options={[["progress", "مراحل و گزارش پیشرفت"], ["learn", "محتوای آموزشی"], ["notices", "اطلاعیه‌ها"]]} value={tab} onChange={setTab}/>
-   {tab==="learn"||tab==="notices"?<section className="rounded-2xl border border-border-soft bg-white p-5"><h2 className="font-bold">{tab==="learn"?"منابع آموزشی دوره":"اطلاعیه‌های دوره"}</h2><p className="mt-2 text-caption">{tab==="learn"?"منبع آموزشی برای این دوره در دسترس نیست.":"اطلاعیه‌ای برای این دوره در دسترس نیست."}</p>{role==="employer"&&<Link className="it-btn mt-3" to={back}>بازگشت به مدیریت دوره</Link>}</section>:<>
+   {tab==="learn"||tab==="notices"?<LiveInternshipLearning role={role} id={role==="employer"?courseId:contractId} section={tab==="learn"?"lessons":"announcements"}/>:<>
    {!contract.data.unpaid&&isNegotiating(contract.data.status)?<Link className="it-btn" to={internshipAgreementUrl(role,courseId,contractId)}>ورود به تنظیم قرارداد</Link>: role==="employer"?<BackendAgreement adId={courseId} contractId={contractId} agreementRoute={false} embedded/>:<SeekerCollabDetailPage contractId={contractId} embedded/>}
    </>}
   </>}

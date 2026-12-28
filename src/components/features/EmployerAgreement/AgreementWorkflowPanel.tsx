@@ -51,7 +51,7 @@ function VersionCard({ version, latest }: {version: DeliveryVersion; latest: boo
   </article>;
 }
 
-export function ReviewDialog({ decision, onClose, dispatch, draftOnly=false, unpaid=false }: {decision: "approve"|"revision"|"reject"; onClose:()=>void; dispatch:(action:WorkflowAction)=>boolean|Promise<boolean>;draftOnly?:boolean;unpaid?:boolean}) {
+export function ReviewDialog({ decision, onClose, dispatch, draftOnly=false, unpaid=false, approvalText }: {decision: "approve"|"revision"|"reject"; onClose:()=>void; dispatch:(action:WorkflowAction)=>boolean|Promise<boolean>;draftOnly?:boolean;unpaid?:boolean;approvalText?:string}) {
   const [comment,setComment]=useState("");
   const [deadline,setDeadline]=useState("");
   const [busy,setBusy]=useState(false);const lock=useRef(false);
@@ -59,7 +59,7 @@ export function ReviewDialog({ decision, onClose, dispatch, draftOnly=false, unp
   const errors: Partial<ReturnType<typeof reviewErrors>> = submitted ? reviewErrors(decision,comment,deadline,tehranToday()):{};
   const title=decision==="approve"?"تأیید تحویل":decision==="revision"?"درخواست اصلاح":draftOnly?"رد تحویل":"رد تحویل و ارجاع به پشتیبانی";
   return <Dialog showCloseButton={false} isOpen title={title} onClose={onClose} isDismissible={!busy}><form noValidate className="flex flex-col gap-4" onSubmit={async e=>{e.preventDefault();if(lock.current)return;setSubmitted(true);if(hasFieldErrors(reviewErrors(decision,comment,deadline,tehranToday())))return;lock.current=true;setBusy(true);try{if(await dispatch({type:"review",decision,comment:comment.trim(),...(decision === "revision" ? {deadline} : {})}))onClose();}finally{lock.current=false;setBusy(false);}}}>
-    <div className="text-label leading-7 text-text-secondary">{draftOnly?"نتیجه بررسی و بازخورد را برای این خروجی ذخیره کنید.":decision==="approve"?unpaid?"با تأیید این نسخه، دوره کارآموزی پایان می‌یابد.":"با تأیید این نسخه، همکاری وارد مرحله پایان کار و تسویه می‌شود.":decision==="revision"?"مواردی که باید اصلاح شوند را مشخص کنید.":"دلیل رد تحویل را ثبت کنید تا موضوع بررسی شود. رد تحویل به‌تنهایی باعث واریز یا بازگشت وجه نمی‌شود."}</div>
+    <div className="text-label leading-7 text-text-secondary">{draftOnly?"نتیجه بررسی و بازخورد را برای این خروجی ذخیره کنید.":decision==="approve"?(approvalText ?? (unpaid?"با تأیید این نسخه، دوره کارآموزی پایان می‌یابد.":"با تأیید این نسخه، همکاری وارد مرحله پایان کار و تسویه می‌شود.")):decision==="revision"?"مواردی که باید اصلاح شوند را مشخص کنید.":"دلیل رد تحویل را ثبت کنید تا موضوع بررسی شود. رد تحویل به‌تنهایی باعث واریز یا بازگشت وجه نمی‌شود."}</div>
     <AdFormField label={decision === "revision" ? "موارد اصلاح" : decision === "reject" ? "دلیل رد تحویل" : "بازخورد (اختیاری)"} type="textarea" required={decision !== "approve"} maxLength={2000} rows={decision === "revision" ? 4 : 5} value={comment} onChange={setComment} error={errors.comment} disabled={busy} />
     {decision === "revision" && <AdFormField label="مهلت اصلاح" type="date" required value={deadline} onChange={setDeadline} error={errors.deadline} disabled={busy} />}
     <div className="flex gap-2"><Button variant="secondary" className="flex-1" disabled={busy} onClick={onClose}>انصراف</Button><Button className="flex-1" color={decision==="reject"?"error":"blue"} type="submit" loading={busy} disabled={busy}>{draftOnly?"ذخیره نتیجه بررسی":title}</Button></div>

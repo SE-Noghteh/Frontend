@@ -1,3 +1,4 @@
+import { stepToman, TOMAN_STEP } from "@/utils/stepToman";
 
 import { useId, type InputHTMLAttributes } from "react";
 
@@ -53,6 +54,7 @@ export function AdFormField({
   inputMode,
 }: AdFormFieldProps) {
   const id = useId();
+  const descriptionId = error ? `${id}-description` : undefined;
 
   const fieldClass = cn(
     "w-full rounded-lg border bg-white outline-none transition-colors",
@@ -88,6 +90,7 @@ export function AdFormField({
           rows={rows}
           required={required}
           maxLength={maxLength}
+          aria-describedby={descriptionId}
           aria-invalid={Boolean(error)}
           className={cn(fieldClass, "resize-y")}
         />
@@ -131,6 +134,7 @@ export function AdFormField({
           min={min}
           max={max}
           step={step}
+          onKeyDown={step === TOMAN_STEP ? event => stepToman(event, onChange) : undefined}
           required={required}
           maxLength={maxLength}
           inputMode={inputMode}
@@ -139,22 +143,14 @@ export function AdFormField({
             onChange(event.target.value)
           }
           placeholder={placeholder}
+          aria-describedby={descriptionId}
           aria-invalid={Boolean(error)}
           className={cn(fieldClass, compact && "h-11")}
         />
 
       )}
 
-      {/* Validation error */}
-
-      {error && (
-        <span
-          role="alert"
-          className="text-caption text-error"
-        >
-          {error}
-        </span>
-      )}
+      {error && <p id={descriptionId} role="alert" className="text-caption text-error">{error}</p>}
 
     </div>
   );

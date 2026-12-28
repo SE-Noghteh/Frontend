@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { useCreateTicket, useSendTicketMessage, useTicketCategories, useTickets, useTicketThread } from "@/hooks/useTickets";
 import { TicketList } from "@/components/features/Ticket/TicketList";
 import { TicketForm } from "@/components/features/Ticket/TicketForm";
@@ -28,8 +28,10 @@ export function CreateTicketPage({ role }: Props) {
   const toast = useToastStore(state => state.showToast);
   const categories = useTicketCategories(role);
   const mutation = useCreateTicket(role);
+  const [params] = useSearchParams();
+  const location = useLocation();
   const base = baseFor(role);
-  return <TicketForm role={role} base={base} categories={categories.data ?? []} categoriesLoading={categories.isPending}
+  return <TicketForm key={location.key} initialCategory={params.get("category") ?? undefined} initialAgreement={params.get("agreement") ?? undefined} initialMessage={typeof location.state?.draftMessage === "string" ? location.state.draftMessage : undefined} role={role} base={base} categories={categories.data ?? []} categoriesLoading={categories.isPending}
     categoriesError={categories.isError ? ticketApiError(categories.error) : undefined} retryCategories={() => void categories.refetch()} pending={mutation.isPending}
     onCancel={() => navigate(base)} onSubmit={async input => {
       const thread = await mutation.mutateAsync(input);

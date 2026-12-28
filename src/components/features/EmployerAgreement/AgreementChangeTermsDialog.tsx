@@ -1,3 +1,4 @@
+import { TOMAN_STEP } from "@/utils/stepToman";
 import { useState, useRef, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -67,7 +68,7 @@ export function AgreementChangeTermsDialog({ agreement, previous, onClose, onSub
           type="number"
           inputMode="numeric"
           min={0}
-          step={10000}
+          step={TOMAN_STEP}
           value={amount}
           onChange={setAmount}
           error={errors.amount}

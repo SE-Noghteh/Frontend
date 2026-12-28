@@ -64,7 +64,7 @@ type ApiPostingDetails = OptionalApiFields<
     expected_output: string;
     delivery_format: string;
     versions: WorkVersion[];
-    internship: { learning_outcomes?: string | null; prerequisites?: string | null; duration_months?: number | null; has_monthly_stipend?: boolean | null; monthly_stipend_toman?: number | null };
+    internship: { total_stipend_toman?: number | null; delivery_format?: string; delivery_mode?: string; stages?: { id?: string; title: string; expected_output: string; acceptance_criteria?: string; deadline: string; payment_percent?: number }[]; learning_outcomes?: string | null; prerequisites?: string | null; duration_months?: number | null; has_monthly_stipend?: boolean | null; monthly_stipend_toman?: number | null };
     deliverables: (string | null)[];
     delivery_formats: (string | null)[];
     skills: (string | null)[];
@@ -207,7 +207,7 @@ function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityD
   const type = details?.opportunity_type ?? api.opportunity_type;
   const mode = details?.work_mode ?? api.work_mode;
   const internship = type==="internship" ? details?.internship : undefined;
-  const amount = internship?.has_monthly_stipend===false ? 0 : (internship?.monthly_stipend_toman != null ? internship.monthly_stipend_toman * (internship.duration_months || 1) : details?.budget_toman ?? api.amount_toman);
+  const amount = internship?.total_stipend_toman ?? (internship?.has_monthly_stipend===false ? 0 : (internship?.monthly_stipend_toman != null ? internship.monthly_stipend_toman * (internship.duration_months || 1) : details?.budget_toman ?? api.amount_toman));
   const deadline = optionalText(details?.apply_deadline) ?? optionalText(api.apply_deadline);
   const publishedAt = optionalText(api.published_at);
   const createdAt = optionalText(api.created_at);
@@ -241,7 +241,16 @@ function mapApiOpportunityDetail(api: ApiOpportunityDetail | null): OpportunityD
     saved: api.saved ?? undefined,
     matchPercent: api.match_percent ?? undefined,
     description: optionalText(api.description),
-    deliverables: optionalText(internship?.learning_outcomes) ?? (details?.versions?.length ? encodePlan(details.versions.map(m=>({title:m.title,output:m.description,criteria:m.acceptance_criteria??"",deadline:m.delivery_date,percent:m.payment_percent??0})),details.expected_output??"") : optionalText(details?.expected_output) ?? (textList(details?.deliverables).join("\n") || undefined)),
+    deliverables: internship?.stages?.length && internship.delivery_mode !== "final_only"
+      ? encodePlan(internship.stages.map(stage => ({
+        stageId: stage.id,
+        title: stage.title,
+        output: stage.expected_output,
+        criteria: stage.acceptance_criteria ?? "",
+        deadline: stage.deadline,
+        percent: stage.payment_percent ?? 0,
+      })), internship.learning_outcomes ?? "")
+      : optionalText(internship?.learning_outcomes) ?? (details?.versions?.length ? encodePlan(details.versions.map(m=>({title:m.title,output:m.description,criteria:m.acceptance_criteria??"",deadline:m.delivery_date,percent:m.payment_percent??0})),details.expected_output??"") : optionalText(details?.expected_output) ?? (textList(details?.deliverables).join("\n") || undefined)),
     deliveryFormat: optionalText(internship?.prerequisites) ?? optionalText(details?.delivery_format) ?? (textList(details?.delivery_formats).join("، ") || undefined),
     files: Array.isArray(api.attachments)
       ? api.attachments.flatMap((file) => file && typeof file === "object" ? [mapAttachment(file)] : [])

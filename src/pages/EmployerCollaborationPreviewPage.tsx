@@ -35,6 +35,7 @@ const backendStatusLabels: Record<AgreementStatus, string> = {
   awaiting_work_final_approval: "امضای نهایی",
   awaiting_work_funding: "تأمین وجه",
 
+  awaiting_revisions: "در انتظار اصلاح کارفرما", awaiting_signatures: "در انتظار امضای قرارداد",
   awaiting_job_seeker_approval: "منتظر تأیید کارجو", awaiting_parent_approval: "منتظر تأیید والد",
   awaiting_employer_payment: "منتظر پرداخت کارفرما", scheduled: "منتظر شروع همکاری", in_progress: "در حال انجام",
   job_seeker_rejected: "رد توسط کارجو", parent_rejected: "رد توسط والد", cancelled_by_employer: "لغو توسط کارفرما", cancelled_by_job_seeker: "لغو توسط کارجو",
@@ -77,7 +78,7 @@ export function BackendAgreement({ adId, contractId, agreementRoute, embedded=fa
   const displayAgreement = { ...agreement, applicantName: name, applicantInitial: name.charAt(0) };
   const refresh = async () => {
     const fresh = await query.refetch();
-    await Promise.all([client.invalidateQueries({queryKey: ["employer-applications", adId]}), client.invalidateQueries({queryKey: ["agreement-wallet-balance", token]}), client.invalidateQueries({queryKey: ["employer-agreements", token]}), client.invalidateQueries({queryKey:["employer-posting"]})]);
+    await Promise.all([client.invalidateQueries({queryKey: ["employer-applications", adId]}), client.invalidateQueries({queryKey: ["agreement-wallet-balance", token]}), client.invalidateQueries({queryKey: ["finance", "employer", token]}), client.invalidateQueries({queryKey: ["employer-agreements", token]}), client.invalidateQueries({queryKey:["employer-posting"]})]);
     return fresh;
   };
   const handlePay = async () => {
@@ -107,7 +108,7 @@ export function BackendAgreement({ adId, contractId, agreementRoute, embedded=fa
         showToast({tone:"info", title:"نتیجه پرداخت در حال بررسی است"});
       } else {
         setPaymentBlocked(true);
-        setNotice(result.status==="simulated"?"مرحله پرداخت ثبت شد.":"پاسخ پرداخت دریافت شد. در انتظار به‌روزرسانی وضعیت توافق.");
+        setNotice(result.status==="simulated"?"پرداخت آزمایشی در سامانه ثبت شد.":"پاسخ پرداخت دریافت شد. در انتظار به‌روزرسانی وضعیت توافق.");
       }
       const fresh = await refresh();
       if (fresh.isError && result.status !== "failed") showToast({tone:"error",title:"ارتباط برقرار نشد. لطفاً چند لحظه دیگر تلاش کنید."});

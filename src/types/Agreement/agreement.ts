@@ -9,6 +9,8 @@ export type AgreementStatus =
   | "awaiting_work_funding"
   | "awaiting_job_seeker_approval"
   | "awaiting_parent_approval"
+  | "awaiting_revisions"
+  | "awaiting_signatures"
   | "awaiting_employer_payment"
   | "awaiting_work_terms"
   | "awaiting_work_terms_approval"

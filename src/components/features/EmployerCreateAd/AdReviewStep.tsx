@@ -1,6 +1,5 @@
 import { DeliveryPlanSummary } from "@/components/features/Agreement/DeliveryPlanSummary";
-import { internshipPerStage } from "@/features/internship/adPlan";
-import { generalOutput, hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
+import { hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
 
 import { SKILL_LEVEL_LABELS, formatWeeklyHours } from "@/utils/employerAdFields";
 import { normalizeDigits } from "@/utils/normalizeDigits";
@@ -57,9 +56,7 @@ export function AdReviewStep({
   const isInternship =
     form.kind === "internship";
 
-  const months = Number(normalizeDigits(form.internshipDuration));
   const total = Number(normalizeDigits(form.budget));
-  const savedTotal = total;
   const details = [
     ["عنوان", form.title],
     ["دسته‌بندی", form.category],
@@ -68,7 +65,7 @@ export function AdReviewStep({
       return level ? `${skill} (${SKILL_LEVEL_LABELS[level]})` : skill;
     }).join("، ")],
     ["شرح", form.description],
-    ...(isInternship ? [["اهداف یادگیری", generalOutput(form.deliverables)], ["مسئولیت‌های کارآموز", form.responsibilities]] : []),
+    ...(isInternship ? [["مسئولیت‌های کارآموز", form.responsibilities]] : []),
     ["فرمت تحویل", form.deliveryFormat],
     ...(!isInternship && (!hideAttachments || preservedAttachmentNames) ? [["پیوست‌ها", (preservedAttachmentNames ?? form.attachments.map(file => file.name)).join("\n")]] : []),
   ];
@@ -91,7 +88,7 @@ export function AdReviewStep({
         : "بودجه",
       isInternship && !form.hasAllowance
         ? "بدون کمک‌هزینه"
-        : `${(isInternship ? savedTotal : total).toLocaleString("fa-IR")} تومان`,
+        : `${total.toLocaleString("fa-IR")} تومان`,
     ],
 
     [
@@ -104,7 +101,6 @@ export function AdReviewStep({
     ...(isInternship
       ? [
           ["ظرفیت پذیرش",form.internshipCapacity??"1"],
-          ...(["حضوری","ترکیبی"].includes(form.collaborationMode)?[["سرپرست",form.supervisorName??""],["تماس سرپرست",form.supervisorPhone??""],["محل فعالیت",form.onsiteAddress??""],["روزهای حضور",form.attendanceDays??""],["ساعات حضور",form.attendanceHours??""],["برنامه آموزشی",form.learningProgram??""]]:[]),
 
           ["نحوه برگزاری", form.collaborationMode],
           ["گواهی پایان دوره", form.issuesCertificate ? "دارد" : "ندارد"],
@@ -121,6 +117,17 @@ export function AdReviewStep({
       : []),
   ];
 
+  const attendance = isInternship && ["حضوری", "ترکیبی"].includes(form.collaborationMode)
+    ? [
+        ["سرپرست", form.supervisorName],
+        ["تماس سرپرست", form.supervisorPhone],
+        ["محل فعالیت", form.onsiteAddress],
+        ["روزهای حضور", form.attendanceDays],
+        ["ساعات حضور", form.attendanceHours],
+        ["برنامه آموزشی", form.learningProgram],
+      ]
+    : [];
+
   const sections = [
     {
       title: "مشخصات",
@@ -132,6 +139,12 @@ export function AdReviewStep({
       rows: conditions,
       step: 3 as const,
     },
+    ...(attendance.length ? [{
+      title: "حضور و سرپرست دوره",
+      rows: attendance,
+      step: 3 as const,
+      wide: true,
+    }] : []),
   ];
 
   return (
@@ -147,13 +160,13 @@ export function AdReviewStep({
 
       {/* Review cards */}
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
 
         {sections.map((section) => (
 
           <section
             key={section.title}
-            className="min-w-0 rounded-xl border border-border-soft bg-background-page p-4"
+            className={`min-w-0 rounded-xl border border-border-soft bg-background-page p-4 ${section.wide ? "lg:col-span-2" : ""}`}
           >
 
             {/* Card header */}
@@ -178,7 +191,7 @@ export function AdReviewStep({
 
             {/* Card information */}
 
-            <dl className="flex flex-col gap-2">
+            <dl className={section.wide ? "grid gap-x-8 gap-y-2 lg:grid-cols-2" : "flex flex-col gap-2"}>
 
               {section.rows.map(
                 ([label, value]) => (
@@ -209,7 +222,14 @@ export function AdReviewStep({
 
       </div>
 
-      {<section className="rounded-xl border border-border-soft bg-white p-4"><div className="mb-3 flex items-center justify-between"><h3 className="font-bold">{isInternship?"برنامه تحویل‌های دوره":"خروجی‌های پروژه"}</h3><Button variant="text" size="sm" onClick={()=>onEdit(4)}>ویرایش</Button></div><DeliveryPlanSummary value={form.deliverables} internship={isInternship}/></section>}
+      <section className="min-w-0 rounded-xl border border-border-soft bg-background-page p-4">
+        <div className="mb-3 flex items-center justify-between gap-3 border-b border-border-soft pb-3">
+          <h3 className="font-bold text-text-primary">برنامه تحویل</h3>
+          <Button variant="text" size="sm" onClick={() => onEdit(4)}>ویرایش</Button>
+        </div>
+        <DeliveryPlanSummary value={form.deliverables} internship={isInternship} showShares={!isInternship || form.hasAllowance} />
+      </section>
+
       {/* Confirmation */}
 
       <label className="flex cursor-pointer items-center gap-2 text-label">

@@ -1,3 +1,4 @@
+import { TOMAN_STEP, stepToman } from "@/utils/stepToman";
 import { ContractDeliveryCards, ContractApprovalCards } from "./ContractFinalCards";
 import { AgreementNegotiationStepper } from "./AgreementNegotiationStepper";
 import { ValueDropdown } from "@/components/ui/ValueDropdown";
@@ -124,7 +125,7 @@ function Studio({role, collaboration=false,draftId,seed,initialDraft,onDraftChan
         <div className="ag-heading"><Wallet/><div><h2>{internship?"شرایط اصلی دوره":"شرایط اصلی پروژه"}</h2><p>مبلغ، زمان‌بندی و خروجی کلی آگهی</p></div></div>
         <div className="ag-panel ag-form-grid ag-main-terms">
           {field("title",internship?"عنوان دوره":"عنوان پروژه",<textarea rows={1} value={draft.title} aria-label="عنوان پروژه" disabled={!edit} onChange={e=>update({...draft,title:e.target.value})}/>)}
-          {paid&&field("amount",internship?"کل کمک‌هزینه (تومان)":"مبلغ کل (تومان)",<input aria-label="مبلغ کل" type="number" min={1} value={draft.terms.amount||""} disabled={!edit} onChange={e=>setTerm("amount",Number(e.target.value))}/>)}
+          {paid&&field("amount",internship?"کل کمک‌هزینه (تومان)":"مبلغ کل (تومان)",<input aria-label="مبلغ کل" type="number" min={0} step={TOMAN_STEP} onKeyDown={event => stepToman(event, value => setTerm("amount", Number(value)))} value={draft.terms.amount||""} disabled={!edit} onChange={e=>setTerm("amount",Number(e.target.value))}/>)}
           {internship&&field("hours","ساعت کار در هفته",<input type="number" min={1} max={168} value={draft.terms.hours??""} disabled={!edit} onChange={e=>setTerm("hours",Number(e.target.value))}/>)}
           {field("start","تاریخ شروع",<JalaliDatePicker colors={datePickerColors} value={draft.terms.start} disabled={!edit} onChange={v=>setTerm("start",v)}/>)}
           {field("end","مهلت نهایی",<JalaliDatePicker colors={datePickerColors} value={draft.terms.end} disabled={!edit} onChange={v=>setTerm("end",v)}/>)}

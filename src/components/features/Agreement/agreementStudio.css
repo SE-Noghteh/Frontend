@@ -372,3 +372,5 @@
 .ag-internship-contract .ag-summary .ag-management-card{margin-top:4px}
 .ag-internship-contract .ag-management-form .ag-btn{width:100%;justify-content:center}
 .ag-internship-contract .ag-content .ag-actions{justify-content:flex-end}
+
+.ag-negotiation .ag-correction-grid > .ag-field-control {grid-column:auto;}

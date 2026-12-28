@@ -1,3 +1,4 @@
+import { stepToman } from "@/utils/stepToman";
 import { Notice } from "@/components/ui/Notice";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
@@ -26,16 +27,17 @@ export function WalletTopUpDialog(props: WalletTopUpDialogProps) {
 
 function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: WalletTopUpDialogProps) {
   const toast = useToastStore(s => s.showToast);
-  const [raw, setRaw] = useState("1000000");
+  const [raw, setRaw] = useState(() => String(minimumNeeded ?? 1000000));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
-  const valid = isAmount(raw);
+  const retry = useRef<{ amount: number; key: string } | null>(null);
+  const valid = isAmount(raw) && Number.isSafeInteger(Number(raw)) && Number(raw) > 0;
 
   async function submitTopUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current) return;
-    if (demo && !valid) { setError("مبلغ شارژ را به‌درستی وارد کنید."); return; }
+    if (!valid) { setError("مبلغ شارژ را به‌درستی وارد کنید."); return; }
     lock.current = true;
     setLoading(true);
     setError("");
@@ -50,12 +52,11 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
         }
         balance = useEmployerStore.getState().walletBalance;
       } else {
-        // The current Swagger endpoint takes no amount/body and credits only the shortfall.
-        const result = await topUpEmployerWallet();
-        if (!Number.isSafeInteger(result.wallet_balance_toman) || result.wallet_balance_toman < 0) {
-          throw new Error("موجودی کیف پول دریافت نشد.");
+        const amount = Number(raw);
+        if (retry.current?.amount !== amount) {
+          retry.current = { amount, key: crypto.randomUUID() };
         }
-        balance = result.wallet_balance_toman;
+        balance = await topUpEmployerWallet(amount, retry.current.key);
       }
       // Report the returned balance, never the amount typed in the form.
       toast({ tone: "success", title: "موجودی کیف پول به‌روز شد", description: `موجودی فعلی: ${formatToman(balance)}` });
@@ -73,7 +74,7 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
     <Dialog showCloseButton={false} isOpen title="شارژ کیف پول" onClose={() => { if (!lock.current) onClose(); }}
       isDismissible={!loading} className="md:max-w-[480px]! md:p-[26px]! [&>div:first-child>button]:bg-transparent!">
       <form dir="rtl" className="flex min-w-0 flex-col gap-4" onSubmit={submitTopUp}>
-        {demo&&<><label className="flex flex-col gap-2 text-label font-medium">
+        <label className="flex flex-col gap-2 text-label font-medium">
           مبلغ شارژ (تومان)
           <input autoFocus inputMode="numeric" autoComplete="off" disabled={loading}
             className={`${financeInput} h-11 text-right`}
@@ -88,17 +89,15 @@ function TopUpContent({ onClose, onSuccess, minimumNeeded, demo = false }: Walle
             className={`rounded-lg border px-3 py-1.5 text-caption transition-colors focus-visible:outline-2 focus-visible:outline-blue disabled:opacity-50 ${valid && Number(raw) === amount ? "border-green-3 bg-green-7 text-text-primary" : "border-border-soft bg-white text-text-secondary hover:bg-green-7"}`}>
             {formatAmount(amount)}
           </button>)}
-        </div></>}
-        {!demo&&<p className="text-caption text-text-secondary">سرور فقط کسری هزینه انتشار را به صورت آزمایشی تأمین می‌کند؛ مبلغ دلخواه یا پرداخت بانکی پشتیبانی نمی‌شود.</p>}
-        <p className="text-caption leading-6 text-text-secondary">
-          {minimumNeeded !== undefined && minimumNeeded > 0
-            ? `کسری موجودی: ${formatToman(minimumNeeded)}`
-            : "مبلغ نهایی شارژ بر اساس کسری موجودی تعیین می‌شود."}
-        </p>
+        </div>
+        {!demo && <p className="text-caption text-text-secondary">شارژ کیف پول به‌صورت آزمایشی انجام می‌شود.</p>}
+        {!!minimumNeeded && <p className="text-caption leading-6 text-text-secondary">
+          کسری موجودی برای انتشار آگهی {formatToman(minimumNeeded)}
+        </p>}
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex gap-2.5">
           <Button variant="secondary" disabled={loading} onClick={onClose}>انصراف</Button>
-          <Button type="submit" className="flex-1" loading={loading} disabled={loading || (demo&&!valid)}>ادامه و شارژ کیف پول</Button>
+          <Button type="submit" className="flex-1" loading={loading} disabled={loading || !valid}>ادامه و شارژ کیف پول</Button>
         </div>
       </form>
     </Dialog>
