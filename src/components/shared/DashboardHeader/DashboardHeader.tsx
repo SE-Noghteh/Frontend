@@ -1,0 +1,118 @@
+import { Bell, Search, UserRound } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+
+import { AccountDropdown } from "./AccountDropdown";
+import { MenuButton } from "@/components/ui/MenuButton";
+import type { UserRole } from "@/types/Landing/landing";
+
+type HeaderPanel = "notifications" | "all-notifications" | "account" | "profile" | null;
+
+interface DashboardHeaderProps {
+  userName: string;
+  userEmail?: string;
+  userRoleLabel: string;
+  role: UserRole;
+  homeTo: string;
+  onLogout?: () => void | Promise<void>;
+  onMenuToggle?: () => void;
+  menuExpanded?: boolean;
+}
+
+const TRIGGER = "rounded-xl border border-border-soft bg-white text-text-primary transition hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
+const PANEL = "absolute left-0 top-full z-50 mt-2 max-h-[75dvh] overflow-y-auto rounded-[24px] border border-border-soft bg-white p-4 text-right text-text-primary shadow-[0_12px_40px_rgba(38,35,33,0.16)] sm:p-5";
+
+export function DashboardHeader({ userName, userEmail, userRoleLabel, role, homeTo, onLogout, onMenuToggle, menuExpanded }: DashboardHeaderProps) {
+  const [activePanel, setActivePanel] = useState<HeaderPanel>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const notificationsRef = useRef<HTMLButtonElement>(null);
+  const notificationsOpen = activePanel === "notifications" || activePanel === "all-notifications";
+  const accountOpen = activePanel === "account" || activePanel === "profile";
+
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    const onOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !actionsRef.current?.contains(event.target)) setActivePanel(null);
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setActivePanel(null);
+      notificationsRef.current?.focus();
+    };
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, [notificationsOpen]);
+
+  const handleLogout = async () => {
+    if (!onLogout || loggingOut) return;
+    setLoggingOut(true);
+    try { await onLogout(); setActivePanel(null); }
+    finally { setLoggingOut(false); }
+  };
+
+  return (
+    <header dir="rtl" className="flex items-center gap-3 lg:gap-4">
+      {onMenuToggle && (
+        <MenuButton expanded={menuExpanded} onClick={() => { setActivePanel(null); onMenuToggle(); }} />
+      )}
+      <Link to={homeTo} aria-label="صفحه اصلی زدلنسر" className="flex shrink-0 items-center self-center" onClick={() => setActivePanel(null)}>
+        <img src="/images/ZedlancerLogo.svg" alt="زدلنسر" className="h-8 w-auto lg:h-9" />
+      </Link>
+
+      {role !== "seeker" && (
+        <div className="hidden min-w-0 flex-1 md:block">
+          <label htmlFor="dashboard-search" className="mb-1 block text-[11px] font-bold text-text-primary">جست‌وجوی آگهی</label>
+          <div className="relative">
+            <input id="dashboard-search" type="search" placeholder="جست‌وجو در آگهی‌ها، درخواست‌ها و گفت‌وگوها" className="h-10 w-full rounded-xl border border-ocean-blue bg-white ps-4 pe-10 text-label text-text-primary placeholder:text-text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring" />
+            <Search size={16} aria-hidden="true" className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-text-secondary" />
+          </div>
+        </div>
+      )}
+
+      {/* Both panels share the physical left edge of the actions group.
+          In RTL this opens the panel towards the centre/right of the page. */}
+      <div ref={actionsRef} className="relative ms-auto flex shrink-0 items-center gap-2 self-center">
+        <button ref={notificationsRef} type="button" aria-label="اعلان‌ها" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? "dashboard-notifications" : undefined} onClick={() => setActivePanel(notificationsOpen ? null : "notifications")} className={`grid size-10 lg:size-[52px] place-items-center ${TRIGGER}`}>
+          <Bell size={18} aria-hidden="true" />
+        </button>
+        <AccountDropdown
+          userName={userName}
+          role={role}
+          roleLabel={userRoleLabel}
+          statusLabel={role === "seeker" ? "کارجوی تأییدشده" : userRoleLabel}
+          open={accountOpen}
+          onToggle={() => setActivePanel(accountOpen ? null : "account")}
+          onClose={() => setActivePanel(current => current === "account" || current === "profile" ? null : current)}
+          items={[{ label: "پروفایل", icon: UserRound, onClick: () => setActivePanel("profile") }]}
+          detail={activePanel === "profile" ? (
+            <>
+              <p className="mb-1 text-label font-bold">اطلاعات پروفایل</p>
+              <p className="break-all text-caption text-text-secondary">{userEmail || "نشانی ایمیل ثبت نشده است"}</p>
+              <button type="button" onClick={() => setActivePanel("account")} className="mt-3 text-caption font-bold text-action-primary hover:underline">بازگشت به منو</button>
+            </>
+          ) : undefined}
+          onLogout={onLogout ? handleLogout : undefined}
+          loggingOut={loggingOut}
+        />
+
+        {notificationsOpen && (
+          <section id="dashboard-notifications" aria-label="اعلان‌ها" className={`${PANEL} w-[min(400px,calc(100vw-2rem))]`}>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-body font-bold">{activePanel === "all-notifications" ? "همه اعلان‌ها" : "اعلان‌ها"}</h2>
+            </div>
+            <p className="py-6 text-center text-label text-text-secondary">اعلان جدیدی برای نمایش وجود ندارد.</p>
+            <button type="button" onClick={() => setActivePanel(activePanel === "all-notifications" ? "notifications" : "all-notifications")} className="mt-4 w-full rounded-xl py-2 text-label font-bold text-action-primary hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus-ring">
+              {activePanel === "all-notifications" ? "بازگشت به اعلان‌ها" : "مشاهده همه اعلان‌ها"}
+            </button>
+          </section>
+        )}
+
+      </div>
+    </header>
+  );
+}

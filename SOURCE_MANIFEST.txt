@@ -1,0 +1,14 @@
+Source refs used for the replacement files
+
+feat/parent-auth
+- ApplyDialog.tsx: f90bd46791410208331a5cd9b57384047a7fa39d
+- Dropdown.tsx: 3f7df68d9ffc2e3e89244cdbe2813d9c997f515c
+- DropdownOption.tsx: 2ff8b3807cae4505dd82e31b82ffdbe30f481482
+- SeekerAdDetailPage.tsx: 4adb680dae87513c1ea79c69e86c071f777997a8
+- useSeekerStore.ts: 1392774a2529074610189a00390e6327e489cd77
+- getDropdownStyle.ts: bd8728ba520b2460a470843fefd3b635483657d8
+
+dev
+- PublicLayout.tsx: f941f974c31c7e08343979d3f97d9082da2fed77
+- dropdown.css: f84d442cc1839ee0a8d75efc741274f80c55b2b7
+- dropdown.ts: a61cb7b2748f105aebdd4de964d7808f43b4d80c

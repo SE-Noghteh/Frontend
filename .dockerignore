@@ -1,0 +1,16 @@
+.git
+node_modules
+dist
+dist-ssr
+coverage
+.cache
+.vite
+*.tsbuildinfo
+*.log
+.env
+.env.*
+*.local
+.npmrc
+.aws
+.agents
+.codex
