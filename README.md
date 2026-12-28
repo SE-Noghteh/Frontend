@@ -1,25 +1,16 @@
-# Parent Auth Layout – fixed desktop hero
+# React + Vite
 
-## Included file
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-Replace:
+Currently, two official plugins are available:
 
-`src/components/features/Auth/Parent/ParentAuthLayout.tsx`
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## Changes
+## React Compiler
 
-- Desktop layout is constrained to the viewport height.
-- The right-side hero image stays fixed at the full available desktop height.
-- Only the left-side form/content region scrolls; the desktop brand header and footer remain fixed.
-- The hero image uses a lower object position (`center 72%`) so its embedded copy is shifted upward in the visible frame and the lower edge is trimmed slightly.
-- Mobile layout keeps its normal document scrolling and stacked image/header behavior.
-- Because `ParentCaseEditPage` uses `ParentAuthLayout`, the same fixed-image/scrolling-form behavior applies to the case-correction page without duplicating layout code.
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## Apply
+## Expanding the ESLint configuration
 
-Replace the file above, then restart the Vite dev server and test:
-
-1. `/parent/login`
-2. `/parent/case/edit`
-
-Check desktop and mobile widths. On desktop, scroll the form on the left and confirm the right image does not move.
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
