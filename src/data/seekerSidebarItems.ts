@@ -1,3 +1,4 @@
+
 import type { SidebarNavItem } from "@/types/Navigation/sidebar";
 
 /** Job-seeker dashboard navigation. Same sidebar component as the employer panel, different items. */
@@ -35,5 +36,6 @@ export const seekerRoutes: Record<string, string> = {
   collabs: "/seeker/collabs",
   passport: "/seeker/passport",
   calendar: "/seeker/calendar",
+  parent: "/seeker/parent",
   support: "/seeker/support",
 };

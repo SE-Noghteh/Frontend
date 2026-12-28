@@ -26,33 +26,34 @@ export interface SignupBackendPayload {
   first_name: string;
   last_name: string;
   national_code: string;
-  province: string; 
+  province: string;
   city: string;
   address: string;
   postal_code: string;
   birth_year: number;
   birth_month: number;
   birth_day: number;
-  gender: "male" | "female"; 
-  interests: string[]; 
+  gender: "male" | "female";
+  interests: string[];
   phone: string;
   password: string;
   identity_document: File;
-  verification_video: File; 
+  verification_video: File;
 }
 
 export interface ProvinceItem {
   id: number | string;
   name: string;
 }
-export type ProvincesResponse = ProvinceItem[]; 
+
+export type ProvincesResponse = ProvinceItem[];
 
 export interface SignupResponse {
   expires_in: number;
   message: string;
   resend_after: number;
-  accessToken?: string; 
-  access_token?: string; 
+  accessToken?: string;
+  access_token?: string;
 }
 
 // parent step
@@ -75,6 +76,7 @@ export interface ParentInviteResponse {
   admin_approved_parent: boolean;
   expires_at: string;
   invitation_code?: string;
+  invitation_sms_sent?: boolean;
   parent_approval_required: boolean;
   parent_connected: boolean;
   parent_id: number;

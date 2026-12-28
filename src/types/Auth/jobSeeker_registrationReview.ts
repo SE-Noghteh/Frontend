@@ -1,4 +1,10 @@
-export type AdminApprovalStatus = "pending" | "approved" | "needs_correction" | "rejected" | "cancelled";
+
+export type AdminApprovalStatus =
+  | "pending"
+  | "approved"
+  | "needs_correction"
+  | "rejected"
+  | "cancelled";
 
 export interface FieldIssue {
   field: string;
@@ -42,9 +48,9 @@ export interface ParentApprovalRequestResponse {
   admin_approved: boolean;
   admin_approved_parent: boolean;
   connection_status: string;
-  expires_at: string;
-  invitation_code: string;
-  invitation_sms_sent: boolean;
+  expires_at?: string;
+  invitation_code?: string;
+  invitation_sms_sent?: boolean;
   parent_approval_required: boolean;
   parent_connected: boolean;
   parent_id: number;
