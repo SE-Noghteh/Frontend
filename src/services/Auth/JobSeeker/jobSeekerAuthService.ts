@@ -7,6 +7,7 @@ interface JobSeekerIdentity {
   id: number | string;
   first_name: string;
   last_name: string;
+  phone?: string;
   email?: string;
   parent_connected?: boolean;
   parent_id?: number;
@@ -21,7 +22,15 @@ interface JobSeekerLoginResponse {
   expires_at?: string;
 }
 
-export type JobSeekerUser = User & Pick<JobSeekerIdentity, "parent_connected" | "parent_id" | "parent_relationship" | "parent_approval_required">;
+export type JobSeekerUser = User &
+  Pick<
+    JobSeekerIdentity,
+    | "phone"
+    | "parent_connected"
+    | "parent_id"
+    | "parent_relationship"
+    | "parent_approval_required"
+  >;
 
 function mapIdentity(identity: JobSeekerIdentity): JobSeekerUser {
   if (!identity || identity.id == null) {
