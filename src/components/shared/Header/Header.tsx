@@ -1,6 +1,5 @@
 import {
   Building2,
-  ClipboardList,
   LayoutDashboard,
   Megaphone,
   Search,
@@ -153,12 +152,12 @@ export function Header({
   const displayName = isParent
     ? parentSession?.fullName || "والد"
     : isAdmin
-      ? user?.username || "مدیر سیستم"
+      ? user?.fullName || user?.username || "مدیر سیستم"
       : isEmployer
         ? employerProfile.name ||
           user?.fullName ||
           (employerProfile.loading ? "…" : "کارفرما")
-        : (user?.role !== "admin" ? user?.fullName : undefined) || "کاربر";
+        : user?.fullName || "کاربر";
 
   const roleLabel = isParent
     ? "والد"
@@ -203,26 +202,21 @@ export function Header({
     navigate(path);
   }
 
-  const profilePath = isEmployer ? "/employer/profile" : "/seeker/profile";
-  const accountMenuItems = compactAccountMenu && (isEmployer || isJobSeeker)
+  const accountMenuItems = isParent
     ? [
         {
-          label: "پروفایل",
-          icon: UserRound,
-          onClick: () => navigateFromMenu(profilePath),
+          label: "داشبورد من",
+          icon: LayoutDashboard,
+          onClick: () => navigateFromMenu("/parent/dashboard"),
         },
       ]
-    : isParent
+    : compactAccountMenu
       ? [
           {
-            label: "داشبورد من",
-            icon: LayoutDashboard,
-            onClick: () => navigateFromMenu("/parent/dashboard"),
-          },
-          {
-            label: "پیگیری پرونده",
-            icon: ClipboardList,
-            onClick: () => navigateFromMenu("/parent/case"),
+            label: "پروفایل",
+            icon: UserRound,
+            onClick: () => {},
+            disabled: true,
           },
         ]
       : isAdmin
@@ -251,11 +245,6 @@ export function Header({
         : isEmployer
           ? [
               {
-                label: "پروفایل من",
-                icon: UserRound,
-                onClick: () => navigateFromMenu(profilePath),
-              },
-              {
                 label: "آگهی‌های من",
                 icon: Megaphone,
                 onClick: () => navigateFromMenu("/employer/ads"),
@@ -270,7 +259,7 @@ export function Header({
               {
                 label: "پروفایل من",
                 icon: UserRound,
-                onClick: () => navigateFromMenu(profilePath),
+                onClick: () => navigateFromMenu("/"),
               },
               {
                 label: "تنظیمات",
@@ -463,7 +452,7 @@ export function Header({
                         : "seeker"
                 }
                 roleLabel={roleLabel}
-                compact={compactAccountMenu}
+                compact={compactAccountMenu && !isParent}
                 open={isDropdownOpen}
                 onToggle={() =>
                   setIsDropdownOpen(previous => !previous)

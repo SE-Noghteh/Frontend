@@ -44,8 +44,8 @@ export function HomeActions({items,loading,error,firstTime,starter}:{items:HomeI
 }
 export function HomeDeadlines({items,loading,error,calendar}:{items:HomeDeadline[];loading:boolean;error:boolean;calendar:string}) {
   const rows=upcomingDeadlines(items);
-  return <HomePanel title="مهلت‌های پیش‌رو" icon={CalendarDays} link={{label:"تقویم (آزمایشی)",to:calendar}}>{rows.length?<ul className="dh-list dh-deadlines">{rows.map(x=><li key={x.key}><Link to={x.to}><span className="dh-day"><CalendarDays size={14}/><small>{formatJalaliDate(dayKey(x.date))}</small></span><span className="dh-row-text"><strong>{x.title}</strong><small>{x.label}</small></span><ChevronLeft size={15}/></Link></li>)}</ul>:<p className="dh-empty">{loading?"در حال دریافت زمان‌بندی...":error?"مهلت‌ها به‌طور کامل دریافت نشدند.":"مهلت پیش‌رویی در همکاری‌های شما ثبت نشده است."}</p>}</HomePanel>;
+  return <HomePanel title="مهلت‌های پیش‌رو" icon={CalendarDays} link={{label:"تقویم",to:calendar}}>{rows.length?<ul className="dh-list dh-deadlines">{rows.map(x=><li key={x.key}><Link to={x.to}><span className="dh-day"><CalendarDays size={14}/><small>{formatJalaliDate(dayKey(x.date))}</small></span><span className="dh-row-text"><strong>{x.title}</strong><small>{x.label}</small></span><ChevronLeft size={15}/></Link></li>)}</ul>:<p className="dh-empty">{loading?"در حال دریافت زمان‌بندی...":error?"مهلت‌ها به‌طور کامل دریافت نشدند.":"مهلت پیش‌رویی در همکاری‌های شما ثبت نشده است."}</p>}</HomePanel>;
 }
-export function HomeLoadNotice({error,refreshing,onRetry}:{error:boolean;refreshing:boolean;onRetry:()=>void}) {
-  return error?<div className="dh-notice" role="alert"><span>بخشی از اطلاعات دریافت نشد. اطلاعات ناموجود با خط تیره نمایش داده می‌شوند.</span><button type="button" onClick={onRetry}>تلاش مجدد</button></div>:refreshing?<div className="dh-refresh" role="status">در حال به‌روزرسانی اطلاعات...</div>:null;
+export function HomeLoadNotice({error,onRetry}:{error:boolean;refreshing:boolean;onRetry:()=>void}) {
+  return error?<div className="dh-notice" role="alert"><span>بخشی از اطلاعات دریافت نشد. اطلاعات ناموجود با خط تیره نمایش داده می‌شوند.</span><button type="button" onClick={onRetry}>تلاش مجدد</button></div>:null;
 }

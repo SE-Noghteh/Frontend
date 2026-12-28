@@ -16,7 +16,8 @@ import type { ReactNode } from "react";
 const filters: { value: FinanceFilter; label: string }[] = [
   { value: "all", label: "همه" },
   { value: "paid", label: "پرداخت‌های ثبت‌شده" },
-  { value: "released", label: "مبالغ آزادشده" },
+  { value: "released", label: "واریزها و آزادسازی‌ها" },
+  { value: "withdrawal", label: "برداشت‌های مرتبط" },
   { value: "held", label: "در امانت" },
   { value: "pending", label: "در انتظار" },
   { value: "simulated", label: "پرداخت‌های آزمایشی" },
@@ -56,6 +57,7 @@ export function ParentFinance({ parentId }: { parentId: number }) {
   const record = rows.find(row => row.key === recordId);
   const childFor = (id: number) => data?.children.find(c => c.id === id);
   const incomplete = selected.some(c => c.incomplete);
+  const ledgerUnavailable = selected.some(c => c.transactions === undefined);
   const header = <PageHeader breadcrumb={[{label:"داشبورد",to:"/parent/dashboard"},{label:"مالی"}]} title="مالی" subtitle="اطلاعات مالی همکاری‌های فرزندان؛ فقط مشاهده"/>;
 
   if (!data) return <div className="flex flex-col gap-5">
@@ -86,6 +88,7 @@ export function ParentFinance({ parentId }: { parentId: number }) {
     <div className="flex flex-col gap-3">
       <TabPills tabs={childTabs} value={selectedChild} onChange={v=>update({financeChild:v==="all"?null:v,financeRecord:null})} ariaLabel="انتخاب فرزند" variant="filter" filterColor="green"/>
       <TabPills tabs={filters} value={selectedFilter} onChange={v=>update({financeFilter:v==="all"?null:v,financeRecord:null})} ariaLabel="نوع رکورد مالی" variant="filter" filterColor="green"/>
+      {selectedFilter === "withdrawal" && <p className="text-caption text-text-secondary">{ledgerUnavailable ? "دسترسی به بخشی از برداشت‌های مرتبط برقرار نیست. " : ""}فقط برداشت‌های دارای قرارداد مرتبط قابل نمایش هستند؛ تاریخچه کامل کیف پول فرزند در دسترس نیست.</p>}
     </div>
     {visible.length ? <div className="flex flex-col gap-3">
       {visible.map(row => {
@@ -109,7 +112,7 @@ export function ParentFinance({ parentId }: { parentId: number }) {
       })}
     </div> : <SectionCard><div className="flex flex-col items-center gap-3 py-12 text-center">
       <span className="grid size-14 place-items-center rounded-2xl bg-green-7 text-green-2"><Wallet size={26}/></span>
-      <h2 className="text-body font-bold">{incomplete ? "رکورد مالی قابل نمایش دریافت نشد" : !data.children.length ? "هنوز فرزندی متصل نیست" : "هنوز رکورد مالی قابل نمایش نیست"}</h2>
+      <h2 className="text-body font-bold">{selectedFilter === "withdrawal" && ledgerUnavailable ? "اطلاعات برداشت در دسترس نیست" : incomplete ? "رکورد مالی قابل نمایش دریافت نشد" : !data.children.length ? "هنوز فرزندی متصل نیست" : "هنوز رکورد مالی قابل نمایش نیست"}</h2>
       {selectedChild !== "all" || selectedFilter !== "all" ? <Button color="green" variant="text" onClick={()=>update({financeFilter:null,financeChild:null})}>پاک کردن فیلترها</Button> : null}
     </div></SectionCard>}
   </div>;

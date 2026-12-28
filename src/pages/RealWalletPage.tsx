@@ -93,10 +93,10 @@ function WalletContent({ role, token }: { role: FinanceRole; token: ReturnType<t
   const totals = summary.data;
   const balance = employer ? totals?.available_toman : totals?.available_to_withdraw_toman;
   const stats = [
-    { label: employer ? "موجودی کیف پول" : "قابل برداشت", value: balance, caption: "تومان", icon: Wallet, tone: "slate" as const },
+    { label: employer ? "موجودی کیف پول" : "قابل برداشت", value: balance, caption: "تومان", icon: Wallet, tone: employer ? "slate" as const : "pink" as const },
     { label: "در امانت", value: employer ? totals?.held_toman : totals?.held_for_active_contracts_toman, caption: "تومان", icon: ShieldCheck, tone: "ocean" as const },
-    { label: employer ? "آزادشده" : "کل درآمد", value: employer ? totals?.released_toman : totals?.earned_total_toman, caption: "تومان", icon: ArrowLeftRight, tone: "green" as const },
-    { label: employer ? "عودت‌شده" : "برداشت در انتظار", value: employer ? totals?.refunded_toman : totals?.pending_withdrawal_toman, caption: "تومان", icon: RefreshCcw, tone: "olive" as const },
+    { label: employer ? "آزادشده" : "کل درآمد", value: employer ? totals?.released_toman : totals?.earned_total_toman, caption: "تومان", icon: ArrowLeftRight, tone: employer ? "green" as const : "peachLight" as const },
+    { label: employer ? "عودت‌شده" : "برداشت در انتظار", value: employer ? totals?.refunded_toman : totals?.pending_withdrawal_toman, caption: "تومان", icon: RefreshCcw, tone: employer ? "olive" as const : "gray" as const },
   ];
 
   async function run(operation: () => Promise<void>, refresh = false) {
@@ -213,7 +213,7 @@ function WalletContent({ role, token }: { role: FinanceRole; token: ReturnType<t
     {summary.isError && <p role="alert">موجودی دریافت نشد. <Button variant="text" onClick={() => void summary.refetch()}>تلاش مجدد</Button></p>}
     {notice && <p role="status" className="finance-message">{notice}</p>}
     {mutationError && !modal && <p role="alert" className="finance-message">{mutationError}</p>}
-    <WalletViewTabs tabs={views.filter(tab => employer || tab.value !== "invoices")} value={view} onChange={changeView} />
+    <WalletViewTabs palette={employer ? "green" : "peach"} tabs={views.filter(tab => employer || tab.value !== "invoices")} value={view} onChange={changeView} />
     {view === "transactions" && <TabPills variant="filter" filterColor={employer ? "green" : "peach"} tabs={filters.filter(item => employer || !["top_up", "publication_fee"].includes(item.value))}
       value={filter} onChange={next => { setFilter(next); }} ariaLabel="فیلتر تراکنش‌ها" />}
     {!token ? <p role="alert">ابتدا وارد حساب خود شوید.</p> : query.isPending ? <p role="status">در حال دریافت اطلاعات مالی…</p> : query.isError ?
@@ -247,7 +247,7 @@ function WalletContent({ role, token }: { role: FinanceRole; token: ReturnType<t
         <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run(async () => setReport(await financeReport(role, listView, row.id)))}>گزارش چاپی</Button>
       </div>} />)}
     {(view === listView && list.isSuccess && !rows.length || view === "withdrawals" && withdrawals.isSuccess && !withdrawalRows.length)
-      && <WalletEmpty icon={Wallet} title="سابقه‌ای در این صفحه وجود ندارد" />}
+      && <WalletEmpty palette={employer ? "green" : "peach"} icon={Wallet} title="سابقه‌ای در این صفحه وجود ندارد" />}
     {view !== "cards" && paged.hasNextPage && <div className="flex justify-center">
       <button type="button" className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-5 py-2 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 disabled:cursor-not-allowed disabled:opacity-50" disabled={paged.isFetching} aria-busy={paged.isFetchingNextPage} onClick={() => void paged.fetchNextPage()}>
         <Plus size={16} strokeWidth={1.7} aria-hidden="true" />

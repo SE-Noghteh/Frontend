@@ -8,10 +8,11 @@ export type WalletStat = {
   amount: string;
   caption?: string;
   icon: LucideIcon;
-  tone: "pink" | "ocean" | "gray" | "slate" | "green" | "olive";
+  tone: "pink" | "ocean" | "gray" | "slate" | "green" | "olive" | "peachLight";
 };
 
 const statColors = {
+  peachLight: ["bg-peach-8", "var(--color-peach-3)"],
   pink: ["bg-peach-7", "var(--color-peach-3)"],
   ocean: ["bg-[#D8E5EB]", "#36617A"],
   gray: ["bg-charcoal-4", "var(--color-charcoal-2)"],
@@ -22,9 +23,9 @@ const statColors = {
 
 const surface = "rounded-2xl bg-white p-4 shadow-sm sm:p-5";
 
-export function WalletStats({ stats, employer }: { stats: WalletStat[]; employer: boolean }) {
+export function WalletStats({ stats }: { stats: WalletStat[]; employer: boolean }) {
   return (
-    <div className={cn("grid grid-cols-1 gap-3", employer ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3")}>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map(({ label, amount, caption, icon: Icon, tone }) => {
         const [background, stroke] = statColors[tone];
         return (
@@ -47,22 +48,25 @@ export function WalletStats({ stats, employer }: { stats: WalletStat[]; employer
   );
 }
 
-export function WalletViewTabs<T extends string>({ tabs, value, onChange }: {
+export function WalletViewTabs<T extends string>({ tabs, value, onChange, palette = "green" }: {
+  palette?: "green" | "peach";
   tabs: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
 }) {
   return (
     <div className="w-fit max-w-full overflow-x-auto" role="group" aria-label="بخش مالی">
-      <div className="relative flex w-max items-center gap-5 border-b border-green-7 sm:gap-7">
+      <div className={cn("relative flex w-max items-center gap-5 border-b sm:gap-7", palette === "peach" ? "border-peach-7" : "border-green-7")}>
         {tabs.map(tab => (
           <button type="button" key={tab.value} aria-pressed={tab.value === value} onClick={() => onChange(tab.value)}
             className={cn(
               "relative min-h-11 shrink-0 whitespace-nowrap px-1.5 pt-2 pb-3 text-label font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring",
-              tab.value === value ? "font-bold text-green-2" : "text-text-secondary hover:text-green-3",
+              tab.value === value
+                ? cn("font-bold", palette === "peach" ? "text-peach-2" : "text-green-2")
+                : cn("text-text-secondary", palette === "peach" ? "hover:text-peach-3" : "hover:text-green-3"),
             )}>
             {tab.label}
-            {tab.value === value && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-green-3" />}
+            {tab.value === value && <span aria-hidden="true" className={cn("absolute inset-x-0 bottom-0 h-[3px] rounded-full", palette === "peach" ? "bg-peach-3" : "bg-green-3")} />}
           </button>
         ))}
       </div>
@@ -97,14 +101,15 @@ export function WalletEntry({ title, badge, tone = "info", description, amount, 
   );
 }
 
-export function WalletEmpty({ icon: Icon, title, children }: {
+export function WalletEmpty({ icon: Icon, title, children, palette = "green" }: {
+  palette?: "green" | "peach";
   icon: LucideIcon;
   title: string;
   children?: ReactNode;
 }) {
   return (
     <section className={`${surface} flex min-h-60 flex-col items-center justify-center gap-4 text-center`}>
-      <span className="grid size-16 place-items-center rounded-xl bg-green-7 text-green-2"><Icon size={28} /></span>
+      <span className={cn("grid size-16 place-items-center rounded-xl", palette === "peach" ? "bg-peach-7 text-peach-2" : "bg-green-7 text-green-2")}><Icon size={28} /></span>
       <h2 className="font-bold">{title}</h2>
       {children}
     </section>

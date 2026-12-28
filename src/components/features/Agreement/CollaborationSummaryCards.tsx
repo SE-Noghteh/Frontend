@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
-export function CollaborationProgress({ approved, total }: { approved: number; total: number }) {
+export function CollaborationProgress({ approved, total }: { approved?: number; total: number }) {
   return <div className="ag-management-progress">
     <div className="ag-percent">
-      <div><span>پیشرفت پروژه</span><b>{Math.round(approved / total * 100).toLocaleString("fa-IR")}٪</b></div>
-      <progress aria-label="پیشرفت پروژه" max={total} value={approved}/>
+      <div><span>پیشرفت پروژه</span><b>{approved === undefined ? "—" : Math.round(Math.max(0, Math.min(approved, total)) / Math.max(1, total) * 100).toLocaleString("fa-IR") + "٪"}</b></div>
+      <progress aria-label="پیشرفت پروژه" max={Math.max(1,total)} value={approved === undefined ? undefined : Math.max(0, Math.min(approved,total))}/>
     </div>
   </div>;
 }
