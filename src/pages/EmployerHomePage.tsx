@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 import { BriefcaseBusiness, ClipboardList, FileCheck, Megaphone, Plus, Wallet, ShieldCheck, GraduationCap } from "lucide-react";
 import { useEmployerProfile } from "@/hooks/useEmployerProfile";
-import { getEmployerAccessToken, getEmployerPostings, getPublicationQuote } from "@/services/Employer/postingApi";
+import { getEmployerAccessToken, getEmployerPostings } from "@/services/Employer/postingApi";
+import { getHomeWalletBalance } from "@/services/Finance/homeFinanceApi";
 import { getEmployerApplicationSummaries } from "@/services/Employer/applicationApi";
 import { getEmployerAgreements } from "@/services/Employer/agreementApi";
 import { summaryToAd } from "@/services/Employer/postingView";
@@ -20,7 +21,7 @@ export default function EmployerHomePage(){
   const postings=useQuery({queryKey:["employer-home-postings",token],queryFn:()=>getEmployerPostings(token??undefined),enabled:!!token,retry:false,refetchOnMount:"always",refetchInterval:15000});
   const applications=useQuery({queryKey:["employer-application-summaries",token],queryFn:({signal})=>getEmployerApplicationSummaries(token,signal),enabled:!!token,retry:false,refetchOnMount:"always",refetchInterval:10000});
   const contracts=useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:!!token,retry:false,refetchOnMount:"always",refetchInterval:10000});
-  const wallet=useQuery({queryKey:["employer-home-wallet",token],queryFn:()=>getPublicationQuote(token??undefined),enabled:!!token,retry:false,refetchOnMount:"always",refetchInterval:15000});
+  const wallet=useQuery({queryKey:["employer-home-wallet",token],queryFn:({signal})=>getHomeWalletBalance("employer",token,signal),enabled:!!token,retry:false,refetchOnMount:"always",refetchInterval:15000});
   if(!token) return <Navigate to={loginDestination("employer")} replace/>;
   const ads=postings.data??[];
   const agreements=contracts.data??[];
@@ -44,12 +45,12 @@ export default function EmployerHomePage(){
   const firstTime=postings.isSuccess&&applications.isSuccess&&contracts.isSuccess&&!ads.length&&!agreements.length&&!pending.length;
   const queries=[postings,applications,contracts,wallet];
   const latest:HomeItem[]=[...ads].sort((a,b)=>(b.created_at??"").localeCompare(a.created_at??"")).slice(0,5).map(a=>({key:String(a.id),title:a.title,subtitle:a.opportunity_type==="internship"?"فرصت کارآموزی":"فرصت کاری",to:postingUrl(a.id,a.opportunity_type),badge:applications.isSuccess?`${numberText(pendingGroups.get(a.id)??0)} جدید`:undefined,icon:a.opportunity_type==="internship"?GraduationCap:Megaphone,tone:"green"}));
-  const balance=wallet.isSuccess&&Number.isFinite(wallet.data.wallet_balance_toman)?wallet.data.wallet_balance_toman:undefined;
+  const balance=wallet.isSuccess?wallet.data:undefined;
   return <div className="dh-home">
     <HomeHero role="employer" name={profile.name} firstTime={firstTime} subtitle={firstTime?"اولین آگهی خود را منتشر کنید و متقاضیان را بررسی کنید.":"آگهی‌ها، متقاضیان و همکاری‌های خود را از یک‌جا مدیریت کنید."} primary={{label:"ثبت آگهی جدید",to:"/employer/ads/create"}} secondary={{label:"مشاهده آگهی‌های من",to:"/employer/ads"}}/>
     <HomeLoadNotice error={queries.some(q=>q.isError)} refreshing={queries.some(q=>q.isFetching)} onRetry={()=>queries.forEach(q=>void q.refetch())}/>
     <HomeStats stats={[
-      {label:"موجودی کیف پول",value:countText(balance),caption:balance===undefined?"موجودی دریافت نشده است":"تومان · موجودی فعلی",icon:Wallet,tone:"green",to:"/employer/wallet"},
+      {label:"موجودی کیف پول",value:countText(balance),caption:wallet.isPending?"در حال دریافت موجودی...":balance===undefined?"موجودی دریافت نشده است":"تومان · موجودی فعلی",icon:Wallet,tone:"green",to:"/employer/wallet"},
       {label:"آگهی‌های فعال",value:countText(postings.isSuccess&&contracts.isSuccess?openAds.length:undefined),caption:"در حال دریافت درخواست",icon:Megaphone,tone:"blue",to:"/employer/ads"},
       {label:"همکاری فعال",value:countText(contracts.isSuccess?active.length:undefined),caption:"توافق‌ها و همکاری‌های جاری",icon:BriefcaseBusiness,tone:"gray",to:"/employer/collabs"},
       {label:"درخواست‌های جدید",value:countText(applications.isSuccess?pending.length:undefined),caption:"در انتظار بررسی شما",icon:ClipboardList,tone:"green",to:"/employer/ads"},

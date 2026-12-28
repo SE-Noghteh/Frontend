@@ -17,12 +17,14 @@ export function financeDate(value?: string) {
 export const childName = (child?: ParentChild) => child ? [child.first_name, child.last_name].filter(Boolean).join(" ") || "فرزند" : "فرزند";
 export const isInternship = (c: ParentFinanceContract) => c.agreement.opportunity_type === "internship";
 export const isSimulated = (c: ParentFinanceContract) => normalized(c.agreement.payment_status) === "simulated";
-export const contractAmount = (c: ParentFinanceContract) => amounts(c.agreement.amount_toman) ?? amounts(c.agreement.work?.terms?.amount_toman) ?? amounts(c.agreement.terms?.amount_toman);
-export const heldAmount = (c: ParentFinanceContract) => isSimulated(c) && positive(c.agreement.held_amount_toman) ? undefined : amounts(c.agreement.held_amount_toman);
+export const contractAmount = (c: ParentFinanceContract) => amounts(c.statement?.agreed_total_toman) ?? amounts(c.agreement.amount_toman) ?? amounts(c.agreement.work?.terms?.amount_toman) ?? amounts(c.agreement.terms?.amount_toman);
+export const heldAmount = (c: ParentFinanceContract) => amounts(c.statement?.held_toman) ?? (isSimulated(c) && positive(c.agreement.held_amount_toman) ? undefined : amounts(c.agreement.held_amount_toman));
 export function releasedAmount(c: ParentFinanceContract): number | undefined {
   if (isInternship(c)) return 0; // Different workflow: internships are reported as payouts.
   const work = c.agreement.work;
-  if (isSimulated(c)) return 0; // Test payments do not contribute to actual releases.
+  const statementTotal = amounts(c.statement?.released_toman);
+  if (statementTotal !== undefined) return statementTotal;
+  if (isSimulated(c)) return 0; // Legacy test contracts do not establish actual releases.
   const total = amounts(work?.released_toman);
   if (total !== undefined) return total;
   const parts = work?.deliveries;
@@ -54,6 +56,7 @@ export function sumMetric(contracts: ParentFinanceContract[], metric: (a: Parent
 export const statusLabel = (s?: string) => ({
   pending: "در انتظار", not_started: "شروع نشده", unpaid: "پرداخت نشده", not_funded: "تأمین نشده", not_applicable: "بدون پرداخت",
   funded: "تأمین شده", held: "در امانت", paid: "پرداخت ثبت‌شده", paid_out: "پرداخت ثبت‌شده", released: "آزادشده",
+  processing: "در حال انجام", requested: "درخواست شده", rejected: "رد شده", reversed: "برگشت خورده", refunded: "عودت داده شده", credited: "ثبت در کیف پول",
   completed: "تکمیل شده", in_progress: "در جریان", scheduled: "زمان‌بندی شده", simulated: "آزمایشی",
   requires_reconciliation: "نیازمند بررسی", failed: "ناموفق", cancelled: "لغو شده", expired: "منقضی‌شده",
   awaiting_employer_payment: "منتظر پرداخت کارفرما", awaiting_work_funding: "منتظر تأمین اعتبار",
@@ -81,9 +84,16 @@ export function financeRows(contracts: ParentFinanceContract[]): FinanceRow[] {
   for (const contract of contracts) {
     const a = contract.agreement;
     const add = (suffix: string, value: Omit<FinanceRow, "key" | "contract">) => rows.push({ key: `${a.id}-${suffix}`, contract, ...value });
+    const transactions = contract.transactions ?? [];
+    const hasRelease = transactions.some(t => t.type === "release" && ["completed", "paid", "released", "credited", "paid_out"].includes(normalized(t.status)));
+    for (const transaction of transactions) {
+      const state = normalized(transaction.status);
+      const tone = ["completed", "paid", "released", "credited", "paid_out"].includes(state) ? "success" : ["failed", "rejected"].includes(state) ? "error" : ["processing", "pending", "requested"].includes(state) ? "info" : "neutral";
+      add(`transaction-${transaction.id}`, { kind:"transaction", filter:transaction.type === "withdrawal" ? "withdrawal" : "released", label:transaction.type === "withdrawal" ? "برداشت مرتبط با همکاری" : "واریز ثبت‌شده در کیف پول", status:statusLabel(transaction.status), tone, amount:transaction.amount_toman, date:transaction.settled_at ?? transaction.created_at, transaction });
+    }
     // Keep an explicit test-payment record visible, but do not present its
     // contract amount, schedule or release as a confirmed actual payment.
-    if (isSimulated(contract)) {
+    if (isSimulated(contract) && !contract.statement) {
       add("simulated", { kind:"simulated", filter:"simulated", label:"مبلغ قرارداد", status:"پرداخت آزمایشی", tone:"neutral", amount:contractAmount(contract) });
       continue;
     }
@@ -109,16 +119,17 @@ export function financeRows(contracts: ParentFinanceContract[]): FinanceRow[] {
       const releases = (a.payment_status !== "simulated" && Array.isArray(a.work?.deliveries) ? a.work.deliveries : []).filter(p => Number.isSafeInteger(p.version) && p.version > 0 && positive(p.released_toman));
       const unique = [...new Map(releases.map(p => [p.version,p])).values()];
       const total = releasedAmount(contract);
-      if (positive(total) && (!unique.length || unique.reduce((sum,p)=> sum + p.released_toman!,0) !== total)) {
+      if (!hasRelease && positive(total) && (!unique.length || unique.reduce((sum,p)=> sum + p.released_toman!,0) !== total)) {
         add("release-total", { kind:"release", filter:"released", label:"جمع مبلغ آزادشده", status:"آزادشده", tone:"success", amount:total, date:a.work?.completed_at });
-      } else {
+      } else if (!hasRelease) {
         for (const release of unique) add(`release-${release.version}`, { kind:"release", filter:"released", label:`آزادسازی مرحله ${release.version.toLocaleString("fa-IR")}`, status:"آزادشده", tone:"success", amount:release.released_toman, date:release.approved_at, release });
       }
-      if (a.status === "awaiting_work_funding" && positive(a.work?.funding_shortfall_toman)) add("shortfall", { kind:"shortfall", filter:"pending", label:"کسری تأمین اعتبار", status:"منتظر تأمین اعتبار کارفرما", tone:"warning", amount:a.work.funding_shortfall_toman, date:a.payment_deadline });
+      const shortfall = amounts(contract.statement?.remaining_to_fund_toman) ?? amounts(a.work?.funding_shortfall_toman);
+      if (a.status === "awaiting_work_funding" && positive(shortfall)) add("shortfall", { kind:"shortfall", filter:"pending", label:"کسری تأمین اعتبار", status:"منتظر تأمین اعتبار کارفرما", tone:"warning", amount:shortfall, date:a.payment_deadline });
       else if (a.status === "awaiting_employer_payment" && a.payment_status !== "simulated" && positive(contractAmount(contract))) add("funding", {kind:"funding",filter:"pending",label:"تأمین مبلغ قرارداد",status:"در انتظار پرداخت کارفرما",tone:"warning",amount:contractAmount(contract),date:a.payment_deadline});
     }
     const s = contract.settlement;
-    if (!s) continue;
+    if (!s || hasRelease) continue;
     const amount = amounts(s.seeker_amount_toman);
     const settlementStatus = normalized(s.status);
     // The internship schedule is authoritative for paid amounts. Avoid a
@@ -133,6 +144,16 @@ export function matchesFinanceFilter(row: FinanceRow, filter: FinanceFilter) { r
 export function moneyTimeline(row: FinanceRow): TimelineStep[] {
   const a = row.contract.agreement, s = row.contract.settlement, part = row.installment;
   const steps: TimelineStep[] = [];
+  if (row.transaction) {
+    const transaction = row.transaction;
+    const events = transaction.timeline ?? [];
+    if (events.length) return events.map(event => {
+      const status = normalized(event.status);
+      const label = ({ release:"آزادسازی مبلغ", withdrawal:"برداشت", escrow:"امانت", refund:"برگشت مبلغ", credit:"ثبت واریز", debit:"ثبت برداشت" } as Record<string,string>)[normalized(event.kind)] ?? "رویداد مالی";
+      return { label, date:financeDate(event.created_at), hint:statusLabel(event.status), state:["completed","paid","released","credited","paid_out"].includes(status)?"done":["failed","rejected"].includes(status)?"failed":"current" };
+    });
+    return [{ label:row.label, date:financeDate(transaction.settled_at ?? transaction.created_at), hint:row.status, state:["completed","paid","released","credited","paid_out"].includes(normalized(transaction.status))?"done":["failed","rejected"].includes(normalized(transaction.status))?"failed":"current" }];
+  }
   if (row.filter === "simulated") return [{label:"وضعیت پرداخت آزمایشی",state:"current",hint:"واریز واقعی برای این رکورد تأیید نشده است."}];
   if (part) {
     steps.push({ label:"تأمین قسط", state:part.funding_status==="simulated"?"upcoming":funded(part.funding_status)||(!part.funding_status&&!!part.funded_at)?"done":part.funding_status==="failed"?"failed":"current", date:part.funding_status==="simulated"?undefined:financeDate(part.funded_at), hint:part.due_at ? "موعد تأمین: " + (financeDate(part.due_at)??"—") : statusLabel(part.funding_status) });

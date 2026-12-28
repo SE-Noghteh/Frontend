@@ -20,7 +20,7 @@ function DateRow({ label, value }: { label: string; value?: string }) { return <
 export function ParentFinanceDetail({ row, child, backHref, onBack }: { row: FinanceRow; child?: ParentChild; backHref: string; onBack: () => void }) {
   const c = row.contract, a = c.agreement, part = row.installment, s = c.settlement;
   const steps = moneyTimeline(row);
-  const heading = row.filter === "simulated" ? "جزئیات پرداخت آزمایشی" : row.kind === "release" ? "جزئیات آزادسازی" : row.kind === "installment" ? "جزئیات قسط" : row.kind === "held" ? "جزئیات امانت" : row.kind === "shortfall" ? "جزئیات تأمین اعتبار" : row.kind === "settlement" ? "جزئیات تسویه" : "جزئیات پرداخت";
+  const heading = row.transaction ? (row.transaction.type === "withdrawal" ? "جزئیات برداشت" : "جزئیات واریز") : row.filter === "simulated" ? "جزئیات پرداخت آزمایشی" : row.kind === "release" ? "جزئیات آزادسازی" : row.kind === "installment" ? "جزئیات قسط" : row.kind === "held" ? "جزئیات امانت" : row.kind === "shortfall" ? "جزئیات تأمین اعتبار" : row.kind === "settlement" ? "جزئیات تسویه" : "جزئیات پرداخت";
   return <div className="flex min-w-0 flex-col gap-5">
     <PageHeader breadcrumb={[{label:"مالی", to:backHref},{label:heading}]} title={heading} subtitle={a.title + " · " + childName(child)}
       action={<Button color="green" variant="text" onClick={onBack}>بازگشت به مالی</Button>}/>
@@ -35,6 +35,7 @@ export function ParentFinanceDetail({ row, child, backHref, onBack }: { row: Fin
           <SummaryRow label="مبلغ قرارداد" value={money(contractAmount(c))}/>
           <SummaryRow label="وضعیت قرارداد" value={statusLabel(a.status)}/>
           <SummaryRow label="وضعیت پرداخت قرارداد" value={a.payment_status ? statusLabel(a.payment_status) : undefined}/>
+          {row.transaction && <><SummaryRow label="نوع تراکنش" value={row.transaction.type === "withdrawal" ? "برداشت" : "واریز"}/><DateRow label="تاریخ ثبت" value={row.transaction.created_at}/><DateRow label="تاریخ تسویه" value={row.transaction.settled_at}/></>}
           {row.kind==="simulated" && <><DateRow label="تاریخ ایجاد قرارداد" value={a.created_at}/><DateRow label="آخرین به‌روزرسانی قرارداد" value={a.updated_at}/></>}
           {row.release && <><SummaryRow label="مرحله تحویل" value={row.release.version.toLocaleString("fa-IR")}/><DateRow label="تاریخ تأیید مرحله" value={row.release.approved_at}/></>}
           {part && <>
@@ -54,6 +55,7 @@ export function ParentFinanceDetail({ row, child, backHref, onBack }: { row: Fin
           </>}
         </dl>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-4"><span className="text-label font-bold">{row.kind==="simulated" ? "مبلغ قرارداد" : "مبلغ "+row.label}</span><strong className="text-card-title text-green-2">{money(row.amount) ?? "نامشخص"}</strong></div>
+        {row.transaction && <p className="mt-3 text-caption leading-6 text-text-secondary">این وضعیت از داده ثبت‌شده در سرویس مالی است و تأیید انتقال بانکی واقعی محسوب نمی‌شود.</p>}
         {row.filter==="simulated" && <p className="mt-3 text-caption leading-6 text-text-secondary">این رکورد آزمایشی است و مبلغ آن به مجموع پرداخت‌های واقعی اضافه نمی‌شود.</p>}
       </SectionCard>
       <SectionCard title="مسیر مبلغ" icon={<ArrowLeftRight size={17}/>}>
@@ -63,6 +65,14 @@ export function ParentFinanceDetail({ row, child, backHref, onBack }: { row: Fin
     <SectionCard title="اطلاعات مالی قرارداد">
       <dl className="grid gap-x-8 md:grid-cols-2">
         <SummaryRow label="مبلغ فعلی در امانت" value={money(heldAmount(c))}/>
+        {c.statement && <>
+          <SummaryRow label="مبلغ تأمین‌شده" value={money(c.statement.funded_toman)}/>
+          <SummaryRow label="مبلغ تأییدشده" value={money(c.statement.approved_amount_toman)}/>
+          <SummaryRow label="مبلغ عودت داده‌شده" value={money(c.statement.refunded_toman)}/>
+          <SummaryRow label="کسری تأمین اعتبار" value={money(c.statement.remaining_to_fund_toman)}/>
+          <SummaryRow label="وضعیت تأمین مالی" value={c.statement.funding_status ? statusLabel(c.statement.funding_status) : undefined}/>
+          <SummaryRow label="وضعیت تسویه مالی" value={c.statement.settlement_status ? statusLabel(c.statement.settlement_status) : undefined}/>
+        </>}
         {!isInternship(c) && <SummaryRow label="جمع آزادشده همکاری" value={money(releasedAmount(c))}/>}
         {c.schedule && row.kind!=="simulated" && <>
           <SummaryRow label="شیوه پرداخت کمک‌هزینه" value={paymentModeLabel(c.schedule.mode)}/>

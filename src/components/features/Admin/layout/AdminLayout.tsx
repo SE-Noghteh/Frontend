@@ -1,3 +1,4 @@
+import { useDashboardScrollTop } from "@/hooks/useDashboardScrollTop";
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
@@ -49,6 +50,7 @@ function getActiveKey(pathname: string): string {
 }
 
 export function AdminLayout() {
+  useDashboardScrollTop();
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
