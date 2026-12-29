@@ -23,7 +23,7 @@ const statColors = {
 
 const surface = "rounded-2xl bg-white p-4 shadow-sm sm:p-5";
 
-export function WalletStats({ stats }: { stats: WalletStat[]; employer: boolean }) {
+export function WalletStats({ stats }: { stats: WalletStat[] }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map(({ label, amount, caption, icon: Icon, tone }) => {
@@ -116,14 +116,46 @@ export function WalletEmpty({ icon: Icon, title, children, palette = "green" }: 
   );
 }
 
-export function WalletBankPanel({ icon: Icon, children, action }: { icon: LucideIcon; children: ReactNode; action: ReactNode }) {
+export function WalletBankPanel({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <section className={surface}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-bold"><Icon size={20} />کارت‌ها و حساب‌های بانکی</h2>
-        {action}
-      </div>
-      {children}
+    <section className={`${surface} min-w-0`}>
+      <h2 className="mb-4 flex items-center gap-2 font-bold"><Icon size={20} />کارت‌ها و حساب‌های بانکی</h2>
+      <div className="grid gap-4 md:grid-cols-2">{children}</div>
     </section>
+  );
+}
+
+export function WalletBankCard({ bankName, holder, number, kind, isDefault, status, actions }: {
+  bankName?: string;
+  holder: string;
+  number: string;
+  kind: "card" | "iban";
+  isDefault: boolean;
+  status: string;
+  actions: ReactNode;
+}) {
+  const kindLabel = kind === "iban" ? "شماره شبا" : "کارت بانکی";
+
+  return (
+    <article className="min-w-0 overflow-hidden rounded-2xl border border-border-soft">
+      <div className={cn(
+        "flex min-h-36 flex-col justify-between gap-4 p-4",
+        isDefault ? "bg-blue text-white" : "bg-green-8 text-text-primary",
+      )}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="break-words text-label font-bold">{bankName || kindLabel}</h3>
+            {bankName && <p className="mt-1 text-caption">{kindLabel}</p>}
+          </div>
+          {isDefault && <span className="rounded-md bg-green-8 px-2 py-1 text-caption font-medium text-green-2">پیش‌فرض</span>}
+        </div>
+        <bdi dir="ltr" className="self-end break-all text-base font-bold tracking-wider tabular-nums">{number}</bdi>
+        <p className="break-words text-caption">{holder}</p>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3">
+        <span className="text-caption text-text-secondary">{status}</span>
+        <div className="flex flex-wrap items-center gap-1">{actions}</div>
+      </div>
+    </article>
   );
 }

@@ -1,4 +1,5 @@
 import { workNegotiating } from "@/services/Collaboration/workApi";
+import { internshipAtStart, internshipInWorkspace, internshipWorkspaceUrl, unpaidInternshipStartLabel } from "@/features/internship/workspaceRoute";
 import type { SeekerApplicationView } from "@/hooks/useSeekerCollaboration";
 import type { StatusTone } from "@/components/ui/StatusChip";
 import type { TimelineStep } from "@/utils/buildRequestTimeline";
@@ -15,13 +16,21 @@ export interface RequestPresentation {
 }
 
 /** A request is a history record; the server's contract status determines its next step. */
-export function presentRequest(request: SeekerApplicationView, internship = request.opportunityType === "internship"): RequestPresentation {
+export function presentRequest(request: SeekerApplicationView, internship = request.opportunityType === "internship", unpaid = false): RequestPresentation {
   const status = request.contractStatus;
   const id = request.collabId && /^[1-9]\d*$/.test(request.collabId) ? request.collabId : undefined;
   const agreementAction = id ? { to: internship ? `/seeker/agreements/${id}` : `/seeker/agreements/work/${id}`, label: "ورود به تنظیم قرارداد" } : undefined;
   // The existing server-backed contract detail supports both work and internship.
   const executionAction = id ? { to: internship ? `/seeker/collabs/${id}` : `/seeker/collabs/work/${id}`, label: internship ? "مشاهده کارآموزی" : "مشاهده همکاری" } : undefined;
 
+  if (internship && unpaid && id && status && internshipInWorkspace(status, true)) {
+    const action = { to: internshipWorkspaceUrl("seeker", request.sourceOpportunityId, id), label: "پیگیری کارآموزی" };
+    if (status === "completed") return { stage: "completed", label: "دوره کارآموزی پایان یافت", tone: "success", action };
+    if (status === "in_progress") return { stage: "confirmed", label: "کارآموزی در حال انجام است", tone: "success", action };
+    if (internshipAtStart(status) || status === "scheduled") {
+      return { stage: "confirmed", label: unpaidInternshipStartLabel(status), tone: "warning", action };
+    }
+  }
   if (status === "job_seeker_rejected" || status === "parent_rejected") {
     const label = status === "parent_rejected" ? "قرارداد توسط والد رد شد" : "شرایط قرارداد را نپذیرفتید";
     return { stage: "rejected", label, tone: "error", title: label, description: "فرایند تنظیم این قرارداد پایان یافته است." };

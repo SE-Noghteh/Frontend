@@ -1,3 +1,30 @@
-import { Check, ClipboardList, PenLine } from "lucide-react";
+import { Check, ClipboardList, PenLine, ShieldCheck } from "lucide-react";
 import "./agreementStudio.css";
-export function AgreementNegotiationStepper({stage,complete=false,cancelled=false,internship=false}:{stage:0|1;complete?:boolean;cancelled?:boolean;internship?:boolean}){return <ol className="ag-stepper ag-agreement-stepper" aria-label="مراحل تنظیم قرارداد">{[{title:internship?"شرایط کارآموزی":"شرایط و برنامه تحویل",sub:internship?"بررسی و پذیرش توافق":"بررسی، اصلاح و تأیید پیش‌نویس",icon:ClipboardList},{title:internship?"تأیید نهایی توافق":"قرارداد نهایی",sub:internship?"تکمیل تأییدهای لازم":"مطالعه و امضای هر دو طرف",icon:PenLine}].map((s,i)=>{const doneStep=i===0?stage===1||complete:complete;const active=!cancelled&&(i===0?stage===0:stage===1);const Icon=s.icon;return <li key={s.title} className={`ag-step ${doneStep?"done":active?"current":""}`} aria-current={active?"step":undefined}><span className="ag-step-icon">{doneStep?<Check/>:<Icon/>}</span><b>{s.title}</b><small>{s.sub}</small></li>})}</ol>;}
+export function AgreementNegotiationStepper({
+  stage, complete = false, cancelled = false, internship = false, parentStage,
+}: {
+  stage: 0 | 1;
+  complete?: boolean;
+  cancelled?: boolean;
+  internship?: boolean;
+  parentStage?: "required" | "waiting";
+}) {
+  const steps = [
+    { title: internship ? "شرایط کارآموزی" : "شرایط و برنامه تحویل",
+      sub: internship ? "بررسی و پذیرش توافق" : "بررسی، اصلاح و تأیید پیش‌نویس", icon: ClipboardList },
+    parentStage === "waiting"
+      ? { title: "تأیید والد", sub: "بررسی توافق توسط والد", icon: ShieldCheck }
+      : { title: internship ? "تأیید نهایی توافق" : "قرارداد نهایی",
+        sub: internship ? "تکمیل تأییدهای لازم" : parentStage === "required" ? "پذیرش طرفین و تأیید والد" : "مطالعه و امضای هر دو طرف",
+        icon: PenLine },
+  ];
+  return <ol className="ag-stepper ag-agreement-stepper" aria-label="مراحل تنظیم قرارداد">
+    {steps.map(({ title, sub, icon: Icon }, index) => {
+      const done = complete || (index === 0 && stage === 1);
+      const active = !cancelled && index === stage;
+      return <li key={index} className={`ag-step ${done ? "done" : active ? "current" : ""}`} aria-current={active ? "step" : undefined}>
+        <span className="ag-step-icon">{done ? <Check/> : <Icon/>}</span><b>{title}</b><small>{sub}</small>
+      </li>;
+    })}
+  </ol>;
+}

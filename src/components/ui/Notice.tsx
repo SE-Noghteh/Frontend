@@ -1,4 +1,4 @@
-import { AlertCircle, AlertTriangle, CheckCircle, Info } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle, Info, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
@@ -11,18 +11,22 @@ const styles = {
 };
 
 /** Persistent messages that need to remain visible while the user works. */
-export function Notice({ children, tone = "info", className }: {
+export function Notice({ children, tone = "info", className, icon }: {
   children: ReactNode;
   tone?: NoticeTone;
   className?: string;
+  icon?: LucideIcon;
 }) {
-  const { icon: Icon, color } = styles[tone];
+  const { icon: defaultIcon, color } = styles[tone];
+  const Icon = icon ?? defaultIcon;
   return (
     <div role={tone === "error" ? "alert" : "status"} className={cn(
-      "flex w-full min-w-0 items-start gap-3 rounded-lg border px-4 py-3.5 text-label leading-7",
+      "ui-notice flex w-full min-w-0 items-start gap-3 rounded-lg border px-4 py-3.5 text-label leading-7",
       color, className,
     )}>
-      <Icon size={19} className="mt-1 shrink-0" aria-hidden="true" />
+      <span className="ui-notice-icon contents" aria-hidden="true">
+        <Icon size={19} className="mt-1 shrink-0" />
+      </span>
       <div className="min-w-0 flex-1 break-words">{children}</div>
     </div>
   );

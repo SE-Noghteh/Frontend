@@ -1,27 +1,29 @@
-import { deliveryStageSelection } from "@/utils/deliveryStageSelection";
-import { resolveInternshipProgress } from "@/utils/internshipProgress";
+import { internshipProgressPercent } from "@/utils/collaborationProgress";
+import { internshipFundingLabel } from "@/utils/internshipProgress";
+import { internshipAtStart, internshipUsesAgreement, isUnpaidInternship, unpaidInternshipStartLabel, unpaidInternshipSteps } from "@/features/internship/workspaceRoute";
 import { InternshipSignaturePanel } from "@/components/features/Agreement/InternshipSignaturePanel";
+import { ContractConfirmationDialog } from "@/components/features/Agreement/ContractConfirmationDialog";
 import { InternshipRevisionForm } from "./InternshipRevisionForm";
 import { InternshipContractVersions } from "@/components/features/Agreement/InternshipContractVersions";
 import { CollaborationProgress } from "@/components/features/Agreement/CollaborationSummaryCards";
 import { InternshipContractSummary } from "@/components/features/Agreement/InternshipContractSummary";
 import { InternshipExtensionCard, InternshipDeadlineNotice } from "@/components/features/Agreement/InternshipExtensionCard";
-import { ContractFacts, ContractNotice, ContractSummary, contractRow } from "@/components/features/Agreement/ContractNegotiationUI";
+import { ContractDeliveryDetails, ContractFacts, ContractNotice, ContractSummary, ContractTermsOverview, contractRow } from "@/components/features/Agreement/ContractNegotiationUI";
+import { generalOutput } from "@/components/features/Agreement/deliveryPlan";
 import { internshipModeLabels } from "@/services/Employer/internshipPlan";
 import { WorkspaceChat } from "@/components/features/Agreement/WorkspaceChat";
-import { ExecutionStagePlan, internshipVersionCount } from "@/components/features/Agreement/ExecutionStagePlan";
+import { ExecutionStagePlan } from "@/components/features/Agreement/ExecutionStagePlan";
 import { AgreementNegotiationStepper } from "@/components/features/Agreement/AgreementNegotiationStepper";
 import { isNegotiating } from "@/components/features/Agreement/model";
 import { parentConsent, parentPaymentAllowed, parentPaymentError, parentConsentLabels } from "@/utils/contractParentApproval";
 import { Notice } from "@/components/ui/Notice";
-import { AlertCircle, CheckCircle, Clock, FileCheck2, Info, ShieldCheck, LifeBuoy, ChevronDown, X, Wallet } from "lucide-react";
+import { FileCheck2, ShieldCheck, LifeBuoy, ChevronDown, X, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { readAgreementChangeRequest, saveAgreementChangeRequest } from "@/services/Employer/agreementChangeRequests";
 import { AgreementChangeTermsDialog } from "./AgreementChangeTermsDialog";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Dialog } from "@/components/ui/Dialog";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { StatusChip, type StatusTone } from "@/components/ui/StatusChip";
 import { CollaborationStepper, type CollaborationStepState } from "@/components/features/Collaboration/CollaborationStepper";
@@ -85,8 +87,6 @@ function actualMeta(agreement: EmployerAgreement): PageMeta {
 }
 
 export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = { mode: "mock", walletBalance: 4_200_000 }, cancelBusy = false, workflow, onWorkflowAction, onRefresh }: EmployerAgreementDetailProps) {
-  const [deliverySelection,setDeliverySelection]=useState<{contract:string;index:number}>();
-  const selectedStage = deliveryStageSelection(agreement.deliverables, agreement.serverWorkflow?.internship_progress, deliverySelection?.contract===String(agreement.id) ? deliverySelection.index : undefined);
   const [supportSlot,setSupportSlot]=useState<HTMLDivElement|null>(null);
   const [allowanceSlot, setAllowanceSlot] = useState<HTMLDivElement | null>(null);
   const [paymentSlot,setPaymentSlot]=useState<HTMLDivElement|null>(null);
@@ -97,6 +97,7 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
   const internship=workflow?.internship;
   const isInternship=!!internship||agreement.opportunityType==="internship";
   const mode=internship?.mode??agreement.paymentMode;
+  const unpaidInternship = isInternship && isUnpaidInternship(mode, agreement.amount);
   const scheduled=workflow ? workflow.phase==="scheduled" : agreement.status==="scheduled";
   const working=workflow ? ["work","revision"].includes(workflow.phase) : agreement.status==="in_progress";
   const internshipFunding = real && isInternship && mode !== "unpaid" && agreement.amount > 0;
@@ -117,39 +118,67 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
   const showStatusCard=canPay||canCancel||(real && agreement.status==="awaiting_employer_payment")||agreement.status==="awaiting_parent_approval"||(!scheduled&&!working&&!workflow&&!banner);
   const bannerTone = canPay && payment.notice ? payment.noticeTone ?? "info" : meta.bannerTone;
   const noticeTone = bannerTone === "error" || bannerTone === "warning" || bannerTone === "success" ? bannerTone : "info";
-  const internshipNegotiation=real&&isInternship&&isNegotiating(agreement.status);
+  const internshipNegotiation=real&&isInternship&&internshipUsesAgreement(agreement.status, unpaidInternship);
   const internshipSigning = internshipNegotiation && ["awaiting_parent_approval", "awaiting_signatures"].includes(agreement.status);
   const internshipExecution=real&&isInternship&&!internshipNegotiation;
+  const awaitingInternshipFunding = internshipExecution && !unpaidInternship && agreement.status === "awaiting_employer_payment";
+  const internshipStarting = internshipExecution && internshipAtStart(agreement.status);
   const openInternshipComments = (agreement.serverWorkflow?.internship_comments ?? [])
     .filter(comment => comment.version_id === agreement.activeVersionId && !comment.resolved_at && !comment.resolution);
   const studio=internshipNegotiation||internshipExecution;
-  const internshipSteps:CollaborationStepState[]=meta.steps[0]==="failed"?["failed","upcoming","upcoming"]:agreement.status==="completed"?["done","done",meta.steps[4]==="done"?"done":"current"]:(agreement.status==="awaiting_employer_payment"||isNegotiating(agreement.status))?["current","upcoming","upcoming"]:meta.steps[4]==="current"?["done","done","current"]:["done","current","upcoming"];
+  const internshipProgress = internshipProgressPercent(agreement.deliverables, agreement.status === "completed", agreement.serverWorkflow?.internship_progress, agreement.serverWorkflow?.deliveries);
+  const internshipSteps:CollaborationStepState[]=unpaidInternship ? unpaidInternshipSteps(agreement.status, internshipProgress === 100) : meta.steps[0]==="failed"?["failed","upcoming","upcoming"]:agreement.status==="completed"?["done","done",meta.steps[4]==="done"?"done":"current"]:internshipStarting?["current","upcoming","upcoming"]:meta.steps[4]==="current"?["done","done","current"]:["done","current","upcoming"];
   const negotiationFacts=<ContractFacts>{contractRow("مبلغ کل",formatToman(agreement.amount))}{contractRow("شروع",formatJalaliDate(agreement.startDate??"—"))}{contractRow("پایان",formatJalaliDate(agreement.deliveryDate))}{contractRow("شیوه پرداخت",mode?internshipModeLabels[mode==="funded_monthly"?"upfront-monthly":mode as keyof typeof internshipModeLabels]??mode:"—")}{contractRow("تأیید والد",agreement.requiresParentApproval===undefined?"—":agreement.requiresParentApproval?"الزامی":"نیاز ندارد")}</ContractFacts>;
+  const internshipTerms = agreement.serverWorkflow?.versions?.find(version => version.id === agreement.activeVersionId)
+    ?.internship_snapshot?.internship;
+  const negotiationOverview = <>
+    <ContractTermsOverview amount={formatToman(agreement.amount)}>{negotiationFacts}</ContractTermsOverview>
+    <ContractDeliveryDetails outputLabel="اهداف یادگیری" output={internshipTerms?.learning_outcomes || generalOutput(agreement.deliverables)}
+      format={internshipTerms?.delivery_format}/>
+  </>;
   return <div dir="rtl" className={internshipNegotiation?"ag-studio ag-employer ag-negotiation":"flex min-w-0 flex-col gap-5"}>
-    {internshipNegotiation?<AgreementNegotiationStepper internship stage={agreement.status==="awaiting_parent_approval"||agreement.status==="awaiting_signatures"?1:0}/>:internshipExecution?<CollaborationStepper steps={internshipSteps} labels={[mode==="unpaid"?"شروع دوره":"تأمین کمک‌هزینه","انجام و تحویل نسخه‌ها","پایان دوره و گواهی"]}/>:<CollaborationStepper steps={meta.steps} labels={["توافق", mode==="unpaid"?"بدون کمک‌هزینه":mode==="end"?"برنامه پرداخت":"پرداخت", isInternship?"دوره کارآموزی":"انجام کار", "تحویل", mode==="unpaid"?"پایان دوره":"پایان کار و تسویه"]} />}
+    {internshipNegotiation?<AgreementNegotiationStepper internship stage={internshipSigning?1:0} parentStage={agreement.status==="awaiting_parent_approval"?"waiting":undefined}/>:internshipExecution?<CollaborationStepper steps={internshipSteps} labels={[unpaidInternship?"شروع کارآموزی":"تأمین کمک‌هزینه","انجام و تحویل نسخه‌ها","پایان دوره و گواهی"]}/>:<CollaborationStepper steps={meta.steps} labels={["توافق", mode==="unpaid"?"بدون کمک‌هزینه":mode==="end"?"برنامه پرداخت":"پرداخت", isInternship?"دوره کارآموزی":"انجام کار", "تحویل", mode==="unpaid"?"پایان دوره":"پایان کار و تسویه"]} />}
     {real && agreement.status === "awaiting_employer_payment" && !parentPaymentAllowed(agreement) ? <Notice tone="error">{parentPaymentError}</Notice> : !studio && banner && <Notice tone={noticeTone}>{banner}</Notice>}
-    {!preview && <AgreementDeadlineNotice agreement={agreement} flow={workflow} status={internshipExecution ? { label: meta.label, message: banner } : undefined}/>}
+    {unpaidInternship && (internshipStarting || agreement.status === "scheduled")
+      ? <ContractNotice title={unpaidInternshipStartLabel(agreement.status)}>
+        {agreement.status === "scheduled" ? `تاریخ شروع: ${formatJalaliDate(agreement.startDate ?? "")}` : undefined}
+      </ContractNotice>
+      : internshipNegotiation
+      ? <AgreementDeadlineNotice agreement={agreement} flow={workflow} status={{
+        label: meta.label, message: banner ?? "منتظر اقدام طرف مقابل باشید.", layout: "contract",
+      }}/>
+      : awaitingInternshipFunding
+        ? parentPaymentAllowed(agreement) && <AgreementDeadlineNotice agreement={agreement} flow={workflow}
+          status={{ label: internshipFundingLabel, message: payment.notice ?? (agreement.paymentStatus === "requires_reconciliation" ? "پرداخت نیازمند بررسی است؛ پرداخت مجدد انجام ندهید." : undefined), layout: "contract" }}/>
+      : !preview && <AgreementDeadlineNotice agreement={agreement} flow={workflow}
+        status={internshipExecution ? { label: meta.label, message: banner } : undefined}/>}
     {preview && internshipExecution && <ContractNotice title={meta.label}>{banner}</ContractNotice>}
 
-    {internshipNegotiation && <ContractNotice title={meta.label}>{banner??"منتظر اقدام طرف مقابل باشید."}</ContractNotice>}
     {internshipExecution && agreement.status === "in_progress" && <InternshipDeadlineNotice role="employer" agreementId={agreement.id} workflow={agreement.serverWorkflow}/>}
     <div className={studio?"ag-layout":"grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]"}>
       <div className={studio?"ag-content":"flex min-w-0 flex-col gap-5"}>
         {internshipSigning && onRefresh && <InternshipSignaturePanel key={agreement.activeVersionId} agreement={agreement} role="employer" onRefresh={onRefresh}/>}
-        {internshipNegotiation&&!internshipSigning&&<><ContractNotice title={meta.label}>{banner??"منتظر اقدام طرف مقابل باشید."}</ContractNotice><div className="ag-heading"><Wallet/><h2>شرایط اصلی کارآموزی</h2></div><div className="ag-panel">{negotiationFacts}<InternshipContractVersions value={agreement.deliverables} paid={mode !== "unpaid" && agreement.amount > 0}/></div></>}
-        {internshipNegotiation && !internshipSigning && openInternshipComments.length > 0 && onRefresh &&
-          <InternshipRevisionForm key={agreement.activeVersionId} agreement={agreement} comments={openInternshipComments} onRefresh={onRefresh}/>}
-        {!internshipNegotiation && showStatusCard && <SectionCard title={canPay ? internshipFunding ? "تأمین وجه کارآموزی" : real ? "پرداخت امن توافق" : "پرداخت امن از کیف پول" : "وضعیت توافق"} icon={canPay ? <ShieldCheck size={16} /> : <FileCheck2 size={16} />}>
+        {internshipNegotiation && !internshipSigning && <>
+          <div className="ag-heading"><Wallet/><div><h2>شرایط اصلی کارآموزی</h2></div></div>
+          {!unpaidInternship && openInternshipComments.length > 0 && onRefresh
+            ? <InternshipRevisionForm key={agreement.activeVersionId} agreement={agreement} comments={openInternshipComments}
+              overview={negotiationOverview} paid={mode !== "unpaid" && agreement.amount > 0} onRefresh={onRefresh}/>
+            : <>
+              <div className="ag-panel">{negotiationOverview}</div>
+              <InternshipContractVersions value={agreement.deliverables} paid={mode !== "unpaid" && agreement.amount > 0}/>
+            </>}
+        </>}
+        {!internshipNegotiation && showStatusCard && (!internshipStarting || canPay) && <SectionCard title={canPay ? internshipFunding ? "تأمین وجه کارآموزی" : real ? "پرداخت امن توافق" : "پرداخت امن از کیف پول" : "وضعیت توافق"} icon={canPay ? <ShieldCheck size={16} /> : <FileCheck2 size={16} />}>
           {canPay ? <AgreementPaymentPanel agreement={agreement} payment={payment} onPay={onPay} /> : <StatusPanel agreement={agreement} meta={meta} real={real} />}
         </SectionCard>}
         {internship&&workflow&&onWorkflowAction&&<InternshipPaymentPlan flow={workflow} dispatch={onWorkflowAction}/>}
         {(!internshipNegotiation && !real && showContractHistory) && agreement.versions.length > 0 ? <AgreementVersionList agreement={agreement} /> : null}
-        {internshipExecution&&<ExecutionStagePlan selectedIndex={selectedStage.index} onSelectStage={index=>setDeliverySelection({contract:String(agreement.id),index})} key={agreement.id+":"+agreement.activeVersionId} value={agreement.deliverables} deadline={agreement.deliveryDate} amount={agreement.amount} completed={agreement.status === "completed"} progress={agreement.serverWorkflow?.internship_progress} deliveries={agreement.serverWorkflow?.deliveries} decision={agreement.serverWorkflow?.deliveries?.at(-1)?.decision} hasDelivery={agreement.serverWorkflow?.deliveries && agreement.serverWorkflow.deliveries.length > 0}/>}
-        {workflow && onWorkflowAction ? <AgreementWorkflowPanel agreement={agreement} flow={workflow} dispatch={onWorkflowAction}/> : real && onRefresh ? <RealAgreementWorkflow selectedStageIndex={internshipExecution ? selectedStage.index : undefined} agreement={agreement} onRefresh={onRefresh} showContractHistory={!isInternship && showContractHistory} hideSupport={isInternship} supportSlot={supportSlot} allowanceSlot={allowanceSlot} paymentSlot={studio?paymentSlot:null} movePayment={internshipNegotiation} contractChangeStepAllowed={contractChangeStepAllowed(meta.steps)} receiptStepAllowed={receiptStepAllowed(meta.steps)}/> : null}
+        {internshipExecution&&!internshipStarting&&<ExecutionStagePlan key={agreement.id+":"+agreement.activeVersionId} value={agreement.deliverables} deadline={agreement.deliveryDate} amount={agreement.amount} completed={agreement.status === "completed"} progress={agreement.serverWorkflow?.internship_progress} deliveries={agreement.serverWorkflow?.deliveries} decision={agreement.serverWorkflow?.deliveries?.at(-1)?.decision} hasDelivery={agreement.serverWorkflow?.deliveries && agreement.serverWorkflow.deliveries.length > 0}/>}
+        {workflow && onWorkflowAction ? <AgreementWorkflowPanel agreement={agreement} flow={workflow} dispatch={onWorkflowAction}/> : real && onRefresh ? <RealAgreementWorkflow agreement={agreement} onRefresh={onRefresh} showContractHistory={!isInternship && showContractHistory} hideSupport={isInternship} supportSlot={supportSlot} allowanceSlot={allowanceSlot} paymentSlot={studio?paymentSlot:null} movePayment={internshipNegotiation} contractChangeStepAllowed={contractChangeStepAllowed(meta.steps)} receiptStepAllowed={receiptStepAllowed(meta.steps)}/> : null}
       </div>
-      <aside className={studio?`ag-summary${chatOpen ? " ag-chat-open" : ""}`:"flex flex-col gap-5"}>{studio&&<WorkspaceChat onOpenChange={setChatOpen}/>}{internshipNegotiation&&<div className="ag-summary-details"><ContractSummary amount={formatToman(agreement.amount)} ticket={`/employer/support/new?category=internship&agreement=${agreement.id}`}>{negotiationFacts}<div ref={setPaymentSlot}/></ContractSummary></div>}{internshipExecution&&<><div className="ag-summary-top"><ShieldCheck size={23}/> {internshipNegotiation?"خلاصه قرارداد":"خلاصه همکاری"}</div><div className="ag-amount"><small>مبلغ توافق</small><strong>{formatToman(agreement.amount)}</strong></div></>}{!studio&&<CollaborationPartyCard title="کارجو" name={agreement.applicantName} initial={agreement.applicantInitial} meta={agreement.applicantAge ? `${agreement.applicantRole} · ${agreement.applicantAge} ساله` : agreement.applicantRole || (["scheduled", "in_progress", "completed"].includes(agreement.status) ? "همکار پروژه" : "کارجوی منتخب")} onChat={!studio&&canChat ? () => navigate(chatUrl) : undefined} />}{internshipExecution?<><span className="ag-status-pill">{meta.label}</span><dl>{contractRow("شروع همکاری",formatJalaliDate(agreement.startDate??"—"))}{contractRow("مهلت نهایی",formatJalaliDate(agreement.deliveryDate))}{contractRow("نوع تحویل","کارآموزی")}</dl><InternshipContractSummary value={agreement.deliverables} paid={mode !== "unpaid" && agreement.amount > 0}>{negotiationFacts}</InternshipContractSummary><div ref={setPaymentSlot}/></>:!studio?<AgreementTermsCard agreement={agreement} changeRequest={!isInternship && showContractHistory ? changeRequest : null} internship={internship} onRequestChange={!real && canEdit ? () => setEditOpen(true) : undefined} />:null}
-        {internshipExecution && <><div><CollaborationProgress {...resolveInternshipProgress(internshipVersionCount(agreement.deliverables), agreement.status === "completed", agreement.serverWorkflow?.internship_progress, agreement.serverWorkflow?.deliveries)}/></div><div className="ag-management">
-          <div ref={setAllowanceSlot} className="empty:hidden"/>
+      <aside className={studio?`ag-summary${chatOpen ? " ag-chat-open" : ""}`:"flex flex-col gap-5"}>{studio&&<WorkspaceChat onOpenChange={setChatOpen}/>}{internshipNegotiation&&<ContractSummary amount={formatToman(agreement.amount)} ticket={`/employer/support/new?category=internship&agreement=${agreement.id}`}>{negotiationFacts}<div ref={setPaymentSlot}/></ContractSummary>}{internshipExecution&&<><div className="ag-summary-top"><ShieldCheck size={23}/> {internshipNegotiation?"خلاصه قرارداد":"خلاصه همکاری"}</div><div className="ag-amount"><small>مبلغ توافق</small><strong>{formatToman(agreement.amount)}</strong></div></>}{!studio&&<CollaborationPartyCard title="کارجو" name={agreement.applicantName} initial={agreement.applicantInitial} meta={agreement.applicantAge ? `${agreement.applicantRole} · ${agreement.applicantAge} ساله` : agreement.applicantRole || (["scheduled", "in_progress", "completed"].includes(agreement.status) ? "همکار پروژه" : "کارجوی منتخب")} onChat={!studio&&canChat ? () => navigate(chatUrl) : undefined} />}{internshipExecution?<>{!internshipStarting&&<span className="ag-status-pill">{meta.label}</span>}<dl>{contractRow("شروع همکاری",formatJalaliDate(agreement.startDate??"—"))}{contractRow("مهلت نهایی",formatJalaliDate(agreement.deliveryDate))}{contractRow("نوع تحویل","کارآموزی")}</dl>{!unpaidInternship&&<><InternshipContractSummary showDeliveryPlan={!internshipStarting} value={agreement.deliverables} paid={mode !== "unpaid" && agreement.amount > 0}>{negotiationFacts}</InternshipContractSummary><div ref={setPaymentSlot}/></>}</>:!studio?<AgreementTermsCard agreement={agreement} changeRequest={!isInternship && showContractHistory ? changeRequest : null} internship={internship} onRequestChange={!real && canEdit ? () => setEditOpen(true) : undefined} />:null}
+        {internshipExecution && <>{!internshipStarting&&<div><CollaborationProgress percent={internshipProgress}/></div>}<div className="ag-management">
+          {!unpaidInternship&&<div ref={setAllowanceSlot} className="empty:hidden"/>}
           {internshipExecution && agreement.status === "in_progress" && <InternshipExtensionCard deadline={agreement.deliveryDate} role="employer" agreementId={agreement.id} workflow={agreement.serverWorkflow} onRefresh={onRefresh}/> }
           <details className="ag-management-card"><summary><span className="ag-management-icon"><LifeBuoy size={17}/></span><span>پشتیبانی همکاری</span><ChevronDown className="ag-management-chevron" size={17}/></summary><div className="ag-management-form"><p className="ag-management-help">برای پیگیری قرارداد یا گزارش مشکل، درخواست خود را ثبت کنید.</p><ButtonLink variant="secondary" className="ag-btn secondary" to={`/employer/support/new?category=internship&agreement=${agreement.id}`}>ثبت تیکت پشتیبانی</ButtonLink><div ref={setSupportSlot}/></div></details>
         </div></>}
@@ -161,22 +190,15 @@ export function EmployerAgreementDetail({ agreement, onPay, onCancel, payment = 
       setEditOpen(false);
       showToast({ tone: "success", title: real ? "پیشنهاد تغییر ذخیره شد" : "درخواست تغییر شرایط ثبت شد" });
     }} />}
-    <Dialog showCloseButton={false} isOpen={cancelOpen} title="لغو همکاری" onClose={() => setCancelOpen(false)}><p className="text-label leading-7">با لغو توافق، کارجو دیگر نمی‌تواند آن را تأیید کند. آیا مطمئن هستید؟</p><div className="mt-5 flex gap-3"><Button variant="secondary" className="flex-1" onClick={() => setCancelOpen(false)}>انصراف</Button><Button color="error" className="flex-1" onClick={() => { setCancelOpen(false); onCancel(); }}>تأیید لغو</Button></div></Dialog>
+    {cancelOpen && <ContractConfirmationDialog title={internshipNegotiation?"انصراف از قرارداد":"لغو همکاری"}
+      message="با لغو توافق، کارجو دیگر نمی‌تواند آن را تأیید کند. آیا مطمئن هستید؟"
+      confirmLabel={internshipNegotiation?"تأیید انصراف":"تأیید لغو"} busy={cancelBusy} disabled={!canCancel}
+      onClose={()=>setCancelOpen(false)} onConfirm={()=>{setCancelOpen(false);onCancel();}}/>}
   </div>;
 }
 
-const statusSurface: Record<StatusTone, string> = {
-  warning: "border-warning/15 bg-warning-soft text-warning",
-  success: "border-green-6 bg-green-8 text-green-2",
-  info: "border-info/15 bg-info-soft text-info",
-  error: "border-error/15 bg-error-soft text-error",
-  neutral: "border-border-soft bg-background-page text-text-secondary",
-  peach: "border-border-soft bg-background-page text-text-secondary",
-  employer: "border-green-6 bg-green-8 text-green-2",
-};
-
 function StatusPanel({ agreement, meta, real }: { agreement: EmployerAgreement; meta: PageMeta; real: boolean }) {
-  const Icon = meta.tone === "warning" ? Clock : meta.tone === "success" ? CheckCircle : meta.tone === "error" ? AlertCircle : Info;
+  const tone = meta.tone === "warning" || meta.tone === "success" || meta.tone === "error" ? meta.tone : "info";
   const awaitingSeeker = agreement.status === "awaiting_job_seeker_approval";
   const awaitingParent = agreement.status === "awaiting_parent_approval";
   const consent = parentConsent(agreement.requiresParentApproval, agreement.status, agreement.activeVersionId, agreement.serverWorkflow?.versions);
@@ -189,16 +211,10 @@ function StatusPanel({ agreement, meta, real }: { agreement: EmployerAgreement; 
       : undefined;
 
   return <div className="flex flex-col gap-3">
-    <div className={agreement.opportunityType==="internship"&&isNegotiating(agreement.status)?"ag-notice":`flex min-w-0 items-center gap-3 rounded-xl border p-3.5 sm:gap-4 sm:p-4 ${statusSurface[meta.tone]}`}>
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/80 sm:size-12">
-        <Icon size={23} aria-hidden="true" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-caption font-medium opacity-80">وضعیت فعلی</p>
-        <p className="mt-1 text-body font-bold leading-7">{meta.label}</p>
-        {description && <p className="mt-1 text-caption leading-6 text-text-secondary">{description}</p>}
-      </div>
-    </div>
+    <Notice tone={tone}>
+      <p className="ag-notice-title">{meta.label}</p>
+      {description && <p>{description}</p>}
+    </Notice>
     {(real ? consent !== "not-required" : agreement.requiresParentApproval) && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-soft p-3.5">
       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-green-8 text-green-2"><ShieldCheck size={18} aria-hidden="true" /></span>
       <div className="min-w-0 flex-1">

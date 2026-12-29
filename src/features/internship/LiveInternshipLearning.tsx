@@ -1,7 +1,9 @@
 import { Notice } from "@/components/ui/Notice";
 import { useCallback, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, Megaphone, PenLine, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useToastStore } from "@/store/ui/useToastStore";
 import { requestForRole, workToken, WorkApiError } from "@/services/Collaboration/workApi";
 import { LearningStudio } from "./LearningStudio";
 import { uid, type LearningSection, type Material, type MediaRef } from "./model";
@@ -37,6 +39,26 @@ interface Props {
   id: string;
   section: "lessons" | "announcements";
   editable?: boolean;
+  readAnnouncements?: readonly string[];
+  onReadAnnouncement?: (id: string) => void;
+}
+
+const learningKey = (role: Props["role"], id: string) => ["internship-learning", role, workToken(role), id] as const;
+const learningPath = (role: Props["role"], id: string) => role === "employer"
+  ? `/employer/internship-postings/${id}/learning`
+  : `/job-seekers/internships/${id}/learning`;
+
+export function useInternshipLearning(role: Props["role"], id: string, enabled = true, refetchInterval?: number) {
+  const queryKey = learningKey(role, id);
+  return useQuery({
+    queryKey,
+    queryFn: ({ signal }) => requestForRole<Curriculum>(role, learningPath(role, id), {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+    }),
+    enabled: enabled && Boolean(queryKey[2]) && /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)),
+    retry: false,
+    refetchInterval,
+  });
 }
 
 const chapterPrefix = "chapter:";
@@ -91,23 +113,17 @@ function curriculumInput(current: Curriculum, update?: LearningCourse) {
   };
 }
 
-export function LiveInternshipLearning({ role, id, section, editable = false }: Props) {
+export function LiveInternshipLearning({ role, id, section, editable = false, readAnnouncements, onReadAnnouncement }: Props) {
   const token = workToken(role);
   const client = useQueryClient();
-  const key = ["internship-learning", role, token, id];
-  const path = role === "employer"
-    ? `/employer/internship-postings/${id}/learning`
-    : `/job-seekers/internships/${id}/learning`;
+  const key = learningKey(role, id);
+  const path = learningPath(role, id);
   const valid = Boolean(token) && /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
   const canEdit = role === "employer" && editable;
-  const course = useQuery({
-    queryKey: key,
-    queryFn: ({ signal }) => requestForRole<Curriculum>(role, path, { signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]) }),
-    enabled: valid,
-    retry: false,
-  });
+  const course = useInternshipLearning(role, id, valid);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const showToast = useToastStore(state => state.showToast);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -245,17 +261,25 @@ export function LiveInternshipLearning({ role, id, section, editable = false }: 
         />
       )}
       {course.data && section === "announcements" && (
-        <section className="it-box space-y-4">
-          <h2 className="font-bold">اطلاعیه‌ها</h2>
-          {!course.data.announcements?.length && <p>هنوز اطلاعیه‌ای منتشر نشده است.</p>}
-          {course.data.announcements?.map(entry => (
-            <article className="rounded-xl border border-border-soft p-4" key={entry.id}>
-              <h3 className="font-bold">{entry.title}</h3>
-              <p className="mt-2 whitespace-pre-wrap break-words">{entry.body}</p>
-            </article>
-          ))}
+        <div className={canEdit ? "it-announcements it-announcements-manage" : "it-announcements"}>
+          <section className="it-announcement-board">
+            <header className="it-announcement-heading"><span><Megaphone size={21} aria-hidden="true"/></span><h2>{canEdit ? "اطلاعیه‌های منتشرشده" : "تابلوی اطلاعیه‌ها"}</h2></header>
+            {!course.data.announcements?.length && <p className="it-announcement-empty">هنوز اطلاعیه‌ای منتشر نشده است.</p>}
+            {[...(course.data.announcements ?? [])].reverse().map(entry => {
+              const unread = readAnnouncements && !readAnnouncements.includes(entry.id);
+              return <details className="it-announcement-entry" key={entry.id} onToggle={event => {
+                if (event.currentTarget.open && unread) onReadAnnouncement?.(entry.id);
+              }}>
+                <summary>
+                  <span className="it-announcement-title"><bdi>{entry.title}</bdi>{unread && <span className="it-announcement-new">جدید</span>}</span>
+                  <ChevronDown size={18} aria-hidden="true"/>
+                </summary>
+                <p dir="auto">{entry.body}</p>
+              </details>;
+            })}
+          </section>
           {canEdit && (
-            <form className="space-y-3" onSubmit={async event => {
+            <form className="it-announcement-editor" onSubmit={async event => {
               event.preventDefault();
               if (!title.trim() || !body.trim()) return;
               const saved = await run(async current => {
@@ -266,16 +290,20 @@ export function LiveInternshipLearning({ role, id, section, editable = false }: 
               if (saved) {
                 setTitle("");
                 setBody("");
+                showToast({ tone: "success", title: "اطلاعیه منتشر شد." });
               }
             }}>
+              <header className="it-announcement-heading"><span><PenLine size={20} aria-hidden="true"/></span><h2>اطلاعیه جدید</h2></header>
               <fieldset disabled={busy || course.isFetching} className="space-y-3">
                 <label className="ls-field">عنوان<input value={title} onChange={event => setTitle(event.target.value)} maxLength={255} required /></label>
                 <label className="ls-field">متن<textarea value={body} onChange={event => setBody(event.target.value)} maxLength={10000} required /></label>
-                <Button type="submit" disabled={!title.trim() || !body.trim()}>انتشار</Button>
+                <div className="flex justify-center">
+                  <Button type="submit" startIcon={<Send size={16}/>} disabled={!title.trim() || !body.trim()}>انتشار اطلاعیه</Button>
+                </div>
               </fieldset>
             </form>
           )}
-        </section>
+        </div>
       )}
     </div>
   );

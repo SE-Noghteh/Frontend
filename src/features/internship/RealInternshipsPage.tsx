@@ -8,7 +8,7 @@ import type { EmployerAdsTab } from "@/types/Employer/employer";
 import { InternshipSectionTabs } from "./InternshipSectionTabs";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link,useParams } from "react-router-dom";
+import { Link,Navigate,useParams } from "react-router-dom";
 import { ArrowLeft,BookOpen,GraduationCap,Users,Plus } from "lucide-react";
 import { getEmployerPostings,getEmployerAccessToken } from "@/services/Employer/postingApi";
 import { getEmployerAgreements } from "@/services/Employer/agreementApi";
@@ -16,7 +16,7 @@ import { listSeekerAgreements } from "@/services/Seeker/seekerCollaborationApi";
 import { workToken } from "@/services/Collaboration/workApi";
 import { internshipInWorkspace, isUnpaidInternship } from "./workspaceRoute";
 import { formatJalaliDate } from "@/utils/formatToman";
-import InternshipPage from "./InternshipPage";
+
 import { summaryToAd } from "@/services/Employer/postingView";
 import InternshipProgressPage from "./InternshipProgressPage";
 import { getEmployerApplications, applicationToApplicant } from "@/services/Employer/applicationApi";
@@ -25,10 +25,9 @@ type Role="employer"|"seeker";
 
 export default function RealInternshipsPage({role}:{role:Role}){
  const {courseId,enrollmentId}=useParams();
- // Existing local workspace is available only through explicit preview IDs.
  const liveId=courseId?.match(/^ad-(\d+)$/)?.[1];
  if(liveId)return <Live role={role} courseId={liveId}/>;
- if(courseId&&(!/^\d+$/.test(courseId)))return <InternshipPage role={role}/>;
+ if(courseId&&(!/^\d+$/.test(courseId)))return <Navigate replace to={`/${role}/internships`}/>;
 
  if(courseId&&enrollmentId)return <InternshipProgressPage key={role+":"+courseId+":"+enrollmentId} role={role} courseId={courseId} contractId={enrollmentId}/>;
  return <Live role={role} courseId={courseId}/>;

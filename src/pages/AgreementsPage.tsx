@@ -10,9 +10,9 @@ import { FileCheck, ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { getEmployerAgreements } from "@/services/Employer/agreementApi";
 import { getEmployerAccessToken } from "@/services/Employer/postingApi";
-import { internshipAgreementUrl, isUnpaidInternship } from "@/features/internship/workspaceRoute";
+import { internshipAgreementUrl, internshipUsesAgreement, isUnpaidInternship } from "@/features/internship/workspaceRoute";
 import { useSeekerAgreements } from "@/hooks/useSeekerCollaboration";
-import { isNegotiating, type Role } from "@/components/features/Agreement/model";
+import { type Role } from "@/components/features/Agreement/model";
 
 type Entry={id:string;title:string;name?:string;status:string;url:string};
 function AgreementList({role,entries,pending,error,retry}:{role:Role;entries:Entry[];pending:boolean;error:boolean;retry:()=>void}) {
@@ -54,6 +54,6 @@ function AgreementList({role,entries,pending,error,retry}:{role:Role;entries:Ent
     </div>
   </main>;
 }
-function EmployerList(){useLocalWorkflowRevision();const token=getEmployerAccessToken();const q=useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:!!token,retry:false,refetchInterval:8000});return <AgreementList role="employer" entries={[...(q.data??[]).filter(a=>a.opportunityType==="internship"&&!isUnpaidInternship(a.paymentMode,a.amount)&&isNegotiating(a.status)&&a.adId).map(a=>({id:a.id,title:a.title,name:a.applicantName,status:a.status,url:`/employer/agreements/${encodeURIComponent(a.adId!)}?source=backend&kind=${a.opportunityType??"work"}&contractId=${encodeURIComponent(a.id)}`}))]} pending={q.isPending} error={q.isError} retry={()=>void q.refetch()}/>;}
-function SeekerList(){useLocalWorkflowRevision();const q=useSeekerAgreements();return <AgreementList role="seeker" entries={(q.data??[]).filter(a=>a.opportunity_type==="internship"&&!isUnpaidInternship(a.payment_mode,a.amount_toman)&&isNegotiating(a.status)).map(a=>({id:String(a.id),title:a.title,status:a.status,url:internshipAgreementUrl("seeker", String(a.job_posting_id), String(a.id))}))} pending={q.isPending} error={q.isError} retry={()=>void q.refetch()}/>;}
+function EmployerList(){useLocalWorkflowRevision();const token=getEmployerAccessToken();const q=useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:!!token,retry:false,refetchInterval:8000});return <AgreementList role="employer" entries={[...(q.data??[]).filter(a=>a.opportunityType==="internship"&&internshipUsesAgreement(a.status,isUnpaidInternship(a.paymentMode,a.amount))&&a.adId).map(a=>({id:a.id,title:a.title,name:a.applicantName,status:a.status,url:`/employer/agreements/${encodeURIComponent(a.adId!)}?source=backend&kind=${a.opportunityType??"work"}&contractId=${encodeURIComponent(a.id)}`}))]} pending={q.isPending} error={q.isError} retry={()=>void q.refetch()}/>;}
+function SeekerList(){useLocalWorkflowRevision();const q=useSeekerAgreements();return <AgreementList role="seeker" entries={(q.data??[]).filter(a=>a.opportunity_type==="internship"&&internshipUsesAgreement(a.status,isUnpaidInternship(a.payment_mode,a.amount_toman))).map(a=>({id:String(a.id),title:a.title,status:a.status,url:internshipAgreementUrl("seeker", String(a.job_posting_id), String(a.id))}))} pending={q.isPending} error={q.isError} retry={()=>void q.refetch()}/>;}
 export default function AgreementsPage({role}:{role:Role}){return role==="employer"?<EmployerList/>:<SeekerList/>;}

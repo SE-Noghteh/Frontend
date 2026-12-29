@@ -1,4 +1,3 @@
-import { isNegotiating } from "@/components/features/Agreement/model";
 import { Navigate, useParams } from "react-router-dom";
 import { MyMessageCard } from "@/components/features/SeekerRequestDetail/MyMessageCard";
 import { RequestAdCard } from "@/components/features/SeekerRequestDetail/RequestAdCard";
@@ -15,6 +14,7 @@ import { useOpportunity } from "@/hooks/useOpportunity";
 import { seekerApiError } from "@/services/Seeker/seekerCollaborationApi";
 import { opportunityToSeekerAd } from "@/utils/opportunityToSeekerAd";
 import { formatJalaliDate } from "@/utils/formatToman";
+import { internshipInWorkspace, internshipWorkspaceUrl, isUnpaidInternship } from "@/features/internship/workspaceRoute";
 
 export default function SeekerRequestDetailPage() {
   const { requestId } = useParams();
@@ -27,6 +27,10 @@ export default function SeekerRequestDetailPage() {
   if (query.isPending) return <SectionCard>در حال دریافت اطلاعات...</SectionCard>;
   if (!request) return <SectionCard><p className="text-error">{seekerApiError(query.error)}</p><Button variant="secondary" onClick={()=>void query.refetch()}>تلاش مجدد</Button><ButtonLink to="/seeker/requests" variant="text">بازگشت به درخواست‌ها</ButtonLink></SectionCard>;
 
+  if ((ad?.kind ?? request.opportunityType) === "internship" && ad && isUnpaidInternship(undefined, ad.stipend)
+      && request.collabId && internshipInWorkspace(request.contractStatus ?? "", true)) {
+    return <Navigate replace to={internshipWorkspaceUrl("seeker", request.sourceOpportunityId, request.collabId)}/>;
+  }
   const presentation = presentRequest(request, (ad?.kind??request.opportunityType) === "internship");
   const steps = requestTimeline(request, presentation, request.sentAt ? formatJalaliDate(request.sentAt) : undefined);
 

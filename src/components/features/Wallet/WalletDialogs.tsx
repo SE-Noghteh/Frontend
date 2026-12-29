@@ -1,12 +1,16 @@
 import { stepToman } from "@/utils/stepToman";
 import { useState } from "react";
+import { ArrowDownUp, ReceiptText } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { ValueDropdown } from "@/components/ui/ValueDropdown";
+import type { DropdownColors } from "@/types/Dropdown/dropdown";
 import { financeInput } from "@/components/features/EmployerWallet/WalletTopUpDialog";
 import { destinationNumber } from "@/components/features/SeekerWallet/WalletDialogs";
 import type { Destination } from "@/components/features/SeekerWallet/model";
 import { formatToman } from "@/utils/formatToman";
 import { amountInput, formatAmount, isAmount } from "@/utils/mockFinance";
+import { cn } from "@/utils/cn";
 
 
 
@@ -18,40 +22,61 @@ export type FinanceDetails = {
   to?: string;
 };
 
-export function FinanceDetailsDialog({ detail, onClose }: { detail: FinanceDetails; onClose: () => void }) {
+export function FinanceDetailsDialog({ detail, onClose, palette }: {
+  detail: FinanceDetails;
+  onClose: () => void;
+  palette: "green" | "peach";
+}) {
+  const [amount, ...metadata] = detail.rows;
+  const accent = palette === "peach"
+    ? "[--detail-text:var(--color-peach-2)] [--detail-tint:var(--color-peach-7)] [--detail-soft:var(--color-peach-8)]"
+    : "[--detail-text:var(--color-green-2)] [--detail-tint:var(--color-green-7)] [--detail-soft:var(--color-green-8)]";
   return (
-    <Dialog isOpen title="جزئیات تراکنش" onClose={onClose} className="md:max-w-2xl">
-      <div className="flex flex-col gap-4">
-        <div><h3 className="font-bold">{detail.title}</h3><p className="text-caption text-text-secondary">{detail.description}</p></div>
-        <dl className="grid gap-3 rounded-2xl border border-border-soft p-4 sm:grid-cols-2">
-          {detail.rows.map(([label, value]) => (
-            <div className="grid gap-1" key={label}>
-              <dt className="text-caption text-text-secondary">{label}</dt>
-              <dd className="break-words text-label font-bold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        {Boolean(detail.steps?.length) && <section>
-          <h3 className="mb-2 font-bold">مسیر پول</h3>
-          <ol className="grid gap-2">{detail.steps?.map(step => (
-            <li key={step.label} className="flex flex-wrap justify-between gap-2 rounded-xl bg-background-page p-3 text-label">
-              <strong>{step.label}</strong><span>{step.description}</span>
+    <Dialog isOpen title="جزئیات تراکنش" onClose={onClose} className="md:max-w-lg">
+      <div className={cn("flex flex-col gap-4", accent)}>
+        <section className="grid gap-3 rounded-2xl border border-border-soft p-3 sm:p-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--detail-soft) text-(--detail-text)">
+              <ReceiptText size={18} aria-hidden="true" />
+            </span>
+            <h3 className="min-w-0 flex-1 break-words text-label font-bold">{detail.title}</h3>
+            <span className="rounded-md bg-(--detail-tint) px-2 py-1 text-caption text-(--detail-text)">{detail.description}</span>
+          </div>
+          <dl className="grid gap-3">
+            {amount && <div className="grid gap-1 rounded-xl bg-(--detail-soft) px-3 py-2.5 text-(--detail-text)">
+              <dt className="text-caption">{amount[0]}</dt>
+              <dd className="break-words text-xl font-bold tabular-nums">{amount[1]}</dd>
+            </div>}
+            {metadata.map(([label, value]) => (
+              <div className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-2 border-b border-border-soft pb-2 last:border-b-0 last:pb-0" key={label}>
+                <dt className="break-words text-caption text-text-secondary">{label}</dt>
+                <dd className="min-w-0 text-end text-label font-medium [overflow-wrap:anywhere]"><bdi>{value}</bdi></dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        {Boolean(detail.steps?.length) && <section className="rounded-2xl border border-border-soft p-3 sm:p-4">
+          <h3 className="mb-3 flex items-center gap-2 text-label font-bold">
+            <ArrowDownUp size={16} className="text-(--detail-text)" aria-hidden="true" />مسیر پول
+          </h3>
+          <ol className="grid gap-2">{detail.steps?.map((step, index) => (
+            <li key={`${step.label}-${index}`} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-(--detail-soft) px-3 py-2">
+              <strong className="min-w-0 break-words text-caption text-(--detail-text)">{step.label}</strong>
+              <span className="min-w-0 break-words text-caption text-text-secondary">{step.description}</span>
             </li>
           ))}</ol>
         </section>}
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>بستن</Button>
-          {detail.to && <ButtonLink to={detail.to}>مشاهده همکاری</ButtonLink>}
-        </div>
+        {detail.to && <div className="flex justify-end"><ButtonLink to={detail.to}>مشاهده همکاری</ButtonLink></div>}
       </div>
     </Dialog>
   );
 }
 
-export function WalletAmountDialog({ kind, balance, destinations, presets, initialAmount, busy, serverError, onClose, onSubmit }: {
+export function WalletAmountDialog({ kind, balance, destinations, dropdownColors, presets, initialAmount, busy, serverError, onClose, onSubmit }: {
   kind: "topup" | "withdraw";
   balance: number;
   destinations: (Destination & { isDefault?: boolean })[];
+  dropdownColors: DropdownColors;
   presets: number[];
   initialAmount?: number;
   busy: boolean;
@@ -100,12 +125,13 @@ export function WalletAmountDialog({ kind, balance, destinations, presets, initi
               onClick={() => { setRaw(String(amount)); setError(""); }}>{formatAmount(amount)}</button>
           ))}
         </div> : <div className="grid gap-2">
-          <label className="grid gap-2 text-label font-medium">به حساب
-            <select className={financeInput} value={selected} onChange={event => { setSelected(event.target.value); setError(""); }}>
-              <option value="">بدون مقصد مشخص</option>
-              {destinations.map(destination => <option key={destination.id} value={destination.id}>{destination.label} · {destinationNumber(destination)}</option>)}
-            </select>
-          </label>
+          <span className="text-label font-medium">به حساب</span>
+          <ValueDropdown label="به حساب" value={selected} colors={dropdownColors}
+            options={[
+              { value: "", label: "بدون مقصد مشخص" },
+              ...destinations.map(destination => ({ value: destination.id, label: `${destination.label} · ${destinationNumber(destination)}` })),
+            ]}
+            onChange={value => { setSelected(value); setError(""); }} />
         </div>}
         <p className="text-caption leading-6 text-text-secondary">{topup
           ? "شارژ آزمایشی در سامانه ثبت می‌شود."

@@ -189,12 +189,19 @@ export function Calendar({
 
   const toneOf = (entry: CalendarEntry): CalendarTone => {
     const tone = palette[entry.tone ?? "neutral"] ?? palette.neutral;
-    return { background: entry.color?.background ?? tone.background, text: entry.color?.text ?? tone.text };
+    return {
+      background: entry.color?.background ?? tone.background,
+      text: entry.color?.text ?? tone.text,
+      marker: entry.color?.marker ?? tone.marker,
+    };
   };
 
   const chipStyle = (entry: CalendarEntry): CSSProperties => {
     const tone = toneOf(entry);
-    return { "--cal-chip-bg": tone.background, "--cal-chip-text": tone.text } as CSSProperties;
+    return {
+      "--cal-chip-bg": tone.background,
+      "--cal-chip-text": tone.text,
+    } as CSSProperties;
   };
 
   const popupEnabled = dayPopup !== "none";
@@ -237,16 +244,17 @@ export function Calendar({
 
       {legend && legend.length > 0 && (
         <ul className="cal__legend">
-          {legend.map((item) => (
-            <li key={item.tone} className="cal__legend-item">
+          {legend.map((item) => {
+            const tone = palette[item.tone] ?? palette.neutral;
+            return <li key={item.tone} className="cal__legend-item">
               <span
                 className="cal__legend-dot"
-                style={{ background: (palette[item.tone] ?? palette.neutral).text }}
+                style={{ background: tone.marker ?? tone.text }}
                 aria-hidden="true"
               />
               {item.label}
-            </li>
-          ))}
+            </li>;
+          })}
         </ul>
       )}
 
@@ -287,9 +295,10 @@ export function Calendar({
                     {toPersianDigits(day.jalali.day)}
                   </span>
                   <span className="cal__dots" aria-hidden="true">
-                    {day.entries.slice(0, MAX_DOTS).map((entry, index) => (
-                      <span key={entry.id ?? index} className="cal__dot" style={{ background: toneOf(entry).text }} />
-                    ))}
+                    {day.entries.slice(0, MAX_DOTS).map((entry, index) => {
+                      const tone = toneOf(entry);
+                      return <span key={entry.id ?? index} className="cal__dot" style={{ background: tone.marker ?? tone.text }} />;
+                    })}
                   </span>
                 </button>
               ) : (

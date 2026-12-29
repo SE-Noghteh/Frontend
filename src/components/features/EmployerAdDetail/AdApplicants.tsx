@@ -661,7 +661,7 @@ export function AdApplicants({
               {/* Portfolio */}
 
               {detailTab === "portfolio" && (
-                selected.remote ? (portfolio ? <><RemotePortfolio key={`all-${remoteId}`} items={portfolio} applicationId={remoteId} token={token}/>{extrasQuery.isPending&&<ApplicantLoadState pending retry={()=>void extrasQuery.refetch()}/>}<ApplicantLoadState pending={false} error={extrasQuery.error??(extras?.partial?new Error("دریافت برخی اطلاعات همکاری امکان‌پذیر نبود."):null)} retry={()=>void extrasQuery.refetch()}/></> : <ApplicantLoadState pending={portfolioQuery.isPending} error={portfolioQuery.error} retry={() => void portfolioQuery.refetch()} />) : <PortfolioItems applicant={selected} />
+                selected.remote ? (portfolio ? <><RemotePortfolio key={`all-${remoteId}`} items={portfolio} applicationId={remoteId} token={token}/>{extrasQuery.isPending&&<ApplicantLoadState pending retry={()=>void extrasQuery.refetch()}/>}</> : <ApplicantLoadState pending={portfolioQuery.isPending} error={portfolioQuery.error} retry={() => void portfolioQuery.refetch()} />) : <PortfolioItems applicant={selected} />
               )}
 
               {/* Applicant actions */}

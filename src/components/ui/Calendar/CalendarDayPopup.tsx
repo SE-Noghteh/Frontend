@@ -66,7 +66,7 @@ export function CalendarDayPopup({ day, palette, onClose, onEntryClick, renderCo
                   >
                     <span
                       className="cal__legend-dot"
-                      style={{ background: entry.color?.text ?? tone.text }}
+                      style={{ background: entry.color?.marker ?? tone.marker ?? entry.color?.text ?? tone.text }}
                       aria-hidden="true"
                     />
                     <span>{entry.label}</span>

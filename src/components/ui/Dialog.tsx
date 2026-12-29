@@ -17,17 +17,18 @@ interface DialogProps {
   isDismissible?: boolean;
   /** Hide the header close button when the dialog already has a cancel action. */
   showCloseButton?: boolean;
+  placement?: "responsive" | "center";
   className?: string;
 }
 
-export function Dialog({ isOpen, title, onClose, children, isDismissible = true, showCloseButton = true, className }: DialogProps) {
+export function Dialog({ isOpen, title, onClose, children, isDismissible = true, showCloseButton = true, placement = "responsive", className }: DialogProps) {
   const titleId = useId();
 
   useEffect(() => {
     if (!isOpen) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && isDismissible) onClose();
+      if (event.key === "Escape" && isDismissible && !event.defaultPrevented) onClose();
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -42,7 +43,8 @@ export function Dialog({ isOpen, title, onClose, children, isDismissible = true,
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
+    <div className={cn("fixed inset-0 z-50 flex justify-center",
+      placement === "center" ? "items-center p-4 md:p-6" : "items-end md:items-center md:p-6")}>
       <button
         type="button"
         tabIndex={-1}
@@ -57,7 +59,8 @@ export function Dialog({ isOpen, title, onClose, children, isDismissible = true,
         aria-labelledby={titleId}
         className={cn(
           "relative z-10 max-h-[92dvh] w-full overflow-y-auto bg-white p-5 shadow-2xl",
-          "rounded-t-3xl md:max-w-[34rem] md:rounded-3xl md:p-6",
+          "md:max-w-[34rem] md:p-6",
+          placement === "center" ? "rounded-3xl" : "rounded-t-3xl md:rounded-3xl",
           className,
         )}
       >
