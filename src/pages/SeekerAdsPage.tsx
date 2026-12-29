@@ -18,6 +18,7 @@ export default function SeekerAdsPage(){
       <TabPills tabs={TABS} value={q.tab} onChange={q.setTab} ariaLabel="نوع فرصت" variant="filter" filterColor="peach"/>
       <AdsToolbar query={q.query} onQueryChange={q.setQuery} sort={q.sort} onSortChange={q.setSort}/>
     </div></SectionCard>
+    {q.tab==="recommended"&&q.ageUnavailable&&<p className="text-caption text-text-secondary">اطلاعات سن در دسترس نیست؛ فقط پیشنهادهای مهارتی نمایش داده می‌شوند.</p>}
     {q.isPending?<SectionCard>در حال دریافت آگهی‌ها...</SectionCard>:q.isError?<SectionCard><p className="text-label text-error">دریافت آگهی‌ها ناموفق بود.</p><Button variant="secondary" onClick={()=>void q.refetch()}>تلاش مجدد</Button></SectionCard>:!q.ads.length?<AdsEmptyState onClear={q.clearFilters}/>:<ul className="flex flex-col gap-3">{q.ads.map(ad=><li key={ad.id}><AdListItem ad={ad} onToggleSave={q.toggleSaved}/></li>)}</ul>}
     {!q.isPending&&!q.isError&&(q.page>0||q.total>q.pageSize)&&<div className="flex flex-wrap items-center justify-center gap-3"><Button size="sm" variant="secondary" disabled={q.page===0} onClick={()=>q.setPage(p=>Math.max(0,p-1))}>صفحه قبل</Button><span className="text-caption">صفحه {toPersianDigits(q.page+1)} از {toPersianDigits(Math.max(1,Math.ceil(q.total/q.pageSize)))}</span><Button size="sm" variant="secondary" disabled={(q.page+1)*q.pageSize>=q.total} onClick={()=>q.setPage(p=>p+1)}>صفحه بعد</Button></div>}
   </div>;

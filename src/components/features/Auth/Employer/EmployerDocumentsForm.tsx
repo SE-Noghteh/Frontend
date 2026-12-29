@@ -4,7 +4,7 @@ import { EmployerStepper } from "./EmployerStepper";
 import { AuthHeading } from "../Shared/AuthHeading";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
-import { VideoRecorder } from "./VideoRecorder";
+import { IdentityVideoCapture } from "../Shared/IdentityVideoCapture";
 import { EmployerAccountForm } from "./EmployerAccountForm";
 import { useEmployerSignup } from "@/providers/EmployerSignupProvider";
 
@@ -16,16 +16,13 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
   const [videoFile, setVideoFile] = useState<File | null>(documents.videoFile || null);
   const [establishmentDocument, setEstablishmentDocument] = useState<File | null>(documents.establishmentDocument || null);
   
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [isVideoConfirmed, setIsVideoConfirmed] = useState(false);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isRecorderOpen, setIsRecorderOpen] = useState(false);
   const [step, setStep] = useState(3);
 
   const nationalCardRef = useRef<HTMLInputElement>(null);
   const businessLicenseRef = useRef<HTMLInputElement>(null);
-  const videoRef = useRef<HTMLInputElement>(null);
   const establishmentDocRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -41,16 +38,6 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
       setIsVideoConfirmed(false);
     }
   }, [documents]);
-
-  useEffect(() => {
-    if (videoFile) {
-      const url = URL.createObjectURL(videoFile);
-      setVideoUrl(url);
-      return () => URL.revokeObjectURL(url);
-    } else {
-      setVideoUrl(null);
-    }
-  }, [videoFile]);
 
   const fullName = localStorage.getItem("employerFullName") || "نگار محمدی";
 
@@ -86,31 +73,14 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
       if (fieldName === "nationalCard") setDocuments({ ...documents, nationalCard: file });
       else if (fieldName === "businessLicense") setDocuments({ ...documents, businessLicense: file });
       else if (fieldName === "establishmentDocument") setDocuments({ ...documents, establishmentDocument: file });
-      else if (fieldName === "video") {
-        setDocuments({ ...documents, videoFile: file });
-        setIsVideoConfirmed(false); 
-      }
     }
   };
 
-  const handleRecordingComplete = (file: File) => {
+  const handleVideoChange = (file: File | null) => {
     setVideoFile(file);
     setDocuments({ ...documents, videoFile: file });
     setIsVideoConfirmed(false);
-    setIsRecorderOpen(false);
     clearError("video");
-  };
-
-  const handleResetVideo = () => {
-    setVideoFile(null);
-    setDocuments({ ...documents, videoFile: null });
-    setIsVideoConfirmed(false);
-    clearError("video");
-    if (videoRef.current) videoRef.current.value = "";
-  };
-
-  const handleReplaceVideo = () => {
-    setIsVideoConfirmed(false);
   };
 
   const handleConfirmVideo = () => {
@@ -282,83 +252,7 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
           </div>
         </div>
 
-        {!videoFile ? (
-          <div className={`relative border rounded-xl p-4 bg-white shadow-sm ${errors.video ? "border-status-error" : "border-[#8fb0c4]"}`}>
-            <div className={`border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center bg-gray-50/30 mb-4 ${errors.video ? "border-status-error" : "border-[#8fb0c4]"}`}>
-              <div className="w-12 h-12 bg-[#eef3f8] rounded-full flex items-center justify-center shadow-sm mb-3">
-                <svg className="w-7 h-7 text-[#457b9d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                </svg>
-              </div>
-              <p className="text-label font-bold text-text-primary mb-1 text-center">ضبط کن یا فایل ویدیو را اینجا بینداز</p>
-              <p className="text-caption text-text-secondary text-center">فرمت مجاز: MP4 یا MOV · بین ۵ تا ۲۰ ثانیه · حداکثر ۵۰ مگابایت</p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3 w-full">
-              <label className="flex-1 w-full">
-                <span className="w-full border border-[#457b9d] text-[#457b9d] bg-white hover:bg-surface-hover h-[42px] rounded-md text-sm font-bold transition-colors flex items-center justify-center cursor-pointer">آپلود فایل ویدیو</span>
-                <input type="file" className="hidden" accept="video/mp4,video/quicktime" onChange={(e) => handleFileChange(e, setVideoFile, "video", ["video/mp4", "video/quicktime"], 50)} ref={videoRef} />
-              </label>
-              <Button type="button" onClick={() => setIsRecorderOpen(true)} className="flex-1 w-full h-[42px] bg-action-primary hover:bg-action-hover text-white py-0 rounded-md text-sm font-bold transition-colors">ضبط با دوربین</Button>
-            </div>
-          </div>
-        ) : !isVideoConfirmed ? (
-          <div className={`relative border rounded-xl p-4 bg-white shadow-sm flex flex-col gap-4 ${errors.video ? "border-status-error" : "border-border-decorative"}`}>
-            {videoUrl && (
-              <div className="w-full rounded-lg overflow-hidden bg-black aspect-video flex items-center justify-center">
-                <video src={videoUrl} controls className="w-full h-full object-contain">
-                  مرورگر شما از پخش این ویدیو پشتیبانی نمی‌کند.
-                </video>
-              </div>
-            )}
-            <div className="flex items-center justify-between">
-              <div className="flex flex-col overflow-hidden">
-                <span className="text-label font-bold text-text-primary truncate">{videoFile.name}</span>
-                <span className="text-caption text-green-600 font-medium">✓ بارگذاری شد · {formatFileSize(videoFile.size)}</span>
-              </div>
-            </div>
-            <div className="flex flex-row gap-2 justify-end mt-2">
-              <button type="button" onClick={handleResetVideo} className="text-error text-label font-bold hover:underline px-4 py-1.5 border border-error rounded-md w-auto">حذف</button>
-              <button type="button" onClick={handleResetVideo} className="text-[#457b9d] text-label font-bold hover:underline px-4 py-1.5 border border-[#457b9d] rounded-md w-auto">ضبط دوباره</button>
-              <button 
-                type="button" 
-                onClick={handleConfirmVideo} 
-                className="bg-action-primary text-white text-label font-bold px-4 py-1.5 rounded-md hover:bg-action-hover w-auto"
-              >
-                استفاده از این ویدیو
-              </button>
-            </div>
-            <input type="file" className="hidden" accept="video/mp4,video/quicktime" onChange={(e) => handleFileChange(e, setVideoFile, "video", ["video/mp4", "video/quicktime"], 50)} ref={videoRef} />
-          </div>
-        ) : (
-          <div className="relative border border-border-decorative rounded-xl p-4 bg-white shadow-sm flex flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-black rounded-lg flex items-center justify-center flex-shrink-0">
-                <svg className="w-6 h-6 sm:w-8 sm:h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z"/>
-                </svg>
-              </div>
-              <div className="flex flex-col overflow-hidden min-w-0">
-                <span className="text-label font-bold text-text-primary truncate">{videoFile.name}</span>
-                <div className="flex items-center gap-2 text-caption text-text-secondary mt-1">
-                  <span>✓ بارگذاری شد</span>
-                  <span>·</span>
-                  <span>{formatFileSize(videoFile.size)}</span>
-                </div>
-              </div>
-            </div>
-            <button 
-              type="button" 
-              onClick={handleReplaceVideo} 
-              className="text-[#457b9d] text-label font-bold px-3 py-1.5 sm:px-4 sm:py-2 border border-[#457b9d] rounded-md hover:bg-surface-hover transition-colors whitespace-nowrap flex-shrink-0 text-xs sm:text-sm"
-            >
-              جایگزینی ویدیو
-            </button>
-            <input type="file" className="hidden" accept="video/mp4,video/quicktime" onChange={(e) => handleFileChange(e, setVideoFile, "video", ["video/mp4", "video/quicktime"], 50)} ref={videoRef} />
-          </div>
-        )}
-        
-        {errors.video && <p className="text-error text-caption mt-1">{errors.video}</p>}
-        <p className="text-sm text-text-secondary mt-1">فرمت مجاز: MP4 یا MOV · بین ۵ تا ۲۰ ثانیه · حداکثر ۵۰ مگابایت</p>
+        <IdentityVideoCapture file={videoFile} onChange={handleVideoChange} error={errors.video} showLabel={false} minSeconds={5} allowWebmUpload={false} filePrefix="employer-identity" confirmed={isVideoConfirmed} onConfirm={handleConfirmVideo}/>
       </div>
 
       <AuthActions>
@@ -370,9 +264,6 @@ export function EmployerDocumentsForm({ onBack }: { onBack: () => void }) {
         </Button>
         </AuthActions>
 
-      {isRecorderOpen && (
-        <VideoRecorder onClose={() => setIsRecorderOpen(false)} onRecordingComplete={handleRecordingComplete} />
-      )}
     </form>
   );
 }

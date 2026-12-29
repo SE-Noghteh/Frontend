@@ -1,4 +1,3 @@
-import { useDashboardScrollTop } from "@/hooks/useDashboardScrollTop";
 /** Reuse the public header, keeping the existing responsive dashboard sidebar. */
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -63,7 +62,7 @@ export default function EmployerDashboardLayout() {
 }
 
 function EmployerDashboard() {
-  useDashboardScrollTop();
+  
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { collapsed, drawerOpen, expanded, toggle, closeDrawer } = useSidebar();

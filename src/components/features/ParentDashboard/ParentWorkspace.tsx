@@ -1,5 +1,4 @@
 import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
-import { useDashboardScrollTop } from "@/hooks/useDashboardScrollTop";
 import { WorkflowHero } from "@/components/features/Agreement/WorkflowHero";
 import { TabPills } from "@/components/ui/TabPills";
 import { formatDeadline } from "@/utils/formatDeadline";
@@ -115,7 +114,7 @@ export function ParentWorkspace({ parent, onLogout, isLoggingOut }: {
     onLogout: () => void | Promise<void>;
     isLoggingOut: boolean;
 }) {
-    useDashboardScrollTop();
+    
     const [params, setParams] = useSearchParams();
     const tab = params.get("tab") ?? "home";
     const page = ["home", "children", "collabs", "chat", "wallet", "support"].includes(tab) ? tab : "home";
@@ -169,7 +168,7 @@ export function ParentWorkspace({ parent, onLogout, isLoggingOut }: {
     const childOptions = [{ id: "all", label: allChildrenLabel }, ...children.map(c => {
         const label = name(c);
         const needsId = label === allChildrenLabel || children.some(other => other.id !== c.id && name(other) === label);
-        return { id: String(c.id), label: needsId ? `${label} (${c.id.toLocaleString("fa-IR")})` : label };
+        return { id: String(c.id), label: needsId ? `${label} (فرزند ${(children.filter(other=>name(other)===label).findIndex(other=>other.id===c.id)+1).toLocaleString("fa-IR")})` : label };
     })];
     const selectedChildOption = childOptions.find(option => option.id === childFilter) ?? childOptions[0];
     const shown = agreements.filter(a => (selectedChildOption.id === "all" || String(a.job_seeker_id) === selectedChildOption.id) && (filter === "all" || (filter === "pending" && pending(a)) || (filter === "active" && active(a)) || (filter === "completed" && completed(a))));
