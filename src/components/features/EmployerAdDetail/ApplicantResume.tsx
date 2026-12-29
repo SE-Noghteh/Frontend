@@ -1,4 +1,4 @@
-
+import { useState } from "react";
 import {
   Briefcase,
   Star,
@@ -27,10 +27,27 @@ function formatNumber(value: number) {
   return value.toLocaleString("fa-IR");
 }
 
+const HISTORY_PAGE_SIZE = 2;
+type RecentCollaboration = NonNullable<ApplicantResumeData["recent_collaborations"]>[number];
+
+function collaborationDate(item: RecentCollaboration) {
+  for (const date of [item.ends_on, item.delivered_on, item.starts_on]) {
+    const time = Date.parse(date ?? "");
+    if (Number.isFinite(time)) return time;
+  }
+  return Number.MIN_SAFE_INTEGER;
+}
+
 export function ApplicantResume({
   applicant, remoteResume, reviews = [], reviewsPending, reviewsUnavailable, onRetryReviews,
 }: ApplicantResumeProps) {
   const experiences = applicant.experiences ?? [];
+  const [history, setHistory] = useState({ applicantId: applicant.id, limit: HISTORY_PAGE_SIZE });
+  const historyLimit = history.applicantId === applicant.id ? history.limit : HISTORY_PAGE_SIZE;
+  const remoteHistory = [...(remoteResume?.recent_collaborations ?? [])].sort(
+    (first, second) => collaborationDate(second) - collaborationDate(first),
+  );
+  const historyCount = remoteResume ? remoteHistory.length : experiences.length;
   const verifiedSkills = (applicant.skillLevels ?? []).filter(skill => skill.verified);
 
   const averageRating = remoteResume ? remoteResume.average_rating ?? undefined : experiences.length
@@ -171,7 +188,7 @@ export function ApplicantResume({
           </h3>
         </div>
 
-        {remoteResume ? <RemoteResumeExperiences resume={remoteResume} /> : experiences.slice(0, 3).map((item, index) => (
+        {remoteResume ? <RemoteResumeExperiences items={remoteHistory.slice(0, historyLimit)} /> : experiences.slice(0, historyLimit).map((item, index) => (
           <div
             key={index}
             className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-background-page p-3"
@@ -198,6 +215,12 @@ export function ApplicantResume({
           <p className="text-caption text-text-secondary">
             سابقه همکاری ثبت نشده است.
           </p>
+        )}
+        {historyCount > historyLimit && (
+          <Button className="self-start" size="sm" variant="secondary"
+            onClick={() => setHistory({ applicantId: applicant.id, limit: historyLimit + HISTORY_PAGE_SIZE })}>
+            مشاهده بیشتر
+          </Button>
         )}
       </section>
       {remoteResume && <section className="flex flex-col gap-3 rounded-xl border border-border-soft p-4">

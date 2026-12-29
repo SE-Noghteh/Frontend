@@ -1,6 +1,7 @@
-import { useId, useRef, useState } from "react";
-import { FileText, PenLine, ShieldCheck } from "lucide-react";
+import { useRef, useState } from "react";
+import { PenLine } from "lucide-react";
 import { ContractApprovalCards, ContractDeliveryCards } from "./ContractFinalCards";
+import { ContractClauses, FinalContractDocument } from "./ContractNegotiationUI";
 import { decodePlan, generalOutput, hasDeliveryPlan } from "./deliveryPlan";
 import type { EmployerAgreement } from "@/types/Agreement/agreement";
 import { requestForRole } from "@/services/Collaboration/workApi";
@@ -14,7 +15,6 @@ interface Props {
 }
 
 export function InternshipSignaturePanel({ agreement, role, onRefresh }: Props) {
-  const titleId = useId();
   const versionId = agreement.activeVersionId;
   const version = agreement.serverWorkflow?.versions?.find(item => item.id === versionId);
   const terms = version?.terms ?? agreement.serverTerms;
@@ -57,11 +57,18 @@ export function InternshipSignaturePanel({ agreement, role, onRefresh }: Props) 
     }
   }
 
-  return <>
-    <div className="ag-heading"><FileText/><div><h2 id={titleId}>قرارداد نهایی کارآموزی</h2><p>پیش از امضا، متن و برنامه تحویل قرارداد را بررسی کنید.</p></div></div>
-    <section className="ag-panel ag-contract" aria-labelledby={titleId}>
-      <div className="ag-contract-body">
-        <div className="ag-contract-top"><ShieldCheck size={28}/><h3>{version?.title ?? agreement.title}</h3></div>
+  return <FinalContractDocument heading="قرارداد نهایی کارآموزی" title={version?.title ?? agreement.title} actions={<>
+      {agreement.status === "awaiting_parent_approval" ? <p>امضا پس از تأیید والد فعال می‌شود.</p> : <>
+        <label className="ag-check">
+          <input type="checkbox" checked={accepted || signed} disabled={!canSign || busy} onChange={event => setAccepted(event.target.checked)}/>
+          متن قرارداد و تعهدات را مطالعه کردم و می‌پذیرم.
+        </label>
+        <button type="button" className="ag-btn" disabled={!canSign || !accepted || busy} onClick={() => void sign()}>
+          {signed ? "امضای شما ثبت شد" : busy ? "در حال ثبت امضا…" : "امضا و تأیید نهایی"} <PenLine size={17}/>
+        </button>
+      </>}
+      {error && <p role="alert" className="ag-error">{error}</p>}
+  </>}>
         <dl className="ag-contract-facts">
           {paid && <div><dt>کل کمک‌هزینه</dt><dd>{formatToman(total)}</dd></div>}
           <div><dt>شروع دوره</dt><dd>{date(terms?.start_date ?? agreement.startDate)}</dd></div>
@@ -83,19 +90,11 @@ export function InternshipSignaturePanel({ agreement, role, onRefresh }: Props) 
           <div><dt>ساعات حضور</dt><dd>{internship.onsite.attendance_hours}</dd></div>
         </dl>}
         <ContractApprovalCards employer={employerSigned} seeker={seekerSigned}/>
-      </div>
-    </section>
-    <div className="ag-action-dock">
-      {agreement.status === "awaiting_parent_approval" ? <p>امضا پس از تأیید والد فعال می‌شود.</p> : <>
-        <label className="ag-check">
-          <input type="checkbox" checked={accepted || signed} disabled={!canSign || busy} onChange={event => setAccepted(event.target.checked)}/>
-          متن قرارداد و تعهدات را مطالعه کردم و می‌پذیرم.
-        </label>
-        <button type="button" className="ag-btn" disabled={!canSign || !accepted || busy} onClick={() => void sign()}>
-          {signed ? "امضای شما ثبت شد" : busy ? "در حال ثبت امضا…" : "امضا و تأیید نهایی"} <PenLine size={17}/>
-        </button>
-      </>}
-      {error && <p role="alert" className="ag-error">{error}</p>}
-    </div>
-  </>;
+        <ContractClauses clauses={[
+          "کارآموز مسئولیت‌های ثبت‌شده در قرارداد را انجام می‌دهد و خروجی‌های توافق‌شده را در مهلت مقرر تحویل می‌دهد.",
+          "کارفرما خروجی‌های کارآموز را بر اساس معیارهای تأیید همین قرارداد بررسی می‌کند.",
+          ...(paid ? ["تأمین و پرداخت کمک‌هزینه طبق برنامهٔ پرداخت ثبت‌شده در قرارداد انجام می‌شود."] : []),
+          "تغییر مهلت تحویل با درخواست یکی از طرفین و تأیید طرف مقابل ثبت می‌شود.",
+        ]}/>
+  </FinalContractDocument>;
 }

@@ -486,11 +486,8 @@ export function Header({
             if (!loggingOut) setConfirmLogout(false);
           }}
           isDismissible={!loggingOut}
-          className={
-            isParent || isEmployer
-              ? "[&_[data-dialog-close]:hover]:bg-green-7"
-              : undefined
-          }
+          showCloseButton={false}
+          className="md:w-fit md:max-w-full"
         >
           <div className="flex flex-col gap-6">
             <p className="text-label leading-7 text-text-secondary">
@@ -499,6 +496,7 @@ export function Header({
 
             <div className="flex flex-wrap gap-3">
               <Button
+                autoFocus
                 variant="secondary"
                 color={isParent ? "green" : "blue"}
                 disabled={loggingOut}

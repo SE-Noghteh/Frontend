@@ -27,21 +27,21 @@ const TYPE_LABEL = {
 } satisfies Record<EventTone, string>;
 const LEGEND = Object.entries(TYPE_LABEL).map(([tone, label]) => ({ tone, label }));
 const SHARED_TONES = {
-  start: { background: "var(--color-ocean-8)", text: "var(--color-ocean-3)" },
-  payment: { background: "var(--color-blue-8)", text: "var(--color-blue)" },
+  start: { background: "#e5f3fa", text: "#184661", marker: "#2478a6" },
+  payment: { background: "var(--color-blue-8)", text: "var(--color-blue-3)", marker: "var(--color-blue)" },
 };
 const ROLE_TONES: Record<CalendarRole, Record<EventTone, CalendarTone>> = {
   employer: {
     ...SHARED_TONES,
-    application: { background: "var(--color-green-8)", text: "var(--color-green-2)" },
-    deadline: { background: "var(--color-green-5)", text: "var(--color-green-1)" },
-    delivery: { background: "var(--color-green-7)", text: "var(--color-green-2)" },
+    application: { background: "var(--color-green-8)", text: "var(--color-green-2)", marker: "#758948" },
+    deadline: { background: "var(--color-green-5)", text: "var(--color-green-1)", marker: "#304221" },
+    delivery: { background: "#d9eee1", text: "#254c38", marker: "#3b765b" },
   },
   seeker: {
     ...SHARED_TONES,
-    application: { background: "var(--color-peach-8)", text: "var(--color-peach-2)" },
-    deadline: { background: "var(--color-peach-5)", text: "var(--color-peach-1)" },
-    delivery: { background: "var(--color-peach-7)", text: "var(--color-peach-2)" },
+    application: { background: "var(--color-peach-8)", text: "var(--color-peach-2)", marker: "#be607c" },
+    deadline: { background: "var(--color-peach-5)", text: "var(--color-peach-1)", marker: "#6b2b50" },
+    delivery: { background: "var(--color-peach-7)", text: "#743344", marker: "#ac3652" },
   },
 };
 
@@ -107,13 +107,13 @@ export default function DashboardCalendarPage({ role }: { role: CalendarRole }) 
               {dayEntries.map(entry => (
                 <li key={entry.id} className="rounded-2xl border border-border-soft p-3">
                   <div className="flex items-start gap-2">
-                    <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full" style={{ background: tones[entry.tone].text }} />
+                    <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full" style={{ background: tones[entry.tone].marker ?? tones[entry.tone].text }} />
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-label font-bold">{entry.label}</p>
                       {entry.time && <p className="mt-1 flex items-center gap-1 text-caption text-text-secondary"><Clock size={13} aria-hidden="true" />{toPersianDigits(entry.time)}</p>}
                       {entry.href && <Link className="mt-2 inline-block text-caption font-bold text-blue hover:underline" to={entry.href}>مشاهده جزئیات</Link>}
                     </div>
-                    <span className="shrink-0 rounded-full px-2 py-1 text-caption" style={tones[entry.tone]}>{TYPE_LABEL[entry.tone]}</span>
+                    <span className="shrink-0 rounded-full px-2 py-1 text-caption" style={{ background: tones[entry.tone].background, color: tones[entry.tone].text }}>{TYPE_LABEL[entry.tone]}</span>
                   </div>
                 </li>
               ))}

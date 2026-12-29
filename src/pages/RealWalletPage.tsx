@@ -6,8 +6,10 @@ import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
-import { TabPills } from "@/components/ui/TabPills";
-import { WalletBankPanel, WalletEmpty, WalletEntry, WalletStats, WalletViewTabs } from "@/components/features/Wallet/WalletUI";
+import { ValueDropdown } from "@/components/ui/ValueDropdown";
+import { seekerDropdownColors } from "@/data/seekerDropdownColors";
+import type { DropdownColors } from "@/types/Dropdown/dropdown";
+import { WalletBankCard, WalletBankPanel, WalletEmpty, WalletEntry, WalletStats, WalletViewTabs } from "@/components/features/Wallet/WalletUI";
 import { FinanceDetailsDialog, WalletAmountDialog, type FinanceDetails } from "@/components/features/Wallet/WalletDialogs";
 import { parseDestination } from "@/components/features/SeekerWallet/model";
 import { WorkApiError, workToken } from "@/services/Collaboration/workApi";
@@ -33,6 +35,13 @@ const filters = [
   { value: "escrow", label: "امانت" }, { value: "release", label: "آزادسازی" },
   { value: "top_up", label: "شارژ" }, { value: "publication_fee", label: "هزینه انتشار" }, { value: "refund", label: "عودت" },
 ];
+const employerDropdownColors: DropdownColors = {
+  activeBorder: "var(--color-green-3)",
+  hoverBg: "var(--color-green-8)",
+  selectedBg: "var(--color-green-7)",
+  selectedText: "var(--color-green-2)",
+  checkColor: "var(--color-green-3)",
+};
 const statuses: Record<string, string> = {
   pending: "در انتظار", requested: "درخواست‌شده", processing: "در حال پردازش", completed: "تکمیل‌شده",
   paid: "پرداخت‌شده", failed: "ناموفق", cancelled: "لغوشده", rejected: "ردشده", reversed: "برگشت‌خورده",
@@ -67,6 +76,7 @@ function WalletContent({ role, token }: { role: FinanceRole; token: ReturnType<t
   }, []);
   const client = useQueryClient();
   const employer = role === "employer";
+  const dropdownColors = employer ? employerDropdownColors : seekerDropdownColors;
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const contractId = Number(params.get("contract"));
@@ -93,7 +103,7 @@ function WalletContent({ role, token }: { role: FinanceRole; token: ReturnType<t
   const totals = summary.data;
   const balance = employer ? totals?.available_toman : totals?.available_to_withdraw_toman;
   const stats = [
-    { label: employer ? "موجودی کیف پول" : "قابل برداشت", value: balance, caption: "تومان", icon: Wallet, tone: employer ? "slate" as const : "pink" as const },
+    { label: employer ? "موجودی کیف پول" : "موجودی قابل برداشت", value: balance, caption: "تومان", icon: Wallet, tone: employer ? "slate" as const : "pink" as const },
     { label: "در امانت", value: employer ? totals?.held_toman : totals?.held_for_active_contracts_toman, caption: "تومان", icon: ShieldCheck, tone: "ocean" as const },
     { label: employer ? "آزادشده" : "کل درآمد", value: employer ? totals?.released_toman : totals?.earned_total_toman, caption: "تومان", icon: ArrowLeftRight, tone: employer ? "green" as const : "peachLight" as const },
     { label: employer ? "عودت‌شده" : "برداشت در انتظار", value: employer ? totals?.refunded_toman : totals?.pending_withdrawal_toman, caption: "تومان", icon: RefreshCcw, tone: employer ? "olive" as const : "gray" as const },
@@ -201,60 +211,78 @@ function WalletContent({ role, token }: { role: FinanceRole; token: ReturnType<t
 
   return <main ref={pageRef} dir="rtl" className="finance-page">
     {fundingContext && <Link className="finance-support" to={returnPath}>بازگشت به قرارداد و بررسی تأمین وجه</Link>}
-    <PageHeader breadcrumb={[{ label: "مالی" }]} title="مالی" subtitle="کیف پول و سوابق مالی"
-      action={<div className="flex flex-wrap gap-2">
-        {view !== "cards" && <Button variant="secondary" disabled={!token || busy} startIcon={<CreditCard size={16} />} onClick={openDestinationForm}>افزودن کارت یا شبا</Button>}
-        <Button variant="secondary" disabled={busy || balance === undefined || balance <= 0} onClick={() => setModal("withdraw")}>برداشت</Button>
-        {employer && <Button disabled={!token || busy} startIcon={<Plus size={16} />} onClick={() => setModal("topup")}>شارژ کیف پول</Button>}
-      </div>} />
-    <WalletStats employer={employer} stats={stats.map(({ value, ...stat }) => ({
+    <PageHeader breadcrumb={[{ label: "مالی" }]} title="مالی" subtitle="کیف پول و سوابق مالی" />
+    <WalletStats stats={stats.map(({ value, ...stat }) => ({
       ...stat, amount: value === undefined ? "—" : value.toLocaleString("fa-IR"),
     }))} />
     {summary.isError && <p role="alert">موجودی دریافت نشد. <Button variant="text" onClick={() => void summary.refetch()}>تلاش مجدد</Button></p>}
     {notice && <p role="status" className="finance-message">{notice}</p>}
     {mutationError && !modal && <p role="alert" className="finance-message">{mutationError}</p>}
-    <WalletViewTabs palette={employer ? "green" : "peach"} tabs={views.filter(tab => employer || tab.value !== "invoices")} value={view} onChange={changeView} />
-    {view === "transactions" && <TabPills variant="filter" filterColor={employer ? "green" : "peach"} tabs={filters.filter(item => employer || !["top_up", "publication_fee"].includes(item.value))}
-      value={filter} onChange={next => { setFilter(next); }} ariaLabel="فیلتر تراکنش‌ها" />}
-    {!token ? <p role="alert">ابتدا وارد حساب خود شوید.</p> : query.isPending ? <p role="status">در حال دریافت اطلاعات مالی…</p> : query.isError ?
-      <p role="alert">دریافت اطلاعات ناموفق بود. <Button variant="text" onClick={() => void query.refetch()}>تلاش مجدد</Button></p> : null}
-    {view === "cards" && <WalletBankPanel icon={CreditCard} action={<Button disabled={!token || busy} onClick={openDestinationForm}>افزودن کارت یا شبا</Button>}>
-      {banks.isSuccess && !banks.data.length && <p>هنوز مقصد بانکی ثبت نشده است.</p>}
-      {banks.data?.map(bank => <WalletEntry key={bank.id} title={bank.bank_name || bank.holder_name} badge={statusLabel(bank.verification_status)}
-        description={bank.holder_name} amount={bank.masked_number} action={<div className="flex gap-2">
-          {bank.is_default ? <span>پیش‌فرض</span> : <Button size="sm" disabled={busy} onClick={() => void run(async () => { await defaultFinanceDestination(role, bank.id); }, true)}>انتخاب پیش‌فرض</Button>}
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => {
-            if (window.confirm("این مقصد بانکی حذف شود؟")) void run(async () => { await deleteFinanceDestination(role, bank.id); }, true);
-          }}>حذف</Button>
-        </div>} />)}
-    </WalletBankPanel>}
-    {view === "withdrawals" && withdrawalRows.map(item => <WalletEntry key={item.id} title={item.simulated ? "برداشت آزمایشی" : "برداشت"}
-      badge={statusLabel(item.status)} description={date(item.created_at)} amount={money(item.amount_toman)}
-      action={<div className="flex gap-2">
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => inspectWithdrawal(item.id)}>جزئیات</Button>
-        {item.simulated && ["requested", "processing"].includes(item.status) && <Button size="sm" variant="secondary" disabled={busy} onClick={() => {
-          if (window.confirm("درخواست برداشت لغو شود؟")) void run(async () => {
-            const result = await cancelFinanceWithdrawal(role, item.id);
-            setNotice(statusLabel(result.status));
-          }, true);
-        }}>لغو برداشت</Button>}
-      </div>} />)}
-    {view === listView && rows.map(row => <WalletEntry key={row.id} title={row.title} badge={statusLabel(row.status)}
-      description={date(row.created_at)} amount={`${row.direction === "debit" ? "−" : "+"} ${money(row.amount_toman)}`}
-      action={<div className="flex flex-wrap gap-2">
-        {view === "transactions" && <Button size="sm" variant="secondary" disabled={busy} onClick={() => inspect(row)}>جزئیات</Button>}
-        {!!row.contract_id && <Button size="sm" variant="secondary" disabled={busy} onClick={() => inspectContract(row.contract_id!)}>صورت‌حساب قرارداد</Button>}
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run(async () => setReport(await financeReport(role, listView, row.id)))}>گزارش چاپی</Button>
-      </div>} />)}
-    {(view === listView && list.isSuccess && !rows.length || view === "withdrawals" && withdrawals.isSuccess && !withdrawalRows.length)
-      && <WalletEmpty palette={employer ? "green" : "peach"} icon={Wallet} title="سابقه‌ای در این صفحه وجود ندارد" />}
-    {view !== "cards" && paged.hasNextPage && <div className="flex justify-center">
-      <button type="button" className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-5 py-2 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 disabled:cursor-not-allowed disabled:opacity-50" disabled={paged.isFetching} aria-busy={paged.isFetchingNextPage} onClick={() => void paged.fetchNextPage()}>
-        <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
-        {paged.isFetchingNextPage ? "در حال بارگذاری…" : "نمایش بیشتر"}
-      </button>
-    </div>}
-    {(modal === "topup" || modal === "withdraw") && <WalletAmountDialog kind={modal} balance={balance ?? 0} destinations={destinations}
+    <div className="grid min-w-0 items-start gap-3 xl:grid-cols-4">
+      <aside className="min-w-0 rounded-2xl border border-border-soft bg-white p-4 shadow-sm xl:col-start-4 xl:row-start-1" aria-labelledby="wallet-actions-title">
+        <h2 id="wallet-actions-title" className="mb-4 flex items-center gap-2 text-label font-bold">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-background-page text-blue"><Wallet size={19} aria-hidden="true" /></span>
+          عملیات کیف پول
+        </h2>
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+          {employer && <Button fullWidth disabled={!token || busy} startIcon={<Plus size={16} aria-hidden="true" />}
+            onClick={() => { setMutationError(""); setModal("topup"); }}>شارژ کیف پول</Button>}
+          <Button fullWidth variant={employer ? "secondary" : "primary"} disabled={!token || busy || balance === undefined || balance <= 0}
+            onClick={() => { setMutationError(""); setModal("withdraw"); }}>برداشت</Button>
+          <Button fullWidth variant="secondary" disabled={!token || busy} startIcon={<CreditCard size={16} aria-hidden="true" />}
+            onClick={openDestinationForm}>افزودن کارت یا شبا</Button>
+        </div>
+      </aside>
+      <div className="flex min-w-0 flex-col gap-4 xl:col-span-3 xl:col-start-1 xl:row-start-1">
+        <WalletViewTabs palette={employer ? "green" : "peach"} tabs={views.filter(tab => employer || tab.value !== "invoices")} value={view} onChange={changeView} />
+        {view === "transactions" && <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="text-label font-medium">نوع تراکنش</span>
+          <div className="w-full max-w-48">
+            <ValueDropdown label="نوع تراکنش" value={filter} onChange={setFilter} colors={dropdownColors}
+              options={filters.filter(item => employer || !["top_up", "publication_fee"].includes(item.value))} />
+          </div>
+        </div>}
+        {!token ? <p role="alert">ابتدا وارد حساب خود شوید.</p> : query.isPending ? <p role="status">در حال دریافت اطلاعات مالی…</p> : query.isError ?
+          <p role="alert">دریافت اطلاعات ناموفق بود. <Button variant="text" onClick={() => void query.refetch()}>تلاش مجدد</Button></p> : null}
+        {view === "cards" && <WalletBankPanel icon={CreditCard}>
+          {banks.isSuccess && !banks.data.length && <p className="col-span-full text-label text-text-secondary">هنوز مقصد بانکی ثبت نشده است.</p>}
+          {banks.data?.map(bank => <WalletBankCard key={bank.id} bankName={bank.bank_name} holder={bank.holder_name} number={bank.masked_number}
+            kind={bank.kind} isDefault={bank.is_default} status={statusLabel(bank.verification_status)} actions={<>
+              {!bank.is_default && <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run(async () => { await defaultFinanceDestination(role, bank.id); }, true)}>انتخاب پیش‌فرض</Button>}
+              <Button size="sm" variant="text" color="error" disabled={busy} onClick={() => {
+                if (window.confirm("این مقصد بانکی حذف شود؟")) void run(async () => { await deleteFinanceDestination(role, bank.id); }, true);
+              }}>حذف</Button>
+            </>} />)}
+        </WalletBankPanel>}
+        {view === "withdrawals" && withdrawalRows.map(item => <WalletEntry key={item.id} title={item.simulated ? "برداشت آزمایشی" : "برداشت"}
+          badge={statusLabel(item.status)} description={date(item.created_at)} amount={money(item.amount_toman)}
+          action={<div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => inspectWithdrawal(item.id)}>جزئیات</Button>
+            {item.simulated && ["requested", "processing"].includes(item.status) && <Button size="sm" variant="secondary" disabled={busy} onClick={() => {
+              if (window.confirm("درخواست برداشت لغو شود؟")) void run(async () => {
+                const result = await cancelFinanceWithdrawal(role, item.id);
+                setNotice(statusLabel(result.status));
+              }, true);
+            }}>لغو برداشت</Button>}
+          </div>} />)}
+        {view === listView && rows.map(row => <WalletEntry key={row.id} title={row.title} badge={statusLabel(row.status)}
+          description={date(row.created_at)} amount={`${row.direction === "debit" ? "−" : "+"} ${money(row.amount_toman)}`}
+          action={<div className="flex flex-wrap gap-2">
+            {view === "transactions" && <Button size="sm" variant="secondary" disabled={busy} onClick={() => inspect(row)}>جزئیات</Button>}
+            {!!row.contract_id && <Button size="sm" variant="secondary" disabled={busy} onClick={() => inspectContract(row.contract_id!)}>صورت‌حساب قرارداد</Button>}
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run(async () => setReport(await financeReport(role, listView, row.id)))}>گزارش چاپی</Button>
+          </div>} />)}
+        {(view === listView && list.isSuccess && !rows.length || view === "withdrawals" && withdrawals.isSuccess && !withdrawalRows.length)
+          && <WalletEmpty palette={employer ? "green" : "peach"} icon={Wallet} title="سابقه‌ای در این صفحه وجود ندارد" />}
+        {view !== "cards" && paged.hasNextPage && <div className="flex justify-center">
+          <button type="button" className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-5 py-2 text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 disabled:cursor-not-allowed disabled:opacity-50" disabled={paged.isFetching} aria-busy={paged.isFetchingNextPage} onClick={() => void paged.fetchNextPage()}>
+            <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
+            {paged.isFetchingNextPage ? "در حال بارگذاری…" : "نمایش بیشتر"}
+          </button>
+        </div>}
+      </div>
+    </div>
+    {(modal === "topup" || modal === "withdraw") && <WalletAmountDialog kind={modal} balance={balance ?? 0} destinations={destinations} dropdownColors={dropdownColors}
       initialAmount={modal === "topup" && fundingContext ? requestedAmount : undefined} presets={totals?.top_up_presets_toman ?? []} busy={busy} serverError={mutationError} onClose={() => { setModal(null); setMutationError(""); }}
       onSubmit={(amount, destination) => submitAmount(amount, destination?.id)} />}
     {modal === "card" && <Dialog isOpen title="افزودن کارت یا شبا" onClose={() => { setModal(null); setMutationError(""); }} isDismissible={!busy}>
@@ -279,7 +307,7 @@ function WalletContent({ role, token }: { role: FinanceRole; token: ReturnType<t
         <Button type="submit" loading={busy}>ذخیره مقصد</Button>
       </form>
     </Dialog>}
-    {detail && <FinanceDetailsDialog detail={detail} onClose={() => setDetail(null)} />}
+    {detail && <FinanceDetailsDialog detail={detail} palette={employer ? "green" : "peach"} onClose={() => setDetail(null)} />}
     {report !== null && <Dialog isOpen title="گزارش مالی" onClose={() => setReport(null)} className="md:max-w-3xl">
       <iframe ref={reportFrame} title="پیش‌نمایش گزارش مالی" sandbox="allow-same-origin allow-modals"
         srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">${report}`}

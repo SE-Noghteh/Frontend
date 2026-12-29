@@ -1,5 +1,6 @@
 import { settlementPreviewFromApi } from "@/services/Collaboration/settlementPreview";
-import type { ServerSettlement, ServerDispute, ServerSchedule, ServerApproval } from "@/services/Employer/agreementWorkflowApi";
+import { isUnpaidInternship } from "@/features/internship/workspaceRoute";
+import type { ServerSettlement, ServerDispute, ServerSchedule, ServerApproval, ServerVersion, InternshipProgress, ServerDelivery } from "@/services/Employer/agreementWorkflowApi";
 import { parentHttpClient } from "@/services/Auth/Parent/parentHttpClient";
 import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
 import { checkSessionToken, expireSession } from "@/services/api/session";
@@ -63,6 +64,7 @@ export interface ParentAgreement {
     reason?: string;
     requires_parent_approval?: boolean;
     workflow?: {
+        internship_progress?: InternshipProgress;
         settlement?: ServerSettlement;
         dispute?: ServerDispute;
         disputes?: ServerDispute[];
@@ -71,14 +73,11 @@ export interface ParentAgreement {
             terms?: ParentTerms;
             approvals?: ServerApproval[];
             created_at?: string;
+            title?: string;
+            signed_at?: string;
+            internship_snapshot?: ServerVersion["internship_snapshot"];
         }[];
-        deliveries?: {
-            id: number;
-            description?: string;
-            decision?: string;
-            decided_at?: string;
-            created_at?: string;
-        }[];
+        deliveries?: ServerDelivery[];
         change_requests?: {
             id: number;
             version_id?: number;
@@ -187,12 +186,22 @@ export async function decideParentChange(agreement: ParentAgreement, change: Par
         throw new Error("پاسخ ثبت تصمیم معتبر نیست؛ وضعیت همکاری را دوباره بررسی کنید.");
     return data as ParentChange;
 }
+export function isUnpaidParentInternship(agreement: ParentAgreement) {
+    const version = agreement.workflow?.versions?.find(item => item.id === agreement.active_version_id);
+    return agreement.opportunity_type === "internship" && isUnpaidInternship(
+        agreement.payment_mode ?? agreement.terms?.payment_mode ?? version?.internship_snapshot?.internship?.payment_mode,
+        agreement.amount_toman ?? agreement.terms?.amount_toman,
+    );
+}
+
 export async function decideAgreement(agreement: ParentAgreement, decision: "approve" | "reject", reason?: string) {
     if (agreement.status !== "awaiting_parent_approval")
         throw new Error("این توافق در انتظار تأیید والد نیست.");
-    const version_id = id(agreement.active_version_id ?? 0);
-    const [fresh, changes] = await Promise.all([getAgreement(agreement.id), getParentChanges(agreement.id)]);
-    if (fresh.status !== "awaiting_parent_approval" || fresh.active_version_id !== version_id || fresh.job_seeker_id !== agreement.job_seeker_id || changes.some(pendingParentChange))
+    const unpaid = isUnpaidParentInternship(agreement);
+    const version_id = unpaid && !agreement.active_version_id ? undefined : id(agreement.active_version_id ?? 0);
+    const [fresh, changes] = await Promise.all([getAgreement(agreement.id), unpaid ? Promise.resolve([]) : getParentChanges(agreement.id)]);
+    if (fresh.status !== "awaiting_parent_approval" || (fresh.active_version_id || undefined) !== version_id ||
+        fresh.job_seeker_id !== agreement.job_seeker_id || isUnpaidParentInternship(fresh) !== unpaid || changes.some(pendingParentChange))
         throw new Error("وضعیت یا نسخه قرارداد تغییر کرده است. شرایط جدید را بررسی کنید.");
     const response = await parentHttpClient.put<ParentAgreement>(`/parents/contract-approvals/${id(agreement.id)}/decision`, {
         decision,
@@ -273,8 +282,30 @@ export async function getParentAgreementView(contractId: number): Promise<Parent
     const agreement = await getAgreement(contractId);
     if (getParentAccessToken() !== token)
         throw new Error("نشست ورود تغییر کرده است.");
-    if (agreement.status !== "in_progress" || (agreement.delivery_status && !["approve", "approved"].includes(agreement.delivery_status)))
-        return agreement;
+    // Work plan details are read from the parent work-agreement endpoint.
+    // The shared versions/change-requests endpoints describe internship agreements.
+    if (agreement.opportunity_type === "work") return agreement;
+    if (agreement.status !== "in_progress" || (agreement.delivery_status && !["approve", "approved"].includes(agreement.delivery_status))) {
+        const workflow = agreement.workflow;
+        const [versions, deliveries] = await Promise.allSettled([
+            workflow?.versions?.find(version => version.id === agreement.active_version_id &&
+                (agreement.opportunity_type !== "internship" || version.internship_snapshot?.internship))
+                ? Promise.resolve(workflow.versions)
+                : readParentContractResource<NonNullable<NonNullable<ParentAgreement["workflow"]>["versions"]>>(contractId, "versions", token),
+            ["in_progress", "completed"].includes(agreement.status) && !workflow?.deliveries
+                ? readParentContractResource<ServerDelivery[]>(contractId, "deliveries", token)
+                : Promise.resolve(workflow?.deliveries),
+        ]);
+        if (getParentAccessToken() !== token) throw new Error("نشست ورود تغییر کرده است.");
+        return {
+            ...agreement,
+            workflow: {
+                ...workflow,
+                versions: versions.status === "fulfilled" ? versions.value ?? workflow?.versions : workflow?.versions,
+                deliveries: deliveries.status === "fulfilled" ? deliveries.value ?? workflow?.deliveries : workflow?.deliveries,
+            },
+        };
+    }
     // The same complete detail that qualifies for employer/seeker also qualifies for parent.
     if (settlementPreviewFromApi(agreement))
         return { ...agreement, completionEvidenceReady: true };
@@ -305,7 +336,8 @@ export async function getParentAgreementView(contractId: number): Promise<Parent
     // omits the approvals array. Never replace an explicit empty/rejected list.
     const mergedVersions = resolvedVersions?.map(version => ({
         ...version,
-        approvals: version.approvals ?? original?.versions?.find(v => v.id === version.id)?.approvals
+        approvals: version.approvals ?? original?.versions?.find(v => v.id === version.id)?.approvals,
+        internship_snapshot: version.internship_snapshot ?? original?.versions?.find(v => v.id === version.id)?.internship_snapshot,
     }));
     return {
         ...agreement,

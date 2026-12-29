@@ -3,9 +3,6 @@ import { readWorkflow, writeWorkflow, seedWorkflow, activePhase, workflowFunded 
 import { mockWalletBalance, mockWalletTransactions, mockBankCards, mockBankAccounts } from "@/data/mockEmployerFinance";
 import type { WalletTransaction, MockBankCard, MockBankAccount } from "@/types/Employer/finance";
 export type { WalletTransaction } from "@/types/Employer/finance";
-import { getActiveMockAdDates } from "@/data/mockAdDates";
-import { mockEmployerAds } from "@/data/mockEmployerAds";
-import { mockEmployerApplicants } from "@/data/mockEmployerApplicants";
 import type { AdApplicant, ApplicantStatus } from "@/components/features/EmployerAdDetail/AdApplicants";
 import type { EmployerAd, EmployerAdStatus } from "@/types/Employer/employer";
 import { canEditAd, canReceiveApplicants, canRepublishAd, normalizeAdDeadline } from "@/utils/employerAdStatus";
@@ -51,27 +48,9 @@ interface EmployerState {
 }
 
 const demoId = (id: string) => id.startsWith("mock-") ? id : `mock-${id}`;
-const originalId = (id: string) => id.replace(/^mock-/, "");
-const initialApplicants: Record<string, AdApplicant[]> = Object.fromEntries(
-  Object.entries(mockEmployerApplicants).map(([id, list]) => [demoId(id), list.map((a, index): AdApplicant => ({
-    ...a,
-    status: originalId(id) === "3" && index === 0 ? "accepted"
-      : (originalId(id) === "1" && index === 4) || (originalId(id) === "5" && index === 0) ? "rejected" : a.status,
-  }))]),
-);
-initialApplicants["mock-6"] ??= [];
-const emptyDemo: EmployerAd = { ...mockEmployerAds[0], id: "6", title: "طراحی بنر فروشگاه", description: "طراحی یک بنر تبلیغاتی برای فروشگاه.", deliverables: "طراحی یک بنر", applicants: [], applicantsCount: 0, newApplicantsCount: 0 };
-const fixtures = mockEmployerAds.some(ad => originalId(ad.id) === "6") ? mockEmployerAds : [...mockEmployerAds, emptyDemo];
-const initialAds: EmployerAd[] = fixtures.map(original => {
-  const dates = original.status === "published" ? getActiveMockAdDates(originalId(original.id)) : undefined;
-  const ad: EmployerAd = { ...original, ...dates, id: demoId(original.id), source: "mock" };
-  const list = initialApplicants[ad.id] ?? [];
-  return { ...ad, applicants: list.map(({id, name}) => ({id, name})), applicantsCount: list.length, newApplicantsCount: list.filter(a => a.status === "new").length };
-});
-
 export const useEmployerStore = create<EmployerState>((set, get) => ({
-  ads: initialAds,
-  applicantsByAd: initialApplicants,
+  ads: [],
+  applicantsByAd: {},
   walletBalance: MOCK_INITIAL_WALLET_BALANCE,
   walletTransactions: mockWalletTransactions.map(t => t.adId ? { ...t, adId: demoId(t.adId) } : t),
   bankCards: mockBankCards,

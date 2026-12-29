@@ -5,6 +5,7 @@ import { presentRequest } from "@/services/Seeker/requestPresentation";
 import type { SeekerApplicationView } from "@/hooks/useSeekerCollaboration";
 import { useOpportunity } from "@/hooks/useOpportunity";
 import { formatJalaliDate } from "@/utils/formatToman";
+import { internshipInWorkspace, internshipWorkspaceUrl, isUnpaidInternship } from "@/features/internship/workspaceRoute";
 
 interface RequestListItemProps { request: SeekerApplicationView }
 
@@ -12,10 +13,10 @@ export function RequestListItem({ request }: RequestListItemProps) {
   const opportunity = useOpportunity(request.sourceOpportunityId);
   const employerName = opportunity.data?.employerName;
   const internship = opportunity.data?.type === "internship" || request.opportunityType === "internship";
-  const presentation = presentRequest(request, internship);
-  const internshipExecutionStatuses = ["awaiting_employer_payment", "awaiting_work_funding", "scheduled", "in_progress", "completed"];
-  const detailPath = internship && request.collabId && internshipExecutionStatuses.includes(request.contractStatus ?? "")
-    ? `/seeker/internships/${encodeURIComponent(request.sourceOpportunityId)}/${encodeURIComponent(request.collabId)}`
+  const unpaid = internship && isUnpaidInternship(undefined, opportunity.data?.budget ?? undefined);
+  const presentation = presentRequest(request, internship, unpaid);
+  const detailPath = internship && request.collabId && internshipInWorkspace(request.contractStatus ?? "", unpaid)
+    ? internshipWorkspaceUrl("seeker", request.sourceOpportunityId, request.collabId)
     : `/seeker/requests/${request.id}`;
   return (
     <article className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border-soft bg-white p-4 shadow-[0_2px_10px_rgba(38,35,33,0.04)] md:p-5">

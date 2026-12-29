@@ -202,8 +202,7 @@ function experienceDetails(item: RecentCollaboration): string[] {
   if(item.opportunity_type === "internship" && item.certificate_included != null) details.push(item.certificate_included ? "گواهی در شرایط دوره لحاظ شده" : "بدون گواهی در شرایط دوره");
   return details;
 }
-export function RemoteResumeExperiences({ resume }: {resume: ApplicantResumeData}) {
-  const items=resume.recent_collaborations ?? [];
+export function RemoteResumeExperiences({ items }: { items: RecentCollaboration[] }) {
   if (!items.length) return <p className="text-caption text-text-secondary">سابقه همکاری ثبت نشده است.</p>;
   return <>{items.map((item,i)=><div key={`${item.contract_id ?? ""}-${i}`} className="flex min-w-0 flex-col gap-3 rounded-xl bg-background-page p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="break-words text-caption font-bold">{item.title || "همکاری"}</p><p className="mt-1 break-words text-caption text-text-secondary">{[item.organization_name,item.employer_name].filter(Boolean).join(" · ")}</p></div><span className="flex items-center gap-1 rounded-lg bg-green-7 px-2 py-1 text-caption text-green-2"><Star size={13}/>{item.rating == null ? "بدون امتیاز" : `${faNumber(item.rating)} از ۵`}</span></div><div className="flex flex-wrap gap-x-4 gap-y-2 text-caption text-text-secondary">{experienceDetails(item).map(detail=><span key={detail}>{detail}</span>)}</div></div>)}</>;
 }

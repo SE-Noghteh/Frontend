@@ -6,6 +6,7 @@ import type { JalaliDate } from "@/utils/jalali";
 export interface CalendarTone {
   background: string;
   text: string;
+  marker?: string;
 }
 
 /** One item shown inside a day cell (usually mapped from a backend response). */

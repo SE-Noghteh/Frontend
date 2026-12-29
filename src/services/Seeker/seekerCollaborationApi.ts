@@ -4,7 +4,7 @@ import axios from "axios";
 import { httpClient } from "@/services/api/httpClient";
 import { agreementFromApi } from "@/services/Employer/agreementApi";
 import type { ApplicationStatus } from "@/services/Employer/applicationApi";
-import type { ServerTerms, ServerVersion, ServerChange, ServerDelivery, ServerReport, ServerRating, ServerDispute, ServerSettlement, ServerSchedule } from "@/services/Employer/agreementWorkflowApi";
+import type { InternshipContractComment, ServerTerms, ServerVersion, ServerChange, ServerDelivery, ServerReport, ServerRating, ServerDispute, ServerSettlement, ServerSchedule } from "@/services/Employer/agreementWorkflowApi";
 import type { AgreementStatus } from "@/types/Agreement/agreement";
 
 export type SeekerAgreement = Parameters<typeof agreementFromApi>[0] & { job_application_id?: number; job_seeker_id?: number; reason?: string; revision_deadline?: string };
@@ -109,8 +109,8 @@ export async function submitApplication(value: string, message: string) {
   if (!validApplication(data) || data.job_posting_id !== id(value)) throw new Error("پاسخ ثبت درخواست معتبر نیست؛ قبل از تلاش دوباره وضعیت را بررسی کنید.");
   return data;
 }
-export async function decideAgreement(value: string, decision: "approve" | "reject", version: number, reason: string) {
-  return (await httpClient.put<SeekerAgreement>(`${seekerRoot(value)}/decision`, { decision, version_id: id(version), reason })).data;
+export async function decideAgreement(value: string, decision: "approve" | "reject", version: number | undefined, reason: string) {
+  return (await httpClient.put<SeekerAgreement>(`${seekerRoot(value)}/decision`, { decision, version_id: version === undefined ? undefined : id(version), reason })).data;
 }
 export const cancelAgreement = (value: string, reason: string) => httpClient.put(`${seekerRoot(value)}/cancellation`, { reason });
 export function commentOnInternship(value: string, version: number, comment: {
@@ -119,7 +119,7 @@ export function commentOnInternship(value: string, version: number, comment: {
   proposal: string;
   reason: string;
 }) {
-  return httpClient.post(`${root(value)}/internship-comments`, { ...comment, version_id: id(version) });
+  return httpClient.post<InternshipContractComment>(`${root(value)}/internship-comments`, { ...comment, version_id: id(version) });
 }
 export const proposeChange = (value: string, version: number, terms: ServerTerms, reason: string) => httpClient.post(`${root(value)}/change-requests`, { version_id: id(version), terms, reason });
 export const decideChange = (value: string, change: number, decision: "approve" | "reject", comment: string) => httpClient.put(`${root(value)}/change-requests/${id(change)}/decision`, { decision, comment });

@@ -3,21 +3,16 @@ import { settlementPreview } from "@/services/Collaboration/settlementPreview";
 import { getEmployerApplicationSummaries, groupApplicantSummaries } from "@/services/Employer/applicationApi";
 import { useQuery } from "@tanstack/react-query";
 import { getEmployerAgreements } from "@/services/Employer/agreementApi";
-import { readWorkflow, workflowFunded, activePhase } from "@/services/Employer/agreementWorkflow";
-import { useLocalWorkflowRevision } from "@/hooks/useLocalAgreementWorkflow";
 import { useMemo, useState } from "react";
 import { getEmployerPostings, getEmployerAccessToken, postingApiErrorMessage } from "@/services/Employer/postingApi";
 import { summaryToAd } from "@/services/Employer/postingView";
 import { getEffectiveAdStatus, matchesEmployerAdStatus } from "@/utils/employerAdStatus";
 import { useAdClock } from "@/hooks/useAdClock";
-import { useEmployerStore } from "@/store/employer/useEmployerStore";
 import type { EmployerAdsTab, EmployerAdsSort } from "@/types/Employer/employer";
 
 export function useEmployerAds() {
   const today = useAdClock();
-  const demoAds = useEmployerStore(state => state.ads);
   const token = getEmployerAccessToken();
-  const localRevision = useLocalWorkflowRevision();
   const agreements = useQuery({queryKey:["employer-agreements",token],queryFn:getEmployerAgreements,enabled:!!token,retry:false,refetchOnMount:"always",refetchOnWindowFocus:"always",refetchInterval:8000});
   const postings = useQuery({
     queryKey: ["employer-posting", "list", token],
@@ -46,7 +41,6 @@ export function useEmployerAds() {
   const [sort, setSort] = useState<EmployerAdsSort>("newest");
 
   const allAds = useMemo(() => {
-    void localRevision; // Recompute when local collaboration storage changes.
     const allContracts=agreements.data??[];
     const backend = (token ? postings.data ?? [] : []).map(ad=>{
       const contracts=allContracts.filter(item=>item.adId===ad.id&&(!item.opportunityType||item.opportunityType===ad.kind));
@@ -54,9 +48,8 @@ export function useEmployerAds() {
       const funded=contracts.find(item=>["scheduled","in_progress","completed"].includes(item.status));
       return {...ad,...applicantGroups.get(ad.id),applicantSummaryState,status:funded&&ad.kind==="work"?"closed" as const:ad.status,activeAgreementId:active?.id,collaborationId:(active??funded)?.id};
     });
-    const local = demoAds.filter(ad=>ad.id.startsWith("mock-")&&ad.source!=="backend").map(ad=>{const flow=readWorkflow(ad.id);return flow?{...ad,status:workflowFunded(flow)?"closed" as const:ad.status,activeAgreementId:activePhase(flow.phase)?ad.id:undefined,collaborationId:flow.phase!=="cancelled"?ad.id:undefined}:ad;});
-    return [...backend,...local];
-  }, [postings.data, token, demoAds, agreements.data, localRevision, applicantGroups, applicantSummaryState]);
+    return backend;
+  }, [postings.data, token, agreements.data, applicantGroups, applicantSummaryState]);
   const ads = useMemo(() => {
     let result = allAds.filter(ad => matchesEmployerAdStatus(getEffectiveAdStatus(ad, today), tab));
     const search = query.trim().toLowerCase();
