@@ -5,7 +5,7 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { InitialAvatar } from "@/components/ui/InitialAvatar";
-import { FileDropZone } from "@/components/ui/FileDropZone";
+import { AttachmentPicker } from "@/components/ui/AttachmentPicker";
 import { Notice } from "@/components/ui/Notice";
 import { useToastStore } from "@/store/ui/useToastStore";
 import { ticketApiError } from "@/services/Ticket/ticketService";
@@ -76,7 +76,7 @@ export function TicketThread({ role, base, ticket, messages, categories, sending
       {closed ? <div className="border-t border-border-soft p-4"><Notice>این تیکت بسته شده است و امکان ارسال پیام جدید وجود ندارد.</Notice></div> :
         <form onSubmit={submit} className="space-y-3 border-t border-border-soft p-3 md:p-4">
           {error && <Notice tone="error">{error}</Notice>}
-          {(attachmentOpen || files.length > 0) && <div><FileDropZone compact label="تصویر یا PDF" files={files} accept={TICKET_FILE_ACCEPT} disabled={busy} hasError={Boolean(fileError)} onChange={next => { const problem = ticketFileError(next); setFileError(problem); if (!problem) setFiles(next); }}/>
+          {(attachmentOpen || files.length > 0) && <div><AttachmentPicker onValidationError={setFileError} validate={ticketFileError} color={theme.button} label="فایل پیوست" files={files} accept={TICKET_FILE_ACCEPT} disabled={busy} hasError={Boolean(fileError)} onChange={next => { const problem = ticketFileError(next); setFileError(problem); if (!problem) setFiles(next); }}/>
             {fileError && <div className="flex flex-wrap items-center gap-2"><p role="alert" className="text-caption text-error">{fileError}</p><Button size="sm" variant="text" color={theme.button} onClick={() => setFileError(undefined)}>نادیده گرفتن انتخاب نامعتبر</Button></div>}</div>}
           <div className="flex items-end gap-2">
             <Button size="icon" variant="text" color={theme.button} aria-label="افزودن پیوست" disabled={busy} onClick={() => setAttachmentOpen(value => !value)}><Paperclip size={19}/></Button>

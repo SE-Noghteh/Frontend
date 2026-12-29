@@ -1,3 +1,4 @@
+import RouteScrollLayout from "@/layouts/RouteScrollLayout";
 import { AdminFinancePage } from "@/pages/Admin/AdminFinancePage";
 import RealInternshipsPage from "@/features/internship/RealInternshipsPage";
 import RealWalletPage from "@/pages/RealWalletPage";
@@ -82,7 +83,7 @@ import { AdminLayout } from "@/components/features/Admin/layout/AdminLayout";
 import { AdminTicketsPage } from "@/pages/Admin/AdminTicketsPage";
 import { AdminTicketDetailPage } from "@/pages/Admin/AdminTicketDetailPage";
 
-export const router = createBrowserRouter([
+export const router = createBrowserRouter([{ element: <RouteScrollLayout/>, children: [
   {
     element: <PublicLayout />,
     children: [
@@ -290,4 +291,4 @@ export const router = createBrowserRouter([
 
   { path: "/components-test", element: <ComponentsTestPage /> },
   { path: "*", element: <NotFoundPage /> },
-]);
+]}]);

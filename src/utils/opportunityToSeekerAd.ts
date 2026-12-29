@@ -53,6 +53,8 @@ export function opportunityToSeekerAd(
     budget: kind === "work" ? amountToman : undefined,
     stipend: kind === "internship" ? amountToman : undefined,
     matchPercent: opportunity.matchPercent ?? undefined,
+    minAge: opportunity.minAge ?? undefined,
+    maxAge: opportunity.maxAge ?? undefined,
     deadline: optionalText(opportunity.applyDeadline) ?? "",
     publishedAt:
       optionalText(opportunity.publishedAt) ??

@@ -1,3 +1,5 @@
+import { RecommendationReasons } from "@/components/features/SeekerAds/RecommendationReasons";
+import type { SeekerAd } from "@/types/Seeker/seeker";
 import { ArrowLeft, CalendarDays, ChevronLeft, Clock3, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
@@ -6,7 +8,7 @@ import "./dashboardHome.css";
 
 export type HomeTone = "pink" | "blue" | "gray" | "green" | "yellow";
 export type HomeStat = { label: string; value: string; caption: string; icon: LucideIcon; tone: HomeTone; to?: string };
-export type HomeItem = { key: string; title: string; subtitle: string; to: string; badge?: string; icon?: LucideIcon; tone?: HomeTone; action?: string };
+export type HomeItem = { key: string; title: string; subtitle: string; to: string; badge?: string; recommendationReasons?: SeekerAd["recommendationReasons"]; icon?: LucideIcon; tone?: HomeTone; action?: string };
 export type HomeDeadline = { key: string; title: string; label: string; date: string; to: string };
 export const numberText = (n: number) => n.toLocaleString("fa-IR");
 export const countText = (n: number | undefined) => n === undefined ? "—" : numberText(n);
@@ -36,7 +38,7 @@ export function HomePanel({title,icon:Icon,link,children}:{title:string;icon:Luc
   return <section className="dh-panel"><div className="dh-panel-header"><h2><Icon size={18}/>{title}</h2>{link&&<Link to={link.to}>{link.label}<ChevronLeft size={15}/></Link>}</div>{children}</section>;
 }
 export function HomeList({items,empty}:{items:HomeItem[];empty:string}) {
-  return items.length?<ul className="dh-list">{items.map(({key,title,subtitle,to,badge,icon:Icon=Clock3,tone="blue"})=><li key={key}><Link to={to}><span className={`dh-row-icon dh-${tone}`}><Icon size={18}/></span><span className="dh-row-text"><strong>{title}</strong><small>{subtitle}</small></span>{badge&&<span className="dh-badge">{badge}</span>}<ChevronLeft className="dh-row-arrow" size={15}/></Link></li>)}</ul>:<p className="dh-empty">{empty}</p>;
+  return items.length?<ul className="dh-list">{items.map(({key,title,subtitle,to,badge,recommendationReasons,icon:Icon=Clock3,tone="blue"})=><li key={key}><Link to={to}><span className={`dh-row-icon dh-${tone}`}><Icon size={18}/></span><span className="dh-row-text"><strong>{title}</strong><small>{subtitle}</small><RecommendationReasons reasons={recommendationReasons}/></span>{badge&&<span className="dh-badge">{badge}</span>}<ChevronLeft className="dh-row-arrow" size={15}/></Link></li>)}</ul>:<p className="dh-empty">{empty}</p>;
 }
 export function HomeActions({items,loading,error,firstTime,starter}:{items:HomeItem[];loading:boolean;error:boolean;firstTime:boolean;starter:HomeItem[]}) {
   if(firstTime) return <HomePanel title="شروع کار" icon={CalendarDays}><HomeList items={starter} empty=""/></HomePanel>;

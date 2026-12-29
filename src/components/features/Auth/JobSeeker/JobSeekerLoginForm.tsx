@@ -25,7 +25,8 @@ export function JobSeekerLoginForm() {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginFormValues>({
     resolver: yupResolver(loginSchema),
     defaultValues: { mobile: "", password: "" },
-    mode: "onChange",
+    mode: "onSubmit",
+    reValidateMode: "onChange",
   });
 
   const location = useLocation();

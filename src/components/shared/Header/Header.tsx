@@ -149,15 +149,16 @@ export function Header({
 
   const employerProfile = useEmployerProfile(isEmployer);
 
+  const accountFullName = user && "fullName" in user ? user.fullName : undefined;
   const displayName = isParent
     ? parentSession?.fullName || "والد"
     : isAdmin
-      ? user?.fullName || user?.username || "مدیر سیستم"
+      ? (user?.role === "admin" ? user.username : undefined) || "مدیر سیستم"
       : isEmployer
         ? employerProfile.name ||
-          user?.fullName ||
+          accountFullName ||
           (employerProfile.loading ? "…" : "کارفرما")
-        : user?.fullName || "کاربر";
+        : accountFullName || "کاربر";
 
   const roleLabel = isParent
     ? "والد"

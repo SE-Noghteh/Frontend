@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/shared/PageHeader/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { SearchableDropdown } from "@/components/ui/SearchableDropdown";
-import { FileDropZone } from "@/components/ui/FileDropZone";
+import { AttachmentPicker } from "@/components/ui/AttachmentPicker";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { Textarea } from "@/components/ui/Textarea";
 import { Notice } from "@/components/ui/Notice";
@@ -72,8 +72,7 @@ export function TicketForm({ role, base, categories, categoriesLoading, categori
     finally { setSubmitting(false); }
   }
   return <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
-    <PageHeader breadcrumb={[{ label: "پشتیبانی", to: base }, { label: "تیکت جدید" }]} title="تیکت جدید"
-      action={<Button variant="text" color={theme.button} onClick={onCancel} disabled={busy}>انصراف</Button>}/>
+    <PageHeader breadcrumb={[{ label: "پشتیبانی", to: base }, { label: "تیکت جدید" }]} title="تیکت جدید"/>
     <SectionCard className="!p-5 md:!p-6">
       <form noValidate onSubmit={submit} className="flex flex-col gap-5 md:gap-7">
         {categoriesError && <Notice tone="error"><p>{categoriesError}</p><Button size="sm" color={theme.button} variant="text" onClick={retryCategories}>تلاش مجدد</Button></Notice>}
@@ -100,12 +99,12 @@ export function TicketForm({ role, base, categories, categoriesLoading, categori
         <Textarea label="شرح" isRequired rows={5} value={message} onChange={event => setMessage(event.target.value)} disabled={busy}
           className={theme.field} placeholder="چه اتفاقی افتاده؟" error={errorMessage ? "شرح مشکل را بنویسید." : undefined}/>
         <div>
-          <FileDropZone compact label="تصویر یا PDF" files={files} onChange={changeFiles} hasError={Boolean(fileError)} accept={TICKET_FILE_ACCEPT} disabled={busy}/>
-          <p className="mt-2 text-caption text-text-secondary">حداکثر ۵ فایل، هر فایل تا ۱۰ مگابایت.</p>
+          <AttachmentPicker onValidationError={setFileError} validate={ticketFileError} color={theme.button} label="فایل پیوست" files={files} onChange={changeFiles} hasError={Boolean(fileError)} accept={TICKET_FILE_ACCEPT} disabled={busy}/>
+
           {fileError && <div className="flex flex-wrap items-center gap-2"><p role="alert" className="text-caption text-error">{fileError}</p><Button size="sm" variant="text" color={theme.button} onClick={() => setFileError(undefined)}>نادیده گرفتن انتخاب نامعتبر</Button></div>}
         </div>
         {submitError && <Notice tone="error">{submitError}</Notice>}
-        <Button type="submit" fullWidth color={theme.button} loading={busy} disabled={busy || categoriesLoading || Boolean(categoriesError) || (!category && !message.trim() && !files.length)}>ثبت تیکت</Button>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><Button type="button" color={theme.button} variant="secondary" onClick={onCancel} disabled={busy}>انصراف</Button><Button type="submit" className="sm:min-w-36" color={theme.button} loading={busy} disabled={busy || categoriesLoading || Boolean(categoriesError) || (!category && !message.trim() && !files.length)}>ثبت تیکت</Button></div>
       </form>
     </SectionCard>
   </div>;

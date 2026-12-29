@@ -51,6 +51,9 @@ export interface SeekerAd {
   budget?: number;
   stipend?: number;
   matchPercent?: number;
+  minAge?: number;
+  maxAge?: number;
+  recommendationReasons?: ("skill" | "age")[];
   deadline: string;
   publishedAt: string;
   saved: boolean;

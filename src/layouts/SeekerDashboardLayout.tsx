@@ -1,4 +1,3 @@
-import { useDashboardScrollTop } from "@/hooks/useDashboardScrollTop";
 import { isMinor } from "@/components/features/Profile/profileFields";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -51,7 +50,7 @@ function getActiveKey(pathname: string): string {
 }
 
 export default function SeekerDashboardLayout() {
-  useDashboardScrollTop();
+  
   const approval = useAccountApproval("jobseeker");
 
   const queryClient = useQueryClient();

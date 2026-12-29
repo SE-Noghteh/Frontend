@@ -1,3 +1,4 @@
+import { RecommendationReasons } from "./RecommendationReasons";
 import { Clock } from "lucide-react";
 
 import { AdKindTag } from "@/components/features/SeekerAds/AdKindTag";
@@ -42,6 +43,7 @@ export function AdListItem({
       <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-caption text-text-secondary">
           <AdKindTag kind={ad.kind} />
+          <RecommendationReasons reasons={ad.recommendationReasons}/>
 
           <span className="inline-flex items-center gap-1">
             <Clock size={13} aria-hidden="true" />

@@ -31,7 +31,7 @@ const statuses: Record<ApplicationStatus, ApplicantStatus> = {
 export function applicationToApplicant(item: EmployerApplication): AdApplicant {
   const match=typeof item.match_percent==="number"&&Number.isFinite(item.match_percent)&&item.match_percent>=0&&item.match_percent<=100?item.match_percent:undefined;
   return {
-    id: String(item.id), name: [item.first_name, item.last_name].filter(Boolean).join(" ") || `کارجوی ${item.job_seeker_id}`,
+    id: String(item.id), name: [item.first_name, item.last_name].filter(Boolean).join(" ") || "کارجو",
     title: "متقاضی همکاری", skills: [], avatar: item.avatar_url,
     match, matchSource: match===undefined?undefined:"api",
     appliedAt: item.created_at, status: statuses[item.status],
