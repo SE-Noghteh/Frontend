@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -5,6 +6,13 @@ on:
     branches:
       - dev
       - main
+  push:
+    branches:
+      - dev
+      - main
+
+permissions:
+  contents: read
 
 jobs:
   build-and-lint:
@@ -31,5 +39,33 @@ jobs:
       - name: Run lint
         run: pnpm lint
 
+      - name: Run TypeScript checks
+        run: pnpm exec tsc --noEmit -p tsconfig.app.json
+
+      - name: Run Sentry privacy tests
+        if: github.event_name == 'pull_request'
+        run: pnpm test:sentry
+
       - name: Run build
+        if: github.event_name == 'pull_request'
         run: pnpm build
+
+      - name: Sentry production build
+        if: github.event_name == 'push'
+        uses: ./.github/actions/sentry-build
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_SENTRY_ENABLED: ${{ vars.VITE_SENTRY_ENABLED }}
+          VITE_SENTRY_INCLUDE_USER_ID: ${{ vars.VITE_SENTRY_INCLUDE_USER_ID }}
+
+      - name: Upload production artifact
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-production
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

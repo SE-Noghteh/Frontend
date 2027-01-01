@@ -30,3 +30,12 @@ Sentry.init({
     return sanitizeErrorEvent(event, hint, window.location, import.meta.env.VITE_SENTRY_INCLUDE_USER_ID === "true");
   },
 });
+if (
+  import.meta.env.PROD &&
+  window.location.hostname === "localhost" &&
+  new URLSearchParams(window.location.search).has("sentry-test")
+) {
+  setTimeout(() => {
+    throw new Error("Sentry production verification");
+  }, 3000);
+}
