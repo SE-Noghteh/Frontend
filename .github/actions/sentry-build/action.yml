@@ -1,0 +1,15 @@
+
+name: Sentry production build
+
+description: Test Sentry privacy, build frontend and upload source maps
+
+runs:
+  using: composite
+  steps:
+    - name: Run Sentry privacy tests
+      shell: bash
+      run: pnpm test:sentry
+
+    - name: Build and upload source maps
+      shell: bash
+      run: pnpm build:sentry

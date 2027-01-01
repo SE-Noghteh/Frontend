@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 import { useState,useRef } from "react";
 import { useQuery,useQueryClient } from "@tanstack/react-query";
 import { useLocation,useSearchParams } from "react-router-dom";
@@ -13,7 +14,7 @@ type Ticket={id:number;category:string;subject?:string;status:string};
 async function request<T>(role:Role,path:string,init:RequestInit={}):Promise<T>{
  const sessionRole=role==="seeker"?"jobseeker":"employer";
  const token=getRoleToken(sessionRole);if(!token||!checkSessionToken(sessionRole,token))throw new Error("نشست ورود معتبر نیست.");
- const r=await fetch("/v1/tickets"+path,{...init,headers:{Accept:"application/json",Authorization:"Bearer "+token,...(init.body&&!(init.body instanceof FormData)?{"Content-Type":"application/json"}:{})},credentials:"omit",cache:"no-store"});
+ const r=await monitorFetch("/v1/tickets"+path,{...init,headers:{Accept:"application/json",Authorization:"Bearer "+token,...(init.body&&!(init.body instanceof FormData)?{"Content-Type":"application/json"}:{})},credentials:"omit",cache:"no-store"});
  if(r.status===401)expireSession(sessionRole,token);
  const data=await r.json().catch(()=>null);if(!r.ok||!data)throw new Error(data?.message??"دریافت یا ثبت تیکت ناموفق بود.");return data as T;
 }

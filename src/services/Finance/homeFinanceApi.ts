@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 import { checkSessionToken, expireSession, getRoleToken } from "@/services/api/session";
 
 const endpoints = {
@@ -18,7 +19,7 @@ export async function getHomeWalletBalance(role: FinanceRole, token: string | nu
   const { path, field } = endpoints[role];
   const base = import.meta.env.DEV ? "/api/v1" : ((import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") || "https://senoghteh.fpna.ir/v1");
   const timeout = AbortSignal.timeout(20_000);
-  const response = await fetch(base + path, {
+  const response = await monitorFetch(base + path, {
     headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
     cache: "no-store", credentials: "omit",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,

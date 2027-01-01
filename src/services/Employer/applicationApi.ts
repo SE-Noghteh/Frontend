@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 import { completionEvidence, localPortfolioItems, reviewFromEvidence, type CompletionEvidence } from "@/services/Seeker/passportCompletion";
 import type { SeekerAgreement, CollaborationCard } from "@/services/Seeker/seekerCollaborationApi";
 import type { EmployerReview } from "@/services/Seeker/seekerPassportApi";
@@ -45,7 +46,7 @@ async function request<T>(path: string, token: string | null, init: RequestInit 
   headers.set("Accept", "application/json");
   headers.set("Authorization", `Bearer ${token}`);
   if (init.body) headers.set("Content-Type", "application/json");
-  const response = await fetch(`/v1${path}`, { ...init, headers, credentials: "omit", cache: "no-store", signal: init.signal ?? AbortSignal.timeout(30000) });
+  const response = await monitorFetch(`/v1${path}`, { ...init, headers, credentials: "omit", cache: "no-store", signal: init.signal ?? AbortSignal.timeout(30000) });
   if (response.status === 401) expireSession("employer", token);
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new PostingApiError(response.status, typeof payload?.message === "string" ? payload.message : `HTTP ${response.status}`);

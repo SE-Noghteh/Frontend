@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 import { getRoleToken, checkSessionToken, expireSession, type SessionRole } from "@/services/api/session";
 export type WorkRole = "employer" | "seeker" | "parent";
 export type WorkPhase = "agreements" | "collaborations";
@@ -22,7 +23,7 @@ export function normalizeWorkPath(path:string){if(typeof path!=="string"||!/^\/(
 async function request<T>(role:WorkRole,path:string,init:RequestInit={},accept="application/json"):Promise<T>{
  const token=workToken(role);if(!token||!checkSessionToken(roles[role],token))throw new WorkApiError(401,"ابتدا وارد حساب خود شوید.");
  const headers=new Headers(init.headers);headers.set("Accept",accept);headers.set("Authorization","Bearer "+token);if(init.body&&!(init.body instanceof FormData))headers.set("Content-Type","application/json");
- const r=await fetch("/v1"+path,{...init,headers,cache:"no-store",credentials:"omit",signal:init.signal??AbortSignal.timeout(30000)});
+ const r=await monitorFetch("/v1"+path,{...init,headers,cache:"no-store",credentials:"omit",signal:init.signal??AbortSignal.timeout(30000)});
  if(r.status===401)expireSession(roles[role],token);
  if(r.ok&&accept==="text/html")return await r.text() as T;
  const data=await r.json().catch(()=>null);

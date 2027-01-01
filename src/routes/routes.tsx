@@ -81,7 +81,11 @@ import { AdminLayout } from "@/components/features/Admin/layout/AdminLayout";
 import { AdminTicketsPage } from "@/pages/Admin/AdminTicketsPage";
 import { AdminTicketDetailPage } from "@/pages/Admin/AdminTicketDetailPage";
 
-export const router = createBrowserRouter([{ element: <RouteScrollLayout/>, children: [
+export const router = createBrowserRouter([
+  {
+    element: <RouteScrollLayout />,
+    errorElement: <InternalServerErrorPage routeError />,
+    children: [
   {
     element: <PublicLayout />,
     children: [
