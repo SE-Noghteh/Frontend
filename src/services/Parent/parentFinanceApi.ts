@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 import { getAgreements, getChildren } from "./dashboardApi";
 import { getParentAccessToken } from "@/services/Auth/Parent/parentToken";
 import { checkSessionToken, expireSession } from "@/services/api/session";
@@ -17,7 +18,7 @@ function ensureSession(token: string) {
 async function readContract<T>(id: number, token: string, signal?: AbortSignal, resource?: "settlement" | "payment-schedule"): Promise<T | undefined> {
   ensureSession(token);
   const timeout = AbortSignal.timeout(20_000);
-  const response = await fetch(`${apiBase()}/contracts/${validId(id)}${resource ? "/" + resource : ""}`, {
+  const response = await monitorFetch(`${apiBase()}/contracts/${validId(id)}${resource ? "/" + resource : ""}`, {
     headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
     cache: "no-store", credentials: "omit", signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
@@ -39,7 +40,7 @@ async function readContract<T>(id: number, token: string, signal?: AbortSignal, 
 async function readOptionalFinance(path: string, token: string, signal?: AbortSignal): Promise<unknown> {
   ensureSession(token);
   const timeout = AbortSignal.timeout(20_000);
-  const response = await fetch(apiBase() + path, {
+  const response = await monitorFetch(apiBase() + path, {
     headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
     cache: "no-store", credentials: "omit", signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });

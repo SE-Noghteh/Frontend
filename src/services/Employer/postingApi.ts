@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 
 import { getRoleToken, checkSessionToken, expireSession } from "@/services/api/session";
 import { redirectToErrorPage } from "@/services/api/errorInterceptors";
@@ -87,7 +88,7 @@ async function request<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`/v1${path}`, {
+  const response = await monitorFetch(`/v1${path}`, {
     ...init,
     headers,
     credentials: "omit",
@@ -355,7 +356,7 @@ export async function downloadPostingAttachments(
     let response: Response;
     let blob: Blob;
     try {
-      response = await fetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15000) });
+      response = await monitorFetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15000) });
       if (!response.ok) throw new PostingAttachmentDownloadError(`دریافت فایل «${attachment.name}» ناموفق بود (HTTP ${response.status}).`, response.status);
       blob = await response.blob();
     } catch (error) {

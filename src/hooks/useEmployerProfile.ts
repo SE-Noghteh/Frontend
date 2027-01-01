@@ -1,3 +1,5 @@
+import { rememberMonitoringIdentity } from "@/monitoring/identity";
+import { monitorFetch } from "@/monitoring/api";
 import { checkSessionToken, expireSession, getEmployerLoginType } from "@/services/api/session";
 import { useEffect, useState } from "react";
 import { getEmployerAccessToken } from "@/services/Employer/postingApi";
@@ -38,7 +40,7 @@ async function fetchName(
   if (!checkSessionToken("employer", token)) throw new Error("نشست ورود منقضی شده است.");
   let unauthorized = 0;
   for (const type of types) {
-    const response = await fetch(
+    const response = await monitorFetch(
       `/v1/${type}-employers/me`,
       {
         headers: {
@@ -75,6 +77,7 @@ async function fetchName(
       continue;
     }
 
+    rememberMonitoringIdentity("employer", identity.id, token, type);
     const name =
       type === "legal"
         ? joinName(identity.company_name) ||

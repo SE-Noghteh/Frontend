@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 import { settlementPreviewFromApi } from "@/services/Collaboration/settlementPreview";
 import { isUnpaidInternship } from "@/features/internship/workspaceRoute";
 import type { ServerSettlement, ServerDispute, ServerSchedule, ServerApproval, ServerVersion, InternshipProgress, ServerDelivery } from "@/services/Employer/agreementWorkflowApi";
@@ -135,7 +136,7 @@ export async function getParentChanges(contractId: number): Promise<ParentChange
     if (!token || !checkSessionToken("parent", token))
         throw new Error("نشست ورود معتبر نیست.");
     const base = import.meta.env.DEV ? "/api/v1" : ((import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") || "https://senoghteh.fpna.ir/v1");
-    const response = await fetch(`${base}/contracts/${id(contractId)}/change-requests`, {
+    const response = await monitorFetch(`${base}/contracts/${id(contractId)}/change-requests`, {
         headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
         cache: "no-store",
         credentials: "omit",
@@ -162,7 +163,7 @@ export async function decideParentChange(agreement: ParentAgreement, change: Par
     if (getParentAccessToken() !== token || fresh.job_seeker_id !== agreement.job_seeker_id || fresh.active_version_id !== agreement.active_version_id || !current || !pendingParentChange(current) || current.version_id !== change.version_id || JSON.stringify(current.terms) !== JSON.stringify(change.terms))
         throw new Error("وضعیت یا شرایط پیشنهاد تغییر کرده است. دوباره بررسی کنید.");
     const base = import.meta.env.DEV ? "/api/v1" : ((import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") || "https://senoghteh.fpna.ir/v1");
-    const response = await fetch(`${base}/contracts/${id(agreement.id)}/change-requests/${id(change.id)}/decision`, {
+    const response = await monitorFetch(`${base}/contracts/${id(agreement.id)}/change-requests/${id(change.id)}/decision`, {
         method: "PUT",
         headers: {
             Accept: "application/json",
@@ -220,7 +221,7 @@ export async function getAgreement(contractId: number): Promise<ParentAgreement>
     if (!token || !checkSessionToken("parent", token))
         throw new Error("نشست ورود معتبر نیست.");
     const base = import.meta.env.DEV ? "/api/v1" : ((import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") || "https://senoghteh.fpna.ir/v1");
-    const res = await fetch(`${base}/contracts/${id(contractId)}`, {
+    const res = await monitorFetch(`${base}/contracts/${id(contractId)}`, {
         headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
         cache: "no-store",
         credentials: "omit",
@@ -245,7 +246,7 @@ export async function getAgreement(contractId: number): Promise<ParentAgreement>
 // the shared completion projection. Keep raw server status for decisions.
 async function readParentContractResource<T>(contractId: number, resource: string, token: string, optional = false): Promise<T | undefined> {
     const base = import.meta.env.DEV ? "/api/v1" : ((import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") || "https://senoghteh.fpna.ir/v1");
-    const response = await fetch(`${base}/contracts/${id(contractId)}/${resource}`, {
+    const response = await monitorFetch(`${base}/contracts/${id(contractId)}/${resource}`, {
         headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
         cache: "no-store",
         credentials: "omit",

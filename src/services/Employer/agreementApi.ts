@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 import { encodePlan } from "@/components/features/Agreement/deliveryPlan";
 
 import { getEmployerAccessToken, PostingApiError } from "@/services/Employer/postingApi";
@@ -29,7 +30,7 @@ export function agreementRequest<T>(path: string, init: RequestInit, allowAbsent
 export async function agreementRequest<T>(path: string, init: RequestInit = {}, allowAbsent = false): Promise<T | undefined> {
   const accessToken = token();
 
-  const response = await fetch(`/v1${path}`, {
+  const response = await monitorFetch(`/v1${path}`, {
     ...init,
     headers: {
       Accept: "application/json",

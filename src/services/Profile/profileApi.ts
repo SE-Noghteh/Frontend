@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 import { checkSessionToken, expireSession, getEmployerLoginType, getRoleToken } from '@/services/api/session';
 
 export type ProfileRole = 'seeker' | 'employer';
@@ -11,7 +12,7 @@ export async function fetchProfile(role: ProfileRole, token: string, signal: Abo
   const kinds: Profile['kind'][] = role === 'seeker' ? ['seeker'] : type ? [type] : ['individual', 'legal'];
   let unauthorized = 0;
   async function read(path: string) {
-    return fetch(`/v1/${path}`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, signal, cache: 'no-store', credentials: 'omit' });
+    return monitorFetch(`/v1/${path}`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, signal, cache: 'no-store', credentials: 'omit' });
   }
   for (const kind of kinds) {
     const base = kind === 'seeker' ? 'job-seekers' : `${kind}-employers`;
@@ -35,7 +36,7 @@ export async function fetchProfile(role: ProfileRole, token: string, signal: Abo
 
 export async function changeSeekerPhone(token: string, newPhone: string, otp?: string) {
   if (!checkSessionToken("jobseeker", token)) throw new Error("نشست ورود منقضی شده است.");
-  const response = await fetch(`/v1/job-seekers/phone-change${otp ? "/verify" : ""}`, {
+  const response = await monitorFetch(`/v1/job-seekers/phone-change${otp ? "/verify" : ""}`, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ new_phone: newPhone, otp }),

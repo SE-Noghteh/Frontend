@@ -1,3 +1,4 @@
+import { monitorFetch } from "@/monitoring/api";
 import { decodePlan, generalOutput, hasDeliveryPlan } from "@/components/features/Agreement/deliveryPlan";
 import type { WorkVersion } from "@/services/Collaboration/workApi";
 import { checkSessionToken, clearRoleSession, expireSession } from "@/services/api/session";
@@ -99,7 +100,7 @@ async function request<T>(path: string, init: RequestInit = {}, session?: Employ
   headers.set("Accept", "application/json");
   if (session) headers.set("Authorization", `Bearer ${session.token}`);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
-  const response = await fetch(`/v1${path}`, { ...init, headers, credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(30000) });
+  const response = await monitorFetch(`/v1${path}`, { ...init, headers, credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(30000) });
 
   redirectToErrorPage(response.status);
 
